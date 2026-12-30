@@ -48,9 +48,15 @@ export const encode = (format, items) => (format === 'obj' ? toOBJ(items) : toST
 export function plates(parts, bed) {
   const gap = 7; const room = bed - 8; // room for each part's 3 mm brim
   const all = [];
-  for (const p of parts) if (p.print) for (let i = 0; i < p.print.count; i++) all.push({ name: p.print.count > 1 ? `${p.id}-${i + 1}` : p.id, kind: p.kind, mesh: p.print.mesh, w: p.print.size[0], h: p.print.size[1] });
+  for (const p of parts) if (p.print) for (let i = 0; i < p.print.count; i++) all.push({ name: p.print.count > 1 ? `${p.id}-${i + 1}` : p.id, kind: p.kind, mesh: p.print.mesh, w: p.print.size[0], h: p.print.size[1], hole: p.print.hole });
+  // Feet go inside an uncut frame when there is room, to save a plate.
+  for (const f of all.filter((i) => i.hole)) {
+    let used = 0; f.inside = [];
+    for (const it of all.filter((i) => i.kind === 'foot' && !i.host)) if (it.w <= f.hole[0] && used + it.h <= f.hole[1]) { it.host = f; it.dy = used + it.h / 2; f.inside.push(it); used += it.h + gap; }
+    for (const it of f.inside) it.dy -= (used - gap) / 2;
+  }
   const beds = [];
-  for (const it of all.sort((a, b) => b.h - a.h)) {
+  for (const it of all.filter((i) => !i.host).sort((a, b) => b.h - a.h)) {
     let spot = null;
     for (const b of beds) {
       for (const r of b.rows) if (it.h <= r.h && r.x + it.w <= room) { spot = { b, r }; break; }
@@ -58,7 +64,8 @@ export function plates(parts, bed) {
       if (spot) break;
     }
     if (!spot) { const r = { y: 0, h: it.h, x: 0 }; const b = { rows: [r], y: it.h + gap, items: [] }; beds.push(b); spot = { b, r }; }
-    spot.b.items.push({ ...it, x: spot.r.x + it.w / 2, y: spot.r.y + it.h / 2 }); spot.r.x += it.w + gap;
+    const x = spot.r.x + it.w / 2; const y = spot.r.y + it.h / 2;
+    spot.b.items.push({ ...it, x, y }, ...(it.inside || []).map((i) => ({ ...i, x, y: y + i.dy }))); spot.r.x += it.w + gap;
   }
   return beds.map((b) => {
     const xs = b.items.flatMap((i) => [i.x - i.w / 2, i.x + i.w / 2]); const ys = b.items.flatMap((i) => [i.y - i.h / 2, i.y + i.h / 2]);

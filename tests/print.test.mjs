@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import Module from '../vendor/manifold.js';
 import { build, testRecipe } from '../src/geometry.js';
+import { plates } from '../src/export.js';
 import { CASES } from './cases.mjs';
 const M = await Module(); M.setup(); const { Manifold } = M;
 const touch = (a, b) => { const x = a.intersect(b); const v = x.volume(); x.delete(); return v; };
@@ -38,5 +39,10 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
   }
   const feet = r.parts.filter((p) => p.kind === 'foot');
   if (feet.length) { assert.ok(touch(frame, Manifold.union(feet.map((f) => f.solid))) < 0.01, 'feet clear the frame'); }
+  for (const bed of plates(r.parts, info.recipe.bed)) { // nothing touches on a plate, brims included
+    const flat = bed.map((i) => new Manifold(new M.Mesh({ numProp: 3, vertProperties: i.mesh.pos, triVerts: i.mesh.idx })).translate([i.x, i.y, 0]).project());
+    for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) assert.ok(flat[i].offset(3, 'Round').intersect(flat[j].offset(3, 'Round')).area() < 0.01, `${bed[i].name} and ${bed[j].name} are apart`);
+    for (const f of flat) { const b = f.bounds(); assert.ok(b.min[0] >= 3.9 && b.min[1] >= 3.9 && b.max[0] <= info.recipe.bed - 3.9 && b.max[1] <= info.recipe.bed - 3.9, 'on the bed'); }
+  }
   r.free();
 });

@@ -323,7 +323,9 @@ export function build(M, input) {
       const mid2 = (m) => { const b = m.boundingBox(); return [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2]; };
       pieces = apart(pieces).map((m) => [m, mid2(m)]).sort((a, b) => (Math.abs(b[1][1] - a[1][1]) > 30 ? b[1][1] - a[1][1] : b[1][0] - a[1][0])).map((x) => x[0]);
     }
-    pieces.forEach((m, i) => parts.push({ id: pieces.length > 1 ? `frame-${i + 1}` : 'frame', name: pieces.length > 1 ? `Frame piece ${i + 1} of ${pieces.length}` : 'Frame', kind: 'frame', solid: m, flip: null }));
+    const clear = 14 + (p.ornaments.some((o) => o !== 'none') || p.crest !== 'none' ? 32 * d.s : 0); // room inside an uncut frame for small parts
+    const hole = [p.w - 2 * p.cover - clear, p.h - 2 * p.cover - clear];
+    pieces.forEach((m, i) => parts.push({ id: pieces.length > 1 ? `frame-${i + 1}` : 'frame', name: pieces.length > 1 ? `Frame piece ${i + 1} of ${pieces.length}` : 'Frame', kind: 'frame', solid: m, flip: null, hole: pieces.length > 1 ? null : hole }));
 
     // --- the back ------------------------------------------------------------
     const top = D - 0.2; const xe = CW - gap;
@@ -443,7 +445,7 @@ export function build(M, input) {
         m = t(m.simplify(0.004));
         const b = m.boundingBox(); m = t(m.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]]));
         const size = [0, 1, 2].map((k) => b.max[k] - b.min[k]);
-        pr = { mesh: meshOf(m), size, count: q.count || 1 };
+        pr = { mesh: meshOf(m), size, count: q.count || 1, hole: q.hole || null };
       }
       return { id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: pr, volume: vol, ok: String(q.solid.status()) === 'NoError' && q.solid.volume() > 0 && q.solid.decompose().map(t).length === 1, solid: q.solid };
     });
