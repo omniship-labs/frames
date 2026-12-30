@@ -1,0 +1,147 @@
+// Files for the slicer. STL and OBJ carry no units; slicers read them as
+// millimetres, which is what the numbers are.
+
+/** Join meshes, each moved by [x, y], into one. */
+export function merge(items) {
+  const nv = items.reduce((a, i) => a + i.mesh.pos.length, 0); const nt = items.reduce((a, i) => a + i.mesh.idx.length, 0);
+  const pos = new Float32Array(nv); const idx = new Uint32Array(nt); let v = 0; let t = 0;
+  for (const { mesh, x = 0, y = 0 } of items) {
+    for (let i = 0; i < mesh.pos.length; i += 3) { pos[v + i] = mesh.pos[i] + x; pos[v + i + 1] = mesh.pos[i + 1] + y; pos[v + i + 2] = mesh.pos[i + 2]; }
+    for (let i = 0; i < mesh.idx.length; i++) idx[t + i] = mesh.idx[i] + v / 3;
+    v += mesh.pos.length; t += mesh.idx.length;
+  }
+  return { pos, idx };
+}
+
+export function toSTL({ pos, idx }) {
+  const n = idx.length / 3; const buf = new ArrayBuffer(84 + n * 50); const d = new DataView(buf);
+  new TextEncoder().encodeInto('Frame maker, millimetres', new Uint8Array(buf, 0, 80));
+  d.setUint32(80, n, true); let o = 84;
+  for (let i = 0; i < idx.length; i += 3) {
+    const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3];
+    const ux = pos[b] - pos[a]; const uy = pos[b + 1] - pos[a + 1]; const uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a]; const vy = pos[c + 1] - pos[a + 1]; const vz = pos[c + 2] - pos[a + 2];
+    let nx = uy * vz - uz * vy; let ny = uz * vx - ux * vz; let nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    for (const q of [nx, ny, nz]) { d.setFloat32(o, q, true); o += 4; }
+    for (const k of [a, b, c]) for (let j = 0; j < 3; j++) { d.setFloat32(o, pos[k + j], true); o += 4; }
+    o += 2;
+  }
+  return new Uint8Array(buf);
+}
+
+export function toOBJ(items) {
+  const out = ['# Frame maker, millimetres']; let base = 1;
+  for (const { name, mesh, x = 0, y = 0 } of items) {
+    out.push(`o ${name.replace(/[^\w-]+/g, '_')}`);
+    const { pos, idx } = mesh; const f = (q) => String(Math.fround(q));
+    for (let i = 0; i < pos.length; i += 3) out.push(`v ${f(pos[i] + x)} ${f(pos[i + 1] + y)} ${f(pos[i + 2])}`);
+    for (let i = 0; i < idx.length; i += 3) out.push(`f ${idx[i] + base} ${idx[i + 1] + base} ${idx[i + 2] + base}`);
+    base += pos.length / 3;
+  }
+  return new TextEncoder().encode(out.join('\n') + '\n');
+}
+
+export const encode = (format, items) => (format === 'obj' ? toOBJ(items) : toSTL(merge(items)));
+
+/** Lay every part out on as few beds as a simple row packing gives. */
+export function plates(parts, bed) {
+  const gap = 7; const room = bed - 8; // room for each part's 3 mm brim
+  const all = [];
+  for (const p of parts) if (p.print) for (let i = 0; i < p.print.count; i++) all.push({ name: p.print.count > 1 ? `${p.id}-${i + 1}` : p.id, kind: p.kind, mesh: p.print.mesh, w: p.print.size[0], h: p.print.size[1] });
+  const beds = [];
+  for (const it of all.sort((a, b) => b.h - a.h)) {
+    let spot = null;
+    for (const b of beds) {
+      for (const r of b.rows) if (it.h <= r.h && r.x + it.w <= room) { spot = { b, r }; break; }
+      if (!spot && b.y + it.h <= room) { const r = { y: b.y, h: it.h, x: 0 }; b.rows.push(r); b.y += it.h + gap; spot = { b, r }; }
+      if (spot) break;
+    }
+    if (!spot) { const r = { y: 0, h: it.h, x: 0 }; const b = { rows: [r], y: it.h + gap, items: [] }; beds.push(b); spot = { b, r }; }
+    spot.b.items.push({ ...it, x: spot.r.x + it.w / 2, y: spot.r.y + it.h / 2 }); spot.r.x += it.w + gap;
+  }
+  return beds.map((b) => {
+    const xs = b.items.flatMap((i) => [i.x - i.w / 2, i.x + i.w / 2]); const ys = b.items.flatMap((i) => [i.y - i.h / 2, i.y + i.h / 2]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2; const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    return b.items.map((i) => ({ ...i, x: i.x - cx + bed / 2, y: i.y - cy + bed / 2 }));
+  });
+}
+
+const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const deflate = async (b) => {
+  if (typeof CompressionStream === 'undefined') return null;
+  try { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch { return null; }
+};
+
+/** A zip file from [{ name, data: Uint8Array }]. */
+export async function zip(files, when = new Date()) {
+  const chunks = []; const dir = []; let at = 0;
+  const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
+  const date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+  for (const { name, data } of files) {
+    const n = new TextEncoder().encode(name); const small = await deflate(data); const body = small && small.length < data.length ? small : data;
+    const head = new DataView(new ArrayBuffer(30)); const sum = crc(data); const method = body === data ? 0 : 8;
+    const common = (v, o) => { v.setUint16(o, 20, true); v.setUint16(o + 2, 0x800, true); v.setUint16(o + 4, method, true); v.setUint16(o + 6, time, true); v.setUint16(o + 8, date, true); v.setUint32(o + 10, sum, true); v.setUint32(o + 14, body.length, true); v.setUint32(o + 18, data.length, true); v.setUint16(o + 22, n.length, true); };
+    head.setUint32(0, 0x04034b50, true); common(head, 4);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); common(c, 6); c.setUint32(42, at, true);
+    chunks.push(new Uint8Array(head.buffer), n, body); dir.push(new Uint8Array(c.buffer), n); at += 30 + n.length + body.length;
+  }
+  const size = dir.reduce((a, b) => a + b.length, 0); const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+  const out = new Uint8Array(at + size + 22); let o = 0;
+  for (const b of [...chunks, ...dir, new Uint8Array(e.buffer)]) { out.set(b, o); o += b.length; }
+  return out;
+}
+
+const mm = (v) => `${Math.round(v * 10) / 10} mm`;
+
+/** Which way up each kind of part prints best. The files are already turned this way. */
+export const LAY = {
+  frame: { up: 'Face down', why: 'The front lies on the bed, so carvings come out crisp and nothing hangs in the air.' },
+  back: { up: 'Outside down', why: 'The latch springs lie flat, so each layer runs along them and they bend instead of snapping.' },
+  spacer: { up: 'Back edge down', why: 'The posts grow straight up from a flat ring, with no overhangs.' },
+  foot: { up: 'On its side', why: 'Layers follow the shape of the foot, so it will not split at the slot.' },
+};
+
+/** The steps for one frame, in plain words. Also shown in the app. */
+export function guide(info, parts, beds) {
+  const p = info.recipe; const n = (k) => parts.filter((x) => x.kind === k && x.print).length;
+  const steps = [];
+  if (n('frame') > 1) steps.push(`Lay the ${n('frame')} frame pieces face down on a table and press the jigsaw tabs together. The numbers go left to right, top row first, seen from the front.`);
+  if (n('back') > 1) steps.push(`Press the ${n('back')} back pieces together the same way.`);
+  steps.push(p.holds === 'screen' ? 'Put the screen in from behind, facing out.' : p.pane ? 'Put the clear sheet in from behind, then the picture, facing out.' : 'Put the picture in from behind, facing out.');
+  if (n('spacer')) steps.push(`Set the spacer behind it, open side towards the screen. The board and battery go inside it${info.cable ? ', and the cable leaves through the slot at the bottom' : ''}.`);
+  steps.push('Slide the back up from the bottom edge until both latches click.');
+  steps.push('To open it, put a fingertip in each round hole, pull the two tabs towards each other and slide the back out.');
+  if (info.hang) steps.push('To hang it, hook the slot at the top over a nail or screw head up to 6 mm wide. Leave the head about 3 mm out from the wall.');
+  if (n('foot')) steps.push('To lean it, drop the bottom edge into the two feet.');
+  const print = [
+    'Every part is already turned the best way up. Leave it as it lies in the file, with supports off:',
+    ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', back: 'Back', spacer: 'Spacer', foot: 'Feet' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
+    '0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill, and a 3 mm brim to hold the edges down. PLA or PETG both work.',
+    'The face of the frame prints against the bed, so a textured plate gives a textured face.',
+    'Print fit-test first. If the back is too tight or too loose, change Fit in the app and try again.',
+  ];
+  const need = [];
+  if (p.pane) need.push(`a clear sheet, ${mm(p.w)} × ${mm(p.h)} × ${mm(p.pane)}`);
+  if (info.hang) need.push('a nail or screw in the wall');
+  return { steps, print, need, beds: beds.length, bed: p.bed };
+}
+
+export function guideText(info, parts, beds) {
+  const g = guide(info, parts, beds); const list = (a) => a.map((s, i) => `${i + 1}. ${s}`).join('\n');
+  return `YOUR FRAME\n\nHolds ${mm(info.recipe.w)} × ${mm(info.recipe.h)}. Outside ${info.outer.slice(0, 2).map(mm).join(' × ')}, ${mm(info.depth)} deep.\n\nPRINT\n\n${list(g.print)}\n\nPlates are laid out for a ${g.bed} mm bed:\n${beds.map((b, i) => `- plate-${i + 1}: ${b.map((x) => x.name).join(', ')}`).join('\n')}\n\nPUT IT TOGETHER (no tools, no glue, no screws)\n\n${list(g.steps)}\n\nNOT PRINTED\n\n${g.need.length ? g.need.map((s) => `- ${s}`).join('\n') : 'Nothing. Every part is in this download.'}\n\nTo change this frame later, open my-frame.json in the app.\n`;
+}
+
+/** Everything for one frame, ready to zip. test = parts of the fit test. */
+export function bundle(result, test, format) {
+  const beds = plates(result.parts, result.info.recipe.bed); const files = [];
+  const add = (name, data) => files.push({ name, data }); const text = (s) => new TextEncoder().encode(s);
+  add('READ-ME-FIRST.txt', text(guideText(result.info, result.parts, beds)));
+  plates(test.parts, result.info.recipe.bed).forEach((b, i) => add(`fit-test${i ? `-${i + 1}` : ''}.${format}`, encode(format, b)));
+  beds.forEach((b, i) => add(`plates/plate-${i + 1}.${format}`, encode(format, b)));
+  for (const p of result.parts) if (p.print) add(`parts/${p.id}${p.print.count > 1 ? `-print-${p.print.count}` : ''}.${format}`, encode(format, [{ name: p.id, mesh: p.print.mesh }]));
+  add('my-frame.json', text(JSON.stringify(result.info.recipe, null, 2) + '\n'));
+  return files;
+}

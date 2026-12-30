@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame maker</title>
+<meta name="claude:search" content="A maker for 3D-printable frames. Pick the size of a picture or screen, then the edge, corners, carved ornaments, back and stand, and watch the frame change in 3D. Downloads one zip of STL or OBJ files laid out for the print bed, with a print guide. The back slides in and locks without tools. Also: picture frame generator, screen enclosure, parametric STL tool.">
+<meta name="showcase" content="">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="Your frame in 3D">
+    <canvas id="view" aria-label="3D preview. Drag to turn it."></canvas>
+    <p id="wait" role="status">Getting the workshop ready…</p>
+    <p id="facts"></p>
+    <div id="views" role="group" aria-label="View"></div>
+  </section>
+  <section id="panel">
+    <header>
+      <h1>Frame maker</h1>
+      <button id="library" type="button">Frames</button>
+    </header>
+    <ol id="steps" aria-label="Steps"></ol>
+    <div id="ask" tabindex="-1"></div>
+    <footer>
+      <button id="prev" type="button">Back</button>
+      <button id="next" type="button" class="go">Next</button>
+    </footer>
+  </section>
+</main>
+<dialog id="shelf" aria-label="Frames"></dialog>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+// The 3D stage. It only draws; what to draw comes from the engine.
+import * as THREE from 'three';
+import { OrbitControls } from '../vendor/OrbitControls.js';
+
+const TONES = { back: 0.86, spacer: 0.7, foot: 0.92 };
+
+export function createStage(canvas) {
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(30, 1, 1, 8000);
+  const orbit = new OrbitControls(cam, canvas); orbit.enableDamping = true; orbit.dampingFactor = 0.12; orbit.enablePan = false;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f86, 1.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; scene.add(sun, sun.target);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.7); scene.add(rim);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.2 })); wall.receiveShadow = true; scene.add(wall);
+  const built = new THREE.Group(); const beds = new THREE.Group(); scene.add(built, beds);
+  let state = { mode: 'front', open: 0 }; let want = { open: 0, apart: 0 }; let now = { open: 0, apart: 0 }; let model = null; let moved = false; let fly = null; let alive = true;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const geo = ({ pos, idx }) => {
+    const p = new Float32Array(idx.length * 3);
+    for (let i = 0; i < idx.length; i++) { p[i * 3] = pos[idx[i] * 3]; p[i * 3 + 1] = pos[idx[i] * 3 + 1]; p[i * 3 + 2] = pos[idx[i] * 3 + 2]; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
+  };
+  const wipe = (g) => { for (const c of [...g.children]) { g.remove(c); c.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); } };
+  const paint = (hex, k = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(k), roughness: 0.62, metalness: 0 });
+  const artwork = (w, h, screen) => {
+    const c = document.createElement('canvas'); const s = 640 / Math.max(w, h); c.width = Math.max(2, Math.round(w * s)); c.height = Math.max(2, Math.round(h * s)); const x = c.getContext('2d'); const W = c.width; const H = c.height; const u = Math.min(W, H);
+    if (screen) {
+      x.fillStyle = '#e9e8e1'; x.fillRect(0, 0, W, H); x.fillStyle = '#23231f'; x.font = `600 ${u * 0.3}px system-ui, sans-serif`; x.textAlign = 'center'; x.fillText('10:24', W / 2, H * 0.52); x.font = `${u * 0.085}px system-ui, sans-serif`; x.fillText('Partly sunny, 18°', W / 2, H * 0.68);
+    } else {
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7fb4c9'); g.addColorStop(0.6, '#f3d9b0'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#f7f0dc'; x.beginPath(); x.arc(W * 0.66, H * 0.38, u * 0.12, 0, 7); x.fill();
+      [['#8ea6a0', 0.56, 0.1, 1.3], ['#54807a', 0.68, 0.08, 4], ['#2c5552', 0.82, 0.06, 2.4]].forEach(([f, y, a, q]) => { x.fillStyle = f; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= 60; i++) x.lineTo((W * i) / 60, H * (y - a * Math.sin(q + (i / 60) * 5) - a * 0.4 * Math.sin(q * 3 + (i / 60) * 11))); x.lineTo(W, H); x.fill(); });
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  };
+
+  function show(m) {
+    const first = !model; const was = model && [model.info.outer, model.info.recipe.bed].join(); model = m; wipe(built); wipe(beds);
+    const { info } = m; const color = info.recipe.frameColor;
+    for (const p of m.parts) {
+      const o = new THREE.Mesh(geo(p.mesh), paint(color, TONES[p.kind] || 1)); o.castShadow = o.receiveShadow = true;
+      o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); o.userData = { kind: p.kind, c }; built.add(o);
+    }
+    const { w, h, z } = info.picture; const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds === 'screen'), roughness: 0.8 }));
+    art.rotation.y = Math.PI; art.position.z = z; art.userData = { kind: 'art', c: new THREE.Vector3() }; art.receiveShadow = true; built.add(art);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, h, Math.max(0.3, info.recipe.thick - 0.1)), paint(info.recipe.holds === 'screen' ? '#2b2d2c' : '#efeae0')); slab.position.z = z + 0.05 + Math.max(0.3, info.recipe.thick - 0.1) / 2; slab.userData = { kind: 'art', c: new THREE.Vector3() }; built.add(slab);
+    built.rotation.y = Math.PI; // the front faces us
+    const bed = info.recipe.bed; const cols = Math.max(1, Math.round(Math.sqrt(m.beds.length * Math.min(2, Math.max(0.6, cam.aspect))))); const rows = Math.ceil(m.beds.length / cols); const pitch = bed + 26;
+    m.beds.forEach((b, i) => {
+      const g = new THREE.Group(); const plate = new THREE.Mesh(new THREE.BoxGeometry(bed, bed, 3), new THREE.MeshStandardMaterial({ color: 0x4a4d50, roughness: 0.9 })); plate.position.set(bed / 2, bed / 2, -1.6); plate.receiveShadow = true; g.add(plate);
+      const grid = new THREE.GridHelper(bed, Math.round(bed / 20), 0x7b7f83, 0x63676b); grid.rotation.x = Math.PI / 2; grid.position.set(bed / 2, bed / 2, 0.02); g.add(grid);
+      for (const it of b) { const o = new THREE.Mesh(geo(it.mesh), paint(color, TONES[it.kind] || 1)); o.position.set(it.x, it.y, 0.05); o.castShadow = o.receiveShadow = true; g.add(o); }
+      g.position.set((i % cols) * pitch - (cols * pitch - 26) / 2, 0, 0); g.position.y = (rows - 1 - Math.floor(i / cols)) * pitch - (rows * pitch - 26) / 2; beds.add(g);
+    });
+    beds.rotation.x = -Math.PI / 2; beds.userData = { size: Math.max(cols, rows) * pitch, w: cols * pitch, h: rows * pitch };
+    look(state.mode, first || !moved || was !== [info.outer, bed].join());
+  }
+
+  const pose = () => {
+    const { info } = model; const far = Math.max(info.outer[0], info.outer[1]); const a = now.apart; const D = info.depth;
+    for (const o of built.children) {
+      const { kind, c } = o.userData; const base = o.geometry.type === 'PlaneGeometry' ? info.picture.z : o.geometry.type === 'BoxGeometry' ? info.picture.z + 0.05 + Math.max(0.3, info.recipe.thick - 0.1) / 2 : 0;
+      let x = 0; let y = 0; let z = 0;
+      if (kind === 'frame' && info.split) { x = Math.sign(Math.round(c.x / 5)) * a * far * 0.05; y = Math.sign(Math.round(c.y / 5)) * a * far * 0.05; }
+      if (kind === 'art') z = a * far * 0.2; if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { z = a * (far * 0.56 + D); y = -now.open * info.slide * 0.62; }
+      if (kind === 'foot') { y = -a * far * 0.14; o.visible = state.mode !== 'back' || a > 0.01; }
+      o.position.set(x, y, base + z);
+    }
+  };
+
+  function look(mode, jump) {
+    state.mode = mode; if (!model) return; const { info } = model; const [w, h] = info.outer; const print = mode === 'print';
+    built.visible = !print; beds.visible = print; want.apart = mode === 'apart' ? 1 : 0; if (mode !== 'back') want.open = 0;
+    const ask = cam.aspect; const fit = (a, b) => Math.max(b, a / ask) / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    const dir = { front: [-0.24, 0.12, 1], back: [0.42, 0.2, -1], apart: [0.95, 0.42, -0.85], print: [0, 1.5, 0.8] }[mode];
+    const dist = print ? fit(beds.userData.w * 1.16, beds.userData.h * 1.12) : fit(w * (mode === 'apart' ? 1.8 : 1.4), h * (mode === 'apart' ? 1.7 : 1.42));
+    const target = new THREE.Vector3(0, print ? 0 : -h * 0.05, mode === 'apart' ? -Math.max(w, h) * 0.24 : 0); const to = new THREE.Vector3(...dir).normalize().multiplyScalar(dist).add(target);
+    wall.visible = !print && mode === 'front'; wall.scale.set(5000, 5000, 1); wall.position.z = -info.depth - 0.5;
+    const s = print ? beds.userData.size * 0.75 : Math.max(w, h); sun.position.set(-s * 0.7, s * 1.1, s * (mode === 'front' || print ? 1.5 : -1.2)); rim.position.set(s, s * 0.3, mode === 'front' ? -s : s);
+    if (mode === 'front') sun.position.set(-s * 0.75, s, s * 1.3);
+    const sc = sun.shadow.camera; sc.left = sc.bottom = -s * 1.1; sc.right = sc.top = s * 1.1; sc.near = 1; sc.far = s * 6; sc.updateProjectionMatrix();
+    orbit.minDistance = dist * 0.25; orbit.maxDistance = dist * 2.5;
+    if (jump === false) return; moved = false;
+    if (still.matches || !fly && cam.position.lengthSq() === 0) { cam.position.copy(to); orbit.target.copy(target); fly = null; } else fly = { from: cam.position.clone(), to, t0: performance.now(), a: orbit.target.clone(), b: target };
+  }
+  orbit.addEventListener('start', () => { moved = true; fly = null; });
+  const size = () => { const b = canvas.parentElement.getBoundingClientRect(); if (!b.width || !b.height) return; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.updateProjectionMatrix(); if (!moved) look(state.mode); };
+  const watcher = new ResizeObserver(size); watcher.observe(canvas.parentElement); size();
+  (function frame() {
+    if (!alive) return; requestAnimationFrame(frame);
+    if (fly) { const t = Math.min(1, (performance.now() - fly.t0) / 650); const e = 1 - (1 - t) ** 3; const r0 = fly.from.clone().sub(fly.a); const r1 = fly.to.clone().sub(fly.b); const len = r0.length() * (1 - e) + r1.length() * e; const s0 = new THREE.Spherical().setFromVector3(r0); const s1 = new THREE.Spherical().setFromVector3(r1); let dt = s1.theta - s0.theta; dt = Math.atan2(Math.sin(dt), Math.cos(dt)); orbit.target.lerpVectors(fly.a, fly.b, e); cam.position.setFromSpherical(new THREE.Spherical(len, s0.phi + (s1.phi - s0.phi) * e, s0.theta + dt * e)).add(orbit.target); if (t === 1) fly = null; }
+    if (model) { for (const k of ['open', 'apart']) now[k] = still.matches || Math.abs(want[k] - now[k]) < 0.002 ? want[k] : now[k] + (want[k] - now[k]) * 0.12; pose(); }
+    orbit.update(); gl.render(scene, cam);
+  })();
+  return { show, look, open: (v) => { want.open = v ? 1 : 0; }, stop: () => { alive = false; watcher.disconnect(); gl.dispose(); } };
+}

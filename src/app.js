@@ -1,0 +1,157 @@
+import { SIZES, PROFILES, CORNERS, ORNAMENTS, CRESTS, EDGES, STANDS, FITS, BEDS, LIMITS, DEFAULTS, SCREEN, PICTURE, STARTERS, clean } from './catalog.js';
+import { createEngine } from './engine.js';
+import { LAY } from './export.js';
+import { cornerIcon, ornamentIcon, crestIcon, profileIcon, edgeIcon, framePicture } from './icons.js';
+import { draft, mine, showcase } from './store.js';
+
+const $ = (id) => document.getElementById(id);
+const saved = draft.get();
+let recipe = saved?.recipe || clean(DEFAULTS); let step = saved?.step || 0; let unit = saved?.unit || 'in'; let spot = 'all'; let format = 'stl';
+let result = null; let view = 'front'; let opened = false; let engine = null; let stage = null; let busy = false; let again = false; let failed = '';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const n1 = (v, d = 1) => String(Math.round(v * 10 ** d) / 10 ** d);
+const len = (mm) => (unit === 'in' ? `${n1(mm / 25.4, 2)} in` : `${n1(mm)} mm`);
+const pair = (a, b) => (unit === 'in' ? `${n1(a / 25.4, 2)} × ${n1(b / 25.4, 2)} in` : `${n1(a)} × ${n1(b)} mm`);
+
+// --- pieces of the questions ------------------------------------------------
+const tiles = (key, list, icons, now) => `<div class="tiles">${list.map((o) => `<button type="button" data-set="${key}" data-v="${o.id}" aria-pressed="${now === o.id}">${icons?.[o.id] || (icons ? '<svg viewBox="0 0 56 46"></svg>' : '')}${esc(o.name)}</button>`).join('')}</div>`;
+const pills = (key, list, now) => `<div class="row">${list.map((o) => `<button type="button" data-set="${key}" data-v="${o.id}" aria-pressed="${now === o.id}">${esc(o.name)}</button>`).join('')}</div>`;
+const slide = (key, name, by = 1, lim = LIMITS[key]) => `<label class="slide" for="s-${key}"><span>${name}<b id="o-${key}">${n1(recipe[key])} mm</b></span><input type="range" id="s-${key}" data-slide="${key}" min="${lim[0]}" max="${lim[1]}" step="${by}" value="${recipe[key]}"></label>`;
+const check = (key, name) => `<label class="check"><input type="checkbox" id="c-${key}" data-check="${key}" ${recipe[key] ? 'checked' : ''}>${name}</label>`;
+const NAMES = ['Top left', 'Top right', 'Bottom right', 'Bottom left'];
+const which = () => `<h3>Which corners?</h3><div class="row"><button type="button" data-spot="all" aria-pressed="${spot === 'all'}">All four</button><div class="corners">${[0, 1, 3, 2].map((i) => `<button type="button" data-spot="${i}" aria-pressed="${spot === i}">${NAMES[i]}</button>`).join('')}</div></div>`;
+const four = (key) => (spot === 'all' ? (recipe[key].every((x) => x === recipe[key][0]) ? recipe[key][0] : null) : recipe[key][spot]);
+const PAINTS = ['#f4f1ea', '#2b2b2f', '#c8452f', '#17403a', '#5b2a4e', '#d9a21b', '#e7a9b4', '#4f7fa8', '#8a5a36'];
+
+const STEPS = [
+  { name: 'Size', ask: () => {
+    const u = unit === 'in' ? 25.4 : 1; const d = unit === 'in' ? 3 : 1;
+    return `<h2>What size are you framing?</h2>
+    <div class="seg" role="group" aria-label="What goes in it">${['picture', 'screen'].map((k) => `<button type="button" data-holds="${k}" aria-pressed="${recipe.holds === k}">${k === 'picture' ? 'A picture' : 'A screen'}</button>`).join('')}</div>
+    <div class="size"><label for="w">Width<input type="number" id="w" inputmode="decimal" step="any" min="0" value="${n1(recipe.w / u, d)}"></label>
+    <label for="h">Height<input type="number" id="h" inputmode="decimal" step="any" min="0" value="${n1(recipe.h / u, d)}"></label>
+    <div class="row" role="group" aria-label="Unit">${['in', 'mm'].map((k) => `<button type="button" data-unit="${k}" aria-pressed="${unit === k}">${k}</button>`).join('')}<button type="button" data-turn>Turn</button></div></div>
+    <p class="note" id="sizenote">${recipe.holds === 'screen' ? 'Measure the whole panel, edge to edge, not just the part that lights up.' : 'The size of the picture itself. The frame goes around it.'}</p>
+    ${recipe.holds === 'picture' ? `<div class="tiles">${SIZES.picture.map((s) => { const on = (Math.abs(s.w - recipe.w) < 0.3 && Math.abs(s.h - recipe.h) < 0.3) || (Math.abs(s.h - recipe.w) < 0.3 && Math.abs(s.w - recipe.h) < 0.3); return `<button type="button" data-size="${s.id}" aria-pressed="${on}">${s.name}</button>`; }).join('')}</div>` : `${slide('thick', 'How thick is the panel?', 0.1)}${slide('cover', 'How much edge may the frame cover?', 0.5)}`}`;
+  } },
+  { name: 'Edge', ask: () => `<h2>What shape is the edge?</h2>${tiles('profile', PROFILES, profileIcon, recipe.profile)}${slide('rail', 'Width', 1)}<h3>Pattern</h3>${tiles('edge', EDGES, edgeIcon, recipe.edge)}` },
+  { name: 'Corners', ask: () => `<h2>Which corners do you like?</h2>${tiles('corners', CORNERS, cornerIcon, four('corners'))}${which()}` },
+  { name: 'Ornaments', ask: () => `<h2>Any ornaments?</h2><p>They are carved into the frame and print with it.</p><h3>Top</h3>${tiles('crest', CRESTS, crestIcon, recipe.crest)}<h3>Corners</h3>${tiles('ornaments', ORNAMENTS, ornamentIcon, four('ornaments'))}${which()}` },
+  { name: 'Back', ask: () => `<h2>${recipe.holds === 'screen' ? 'How much room behind the screen?' : 'What goes behind the front?'}</h2><p>The back slides up from the bottom and clicks shut. Squeeze its two tabs to open it. Try <b>Open</b> on the preview.</p>
+    ${recipe.holds === 'screen' ? `${slide('room', 'Room for the board and battery', 1)}${check('cable', 'Slot for a charging cable at the bottom')}` : `<h3>Clear sheet in front of the picture</h3>${pills('pane', [{ id: 0, name: 'None' }, { id: 1, name: '1 mm' }, { id: 2, name: '2 mm' }, { id: 3, name: '3 mm' }], recipe.pane)}${slide('thick', 'Thickness of the picture', 0.1)}${slide('cover', 'Picture edge the frame covers', 0.5)}`}
+    ${slide('extra', 'Make the frame deeper', 1)}${check('light', 'Holes in the back, to use less plastic')}` },
+  { name: 'Stand', view: 'front', ask: () => `<h2>Hang it or lean it?</h2>${tiles('stand', STANDS, null, recipe.stand)}<p class="note" style="margin-top:14px">${{ hang: 'Slots in the back hook over a nail or a screw head.', lean: 'Two feet hold it at a slight tilt on a shelf or desk.', both: 'Slots in the back for a nail, and two feet for a shelf.' }[recipe.stand]}</p>
+    <h3>Colour in the preview</h3><div class="row">${PAINTS.map((c) => `<button type="button" class="swatch" style="--c:${c}" data-set="frameColor" data-v="${c}" aria-label="${c}" aria-pressed="${recipe.frameColor === c}"></button>`).join('')}<input type="color" id="paint" aria-label="Another colour" value="${recipe.frameColor}"></div><p class="note" style="margin-top:8px">The printed colour is your filament's.</p>` },
+  { name: 'Printer', view: 'print', ask: () => `<h2>How big is your print bed?</h2>${pills('bed', BEDS, recipe.bed)}
+    <p class="note" style="margin-top:14px">${result?.info.split ? 'This frame is bigger than the bed, so it comes as jigsaw pieces that press together.' : 'The whole frame prints in one piece.'}</p>
+    <h3>Best way up</h3><ul class="parts">${kinds().map(([k, n]) => `<li><b>${{ frame: n > 1 ? `Frame, ${n} pieces` : 'Frame', back: n > 1 ? `Back, ${n} pieces` : 'Back', spacer: 'Screen spacer', foot: 'Two feet' }[k]}<span>${LAY[k].up}</span></b><span>${LAY[k].why}</span></li>`).join('')}</ul>
+    <p class="note" style="margin-top:14px">The files are already turned this way. Leave them as they lie.</p>
+    <h3>Fit of the back</h3>${pills('fit', FITS, recipe.fit)}<p class="note" style="margin-top:8px">Start with Normal. The download has a small test frame to try first.</p>` },
+  { name: 'Download', view: 'print', ask: () => `<h2>Ready to print</h2><p>One zip with every part laid out for your bed, a small fit test and the print guide.</p>
+    ${pills('format', [{ id: 'stl', name: 'STL' }, { id: 'obj', name: 'OBJ' }], format)}
+    <div class="row" style="margin:14px 0"><button type="button" class="go big" id="get">Download</button><button type="button" class="big" id="keep">Save this frame</button></div><p class="note" id="said" role="status"></p>
+    ${result?.guide.need.length ? `<h3>Not printed</h3><p class="note">You also need ${esc(result.guide.need.join(' and '))}.</p>` : ''}
+    <h3>Print</h3><ol class="do">${(result?.guide.print || []).filter((s) => !/^(Frame|Back|Spacer|Feet):/.test(s)).map((s) => `<li>${esc(s.replace(/:$/, '.'))}</li>`).join('')}</ol><h3>Put it together</h3><ol class="do">${(result?.guide.steps || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` },
+];
+function kinds() { const m = new Map(); for (const p of result?.parts || []) if (p.print) m.set(p.kind, (m.get(p.kind) || 0) + 1); return [...m]; }
+
+// --- drawing the page --------------------------------------------------------
+function ask(focus) {
+  const box = $('ask'); const top = focus ? 0 : box.scrollTop; const had = document.activeElement?.id;
+  box.innerHTML = STEPS[step].ask(); box.scrollTop = top;
+  if (focus) box.focus({ preventScroll: true }); else if (had && had !== document.activeElement?.id) $(had)?.focus({ preventScroll: true });
+  $('steps').innerHTML = STEPS.map((s, i) => `<li><button type="button" data-step="${i}" class="${i < step ? 'done' : ''}" ${i === step ? 'aria-current="step"' : ''} aria-label="${s.name}" title="${s.name}"></button></li>`).join('');
+  $('prev').hidden = step === 0; $('next').hidden = step === STEPS.length - 1; if (step < STEPS.length - 1) $('next').textContent = `Next: ${STEPS[step + 1].name.toLowerCase()}`;
+}
+function bar() {
+  const list = [['front', 'Front'], ['back', 'Back'], ['apart', 'Parts'], ['print', 'On the bed']];
+  $('views').innerHTML = list.map(([k, n]) => `<button type="button" data-view="${k}" aria-pressed="${view === k}">${n}</button>`).join('') + (view === 'back' ? `<button type="button" id="open" aria-pressed="${opened}">${opened ? 'Close' : 'Open'}</button>` : '');
+}
+function facts() {
+  if (failed) { $('facts').textContent = failed; return; } if (!result) return;
+  const { info } = result; $('facts').textContent = `${pair(info.outer[0], info.outer[1])} outside, ${len(info.depth)} deep${info.notes.length ? `. ${info.notes.join(' ')}` : ''}`;
+}
+const see = (v) => { view = v; if (v !== 'back') opened = false; bar(); stage?.look(v); stage?.open(opened); };
+const go = (i) => { step = Math.max(0, Math.min(STEPS.length - 1, i)); keep(); ask(true); see(STEPS[step].view || (STEPS[step].name === 'Back' ? 'back' : 'front')); };
+const keep = () => draft.set({ step, unit, recipe });
+
+async function rebuild() {
+  if (!engine) return; if (busy) { again = true; return; }
+  busy = true;
+  do {
+    again = false;
+    try { result = await engine.ask({ do: 'build', recipe }); failed = ''; stage?.show(result); } catch (e) { failed = `This one can't be built: ${e.message}`; }
+  } while (again);
+  busy = false; facts(); $('wait').hidden = true; if (STEPS[step].view === 'print') ask();
+}
+function change(patch, redraw = true) { recipe = clean({ ...recipe, ...patch }); keep(); if (redraw) ask(); rebuild(); }
+
+// --- answers -------------------------------------------------------------------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.step) return go(+d.step); if (b.id === 'next') return go(step + 1); if (b.id === 'prev') return go(step - 1);
+  if (d.view) return see(d.view); if (b.id === 'open') { opened = !opened; bar(); stage?.open(opened); return; }
+  if (d.holds) return change({ holds: d.holds, ...(d.holds === recipe.holds ? {} : d.holds === 'screen' ? { ...SCREEN, w: 170.2, h: 111.2 } : { ...PICTURE, w: DEFAULTS.w, h: DEFAULTS.h }) });
+  if (d.unit) { unit = d.unit; keep(); ask(); facts(); return; } if ('turn' in d) return change({ w: recipe.h, h: recipe.w });
+  if (d.size) { const s = SIZES.picture.find((x) => x.id === d.size); const wide = recipe.w > recipe.h; return change({ w: wide ? Math.max(s.w, s.h) : s.w, h: wide ? Math.min(s.w, s.h) : s.h }); }
+  if (d.spot) { spot = d.spot === 'all' ? 'all' : +d.spot; ask(); return; }
+  if (d.set === 'format') { format = d.v; ask(); return; }
+  if (d.set) { const v = ['pane', 'bed'].includes(d.set) ? +d.v : d.v; return change({ [d.set]: ['corners', 'ornaments'].includes(d.set) ? recipe[d.set].map((x, i) => (spot === 'all' || spot === i ? v : x)) : v }); }
+  if (b.id === 'get') return get(); if (b.id === 'keep') return shelf(true); if (b.id === 'library') return shelf();
+  if (d.load) { const f = found[+d.load]; if (f) { recipe = clean({ ...f.recipe, bed: recipe.bed, fit: recipe.fit }); $('shelf').close(); go(f.starter ? 0 : step); rebuild(); } return; }
+  if (d.drop) { mine.remove(d.drop); shelf(); return; } if (b.id === 'shut') return $('shelf').close();
+  if (b.id === 'save') { const ok = mine.add($('fname').value, recipe); shelf(); $('shelfsaid').textContent = ok ? 'Saved on this device.' : "This browser won't keep it. The zip has my-frame.json, which opens here again."; return; }
+  if (b.id === 'send') return send();
+});
+document.addEventListener('input', (e) => {
+  const t = e.target; if (t.dataset.slide) { const k = t.dataset.slide; $(`o-${k}`).textContent = `${n1(+t.value)} mm`; change({ [k]: +t.value }, false); }
+  if (t.id === 'w' || t.id === 'h') {
+    const v = parseFloat(t.value) * (unit === 'in' ? 25.4 : 1); const [a, b] = LIMITS[t.id]; const ok = v >= a && v <= b;
+    $('sizenote').textContent = ok ? 'The frame follows as you type.' : `Between ${len(a)} and ${len(b)}, please.`; if (ok) { change({ [t.id]: v }, false); }
+  }
+  if (t.id === 'paint') change({ frameColor: t.value }, false);
+});
+document.addEventListener('change', (e) => { const t = e.target; if (t.dataset.check) change({ [t.dataset.check]: t.checked }); if (t.id === 'file') openFile(t.files[0]); });
+
+// --- download --------------------------------------------------------------------
+const downloads = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
+async function get() {
+  const b = $('get'); const say = (s) => { const p = $('said'); if (p) p.textContent = s; }; b.disabled = true; say('Packing your parts…');
+  const name = `frame-${unit === 'in' ? `${n1(recipe.w / 25.4, 2)}x${n1(recipe.h / 25.4, 2)}in` : `${n1(recipe.w)}x${n1(recipe.h)}mm`}-${format}.zip`;
+  try {
+    const data = await engine.ask({ do: 'zip', recipe, format });
+    if (downloads) {
+      const d = await Promise.race([downloads, new Promise((r) => { setTimeout(() => r(null), 8000); })]);
+      if (!d) throw new Error("Downloads aren't available in this view. Open the page in a browser.");
+      await d.save({ filename: name, data });
+    } else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/zip' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+    say('Unzip it and start with fit-test.');
+  } catch (e) { say(e?.code === 'declined' ? 'Not saved. Press Download when you want it.' : `That didn't work: ${e?.message || e?.code || e}`); }
+  b.disabled = false;
+}
+
+// --- saved frames and the showcase ------------------------------------------------
+let found = [];
+const card = (f) => { found.push(f); const i = found.length - 1; return `<li><button type="button" class="pick" data-load="${i}"><i>${framePicture(f.recipe)}</i>${esc(f.name)}<small>${f.by ? `by ${esc(f.by)}` : pair(f.recipe.w, f.recipe.h)}</small></button>${f.id && !f.by && f.mine ? `<button type="button" class="drop" data-drop="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">✕</button>` : ''}</li>`; };
+function shelf(saving) {
+  found = []; const box = $('shelf'); const list = mine.list();
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2>Frames</h2><button type="button" id="shut">Close</button></div>
+    ${saving ? `<label for="fname">Name<input type="text" id="fname" maxlength="40" value="My frame"></label><div class="row" style="margin:10px 0"><button type="button" class="go" id="save">Save on this device</button></div>${showcase.on ? `<label for="by">Your name, if you want it shown<input type="text" id="by" maxlength="30"></label><div class="row" style="margin:10px 0"><button type="button" id="send">Share in the showcase</button></div><p class="note">Sharing sends the design, never your picture. It shows up once it has been looked at.</p>` : ''}` : ''}
+    <p class="note" id="shelfsaid" role="status"></p>
+    ${list.length ? `<h3>Yours</h3><ul class="frames">${list.map((f) => card({ ...f, mine: true })).join('')}</ul>` : ''}
+    <div id="shared"></div>
+    <h3>To start from</h3><ul class="frames">${STARTERS.map((f) => card({ ...f, starter: true, recipe: clean({ ...f.recipe, w: recipe.w, h: recipe.h, holds: recipe.holds, room: recipe.room, thick: recipe.thick, cable: recipe.cable, cover: recipe.cover, pane: recipe.pane }) })).join('')}</ul>
+    <h3>Open a frame file</h3><input type="file" id="file" accept=".json,application/json" aria-label="Open my-frame.json">`;
+  if (!box.open) box.showModal();
+  if (showcase.on) showcase.list().then((l) => { if (l.length) $('shared').innerHTML = `<h3>Showcase</h3><ul class="frames">${l.map(card).join('')}</ul>`; }).catch((e) => { $('shelfsaid').textContent = e.message; });
+}
+async function send() { const s = $('shelfsaid'); s.textContent = 'Sending…'; try { await showcase.send($('fname').value, $('by').value, recipe); s.textContent = 'Sent. It shows up once it has been looked at.'; } catch (e) { s.textContent = e.message; } }
+async function openFile(f) { if (!f) return; try { const r = JSON.parse(await f.text()); if (r?.v !== 1) throw new Error(); recipe = clean(r); $('shelf').close(); go(step); rebuild(); } catch { $('shelfsaid').textContent = "That isn't a frame file. Look for my-frame.json in the zip."; } }
+
+// --- start ---------------------------------------------------------------------------
+window.claude?.hot?.snapshot?.(() => ({ step, unit, recipe }));
+const old = window.claude?.hot?.data; if (old?.recipe) { recipe = clean(old.recipe); step = old.step || 0; unit = old.unit || unit; }
+step = Math.min(step, STEPS.length - 1); ask(); bar();
+import('./view.js').then((v) => { stage = v.createStage($('view')); if (result) stage.show(result); see(STEPS[step].view || 'front'); }).catch(() => { $('wait').textContent = "The 3D preview can't run here. You can still download."; $('wait').hidden = false; });
+createEngine().then((e) => { engine = e; window.frameMaker = { mode: e.mode }; return rebuild(); }).catch((e) => { $('wait').textContent = `The frame builder can't start here: ${e.message}`; });

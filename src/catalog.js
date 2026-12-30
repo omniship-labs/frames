@@ -1,0 +1,146 @@
+// The catalog and the recipe: everything a frame is made from, as plain data.
+// A recipe is a small JSON object. It is all that gets saved or shared; the
+// 3D files are rebuilt from it. No DOM and no 3D code in here, so the page,
+// the tests and the showcase server all use the same file.
+
+export const SIZES = {
+  picture: [
+    { id: '4x6', name: '4 × 6 in', w: 101.6, h: 152.4 },
+    { id: '5x7', name: '5 × 7 in', w: 127, h: 177.8 },
+    { id: '8x10', name: '8 × 10 in', w: 203.2, h: 254 },
+    { id: '11x14', name: '11 × 14 in', w: 279.4, h: 355.6 },
+    { id: 'sq4', name: '4 in square', w: 101.6, h: 101.6 },
+    { id: 'sq8', name: '8 in square', w: 203.2, h: 203.2 },
+    { id: 'a5', name: 'A5', w: 148, h: 210 },
+    { id: 'a4', name: 'A4', w: 210, h: 297 },
+  ],
+};
+
+export const PROFILES = [
+  { id: 'flat', name: 'Flat' },
+  { id: 'bevel', name: 'Bevel' },
+  { id: 'round', name: 'Round' },
+  { id: 'step', name: 'Stepped' },
+];
+
+export const CORNERS = [
+  { id: 'square', name: 'Square' },
+  { id: 'round', name: 'Rounded' },
+  { id: 'cut', name: 'Cut' },
+  { id: 'scoop', name: 'Scoop' },
+  { id: 'deco', name: 'Deco step' },
+  { id: 'block', name: 'Block' },
+  { id: 'disc', name: 'Disc' },
+  { id: 'clover', name: 'Clover' },
+  { id: 'diamond', name: 'Diamond' },
+];
+
+// Carved into the corners, printed as part of the frame.
+export const ORNAMENTS = [
+  { id: 'none', name: 'None' },
+  { id: 'leaf', name: 'Leaves' },
+  { id: 'fan', name: 'Fan' },
+  { id: 'bloom', name: 'Bloom' },
+  { id: 'star', name: 'Stars' },
+  { id: 'heart', name: 'Hearts' },
+  { id: 'bead', name: 'Beads' },
+];
+
+// Carved into the middle of the top rail.
+export const CRESTS = [
+  { id: 'none', name: 'None' },
+  { id: 'sunrise', name: 'Sunrise' },
+  { id: 'crown', name: 'Crown' },
+  { id: 'laurel', name: 'Laurel' },
+  { id: 'ears', name: 'Cat ears' },
+  { id: 'bow', name: 'Bow' },
+  { id: 'moon', name: 'Moon' },
+  { id: 'heart', name: 'Heart' },
+];
+
+// Shallow patterns pressed into the face of the rails.
+export const EDGES = [
+  { id: 'none', name: 'Plain' },
+  { id: 'line', name: 'Line' },
+  { id: 'ridge', name: 'Ridges' },
+  { id: 'dot', name: 'Dots' },
+];
+
+export const STANDS = [
+  { id: 'hang', name: 'Hang' },
+  { id: 'lean', name: 'Lean' },
+  { id: 'both', name: 'Both' },
+];
+
+export const FITS = [
+  { id: 'snug', name: 'Snug', gap: 0.15 },
+  { id: 'normal', name: 'Normal', gap: 0.22 },
+  { id: 'loose', name: 'Loose', gap: 0.32 },
+];
+
+export const BEDS = [
+  { id: 180, name: '180 mm' },
+  { id: 220, name: '220 mm' },
+  { id: 256, name: '256 mm' },
+  { id: 300, name: '300 mm' },
+  { id: 350, name: '350 mm' },
+];
+
+export const LIMITS = {
+  w: [50, 700], h: [50, 700], rail: [16, 45], cover: [2, 12], extra: [0, 20],
+  pane: [0, 4], thick: [0.2, 15], room: [0, 45],
+};
+
+export const DEFAULTS = {
+  v: 1, holds: 'picture', w: 127, h: 177.8, rail: 20, cover: 4, extra: 0,
+  profile: 'bevel', corners: ['square', 'square', 'square', 'square'],
+  ornaments: ['none', 'none', 'none', 'none'], crest: 'none', edge: 'none',
+  pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', light: false,
+  fit: 'normal', bed: 220, frameColor: '#f4f1ea',
+};
+
+// What changes when the frame is for a screen instead of a picture.
+export const SCREEN = { thick: 1.5, room: 18, cable: true, pane: 0, cover: 3 };
+export const PICTURE = { thick: 0.5, room: 0, cable: false, pane: 0, cover: 4 };
+
+const has = (list, id) => list.some((x) => x.id === id);
+const num = (v, [lo, hi], d) => {
+  const n = typeof v === 'number' && Number.isFinite(v) ? v : d;
+  return Math.round(Math.min(hi, Math.max(lo, n)) * 100) / 100;
+};
+const color = (v, d) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : d);
+
+/** Turn anything (a saved file, a request body) into a valid recipe. */
+export function clean(input) {
+  const r = input && typeof input === 'object' ? input : {};
+  const d = DEFAULTS;
+  const pick = (list, v, dv) => (has(list, v) ? v : dv);
+  const four = (list, v, dv) => [0, 1, 2, 3].map((i) => pick(list, Array.isArray(v) ? v[i] : undefined, dv));
+  const holds = r.holds === 'screen' ? 'screen' : 'picture';
+  return {
+    v: 1, holds,
+    w: num(r.w, LIMITS.w, d.w), h: num(r.h, LIMITS.h, d.h),
+    rail: num(r.rail, LIMITS.rail, d.rail), cover: num(r.cover, LIMITS.cover, d.cover),
+    extra: num(r.extra, LIMITS.extra, 0),
+    profile: pick(PROFILES, r.profile, d.profile),
+    corners: four(CORNERS, r.corners, 'square'), ornaments: four(ORNAMENTS, r.ornaments, 'none'),
+    crest: pick(CRESTS, r.crest, 'none'), edge: pick(EDGES, r.edge, 'none'),
+    pane: num(r.pane, LIMITS.pane, 0), thick: num(r.thick, LIMITS.thick, d.thick),
+    room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : 0,
+    cable: r.cable === true, stand: pick(STANDS, r.stand, d.stand), light: r.light === true,
+    fit: pick(FITS, r.fit, d.fit), bed: has(BEDS, r.bed) ? r.bed : d.bed,
+    frameColor: color(r.frameColor, d.frameColor),
+  };
+}
+
+const all = (x) => [x, x, x, x];
+
+/** Frames to start from. Made for the app, not sent in by anyone. */
+export const STARTERS = [
+  { name: 'Gallery', recipe: { profile: 'bevel', frameColor: '#f4f1ea' } },
+  { name: 'Speakeasy', recipe: { profile: 'step', corners: all('deco'), ornaments: all('fan'), edge: 'line', frameColor: '#17403a' } },
+  { name: 'Garden', recipe: { profile: 'round', corners: all('scoop'), ornaments: all('leaf'), crest: 'laurel', frameColor: '#e9e2cf' } },
+  { name: 'Whiskers', recipe: { profile: 'round', corners: all('round'), crest: 'ears', edge: 'dot', frameColor: '#2b2b2f' } },
+  { name: 'Clubhouse', recipe: { profile: 'flat', corners: all('clover'), edge: 'ridge', frameColor: '#c8452f' } },
+  { name: 'Coronation', recipe: { profile: 'step', corners: all('block'), ornaments: all('bead'), crest: 'crown', frameColor: '#5b2a4e' } },
+].map((s) => ({ name: s.name, recipe: clean({ ...DEFAULTS, ...s.recipe }) }));

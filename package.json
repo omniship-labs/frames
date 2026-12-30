@@ -1,0 +1,12 @@
+{
+  "name": "@omniship-labs/frame-maker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pick a size, style it, and download a frame that prints without supports and locks without tools.",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/*.test.mjs",
+    "files": "node tests/write-files.mjs out"
+  }
+}
