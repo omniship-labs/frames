@@ -737,7 +737,8 @@ function carve(M, group, seat, relief, D, same) {
   const rooted = (e) => {
     const q = outline(e); const c = q.reduce((a, v) => [a[0] + v[0] / q.length, a[1] + v[1] / q.length], [0, 0]); const z = seat(...c); const low = z + 1; const { dir, by } = e.lean;
     const far = Math.min(by + 0.6, D - low - 0.3); const m = e.cap ? cap(e, low) : t(Manifold.hull(heap(e.poly, z - (e.on || 0) * relief * 0.38, tall(size(e.poly)), low, e.top || 'few')));
-    return [m, t(Manifold.hull([...at(q, low - 0.4), ...at(q, low), ...at(q.map(([x, y]) => [x + dir[0] * far, y + dir[1] * far]), low + far)]))];
+    const home = q.map(([x, y]) => [x + dir[0] * far, y + dir[1] * far]); const down = Math.min(D - 0.3, Math.max(...home.map(([x, y]) => seat(x, y))) + 0.8); // on to the moulding, wherever it dips
+    return [m, t(Manifold.hull([...at(q, low - 0.4), ...at(q, low), ...at(home, low + far)])), ...(down > low + far ? [t(Manifold.hull([...at(home, low + far - 0.1), ...at(home, down)]))] : [])];
   };
   const cap = (e, low) => { const rise = (e.on || 0) * relief * 0.38; const [x0, y0, r0, x1, y1, r1] = e.cap; return t(Manifold.hull([[x0, y0, r0], [x1, y1, r1]].flatMap(([x, y, r]) => heap(circle(x, y, r, e.lean ? 10 : 14), seat(x, y) - rise, tall(r), low, e.lean ? 'few' : undefined)))); };
   const bump = (e) => {
