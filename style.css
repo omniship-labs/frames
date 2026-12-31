@@ -5,6 +5,7 @@
   --wall:light-dark(#e4917f,#54242e);--panel:light-dark(#fff,#1d1315);--ink:light-dark(#231417,#f8ebe8);
   --soft:light-dark(#6d5558,#c3aaa8);--line:light-dark(#e3d5d2,#46333a);--tint:light-dark(#fbeeea,#2d1e22);
   --go:light-dark(#173f6b,#a9cdf5);--on-go:light-dark(#fff,#0d1c2c);--wall-ink:light-dark(#2c1014,#fde9e4);
+  --mark:light-dark(#173f6b,#a9cdf5);--mark-2:#e4917f;
   --font:"Familjen Grotesk","Avenir Next",system-ui,sans-serif;--r:12px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -26,7 +27,7 @@ main{height:100%;display:grid;grid-template-rows:minmax(0,42%) minmax(0,1fr)}
 #views [aria-pressed=true]{background:var(--ink);color:var(--panel)}
 #panel{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--panel)}
 header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 0}
-h1{font-size:18px;font-weight:700;margin:0}
+h1{font-size:20px;font-weight:700;margin:0;display:flex;align-items:center;gap:10px}h1 svg{width:30px;height:30px;flex:none}
 header button{border:0;min-height:40px;padding:0 10px;color:var(--go);font-weight:600}
 #steps{list-style:none;display:flex;gap:4px;margin:0;padding:2px 16px}
 #steps li{flex:1}
