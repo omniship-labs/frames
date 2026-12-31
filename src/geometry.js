@@ -460,7 +460,7 @@ export function build(M, input) {
     const holes = [];
     // The maker's mark goes in the piece nearest the middle, facing whoever opens the back.
     const middle = (list, half) => [-half, ...list, half].slice(0, -1).map((v, i) => [v, [...list, half][i]]).sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]))[0];
-    const [mx0, mx1] = middle(d.backX, E); const [my0, my1] = middle(d.backY, F); const [mx, my] = [(mx0 + mx1) / 2, (my0 + my1) / 2]; const sign = mark(Math.min((mx1 - mx0) * (round ? 0.72 : 1) - 26, 90), (my1 - my0) * 0.4).map((q) => q.map(([x, y]) => [mx - x, my + y]).reverse());
+    const [mx0, mx1] = middle(d.backX, E); const [my0, my1] = middle(d.backY, F); const [mx, my] = [(mx0 + mx1) / 2, (my0 + my1) / 2]; const sign = mark((mx1 - mx0) * 0.6, (my1 - my0) * 0.4).map((q) => q.map(([x, y]) => [mx - x, my + y]).reverse());
     if (sign.length) { const xs = sign.flat().map((q) => q[0]); const ys = sign.flat().map((q) => q[1]); keepOff.push([Math.min(...xs) - 2, Math.min(...ys) - 2, Math.max(...xs) + 2, Math.max(...ys) + 2]); holes.push(t(t(t(new CrossSection(sign, 'NonZero')).extrude(MARK + 1)).translate([0, 0, zc - 1]))); }
     if (p.light) {
       const r = 7.5; const pitch = r * 2 + 4; let row = 0;
