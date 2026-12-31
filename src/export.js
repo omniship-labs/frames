@@ -152,6 +152,7 @@ export function guide(info, parts, beds) {
     'Every part is already turned the best way up. Leave it as it lies in the file, with supports off:',
     ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', mat: 'Mat', tray: 'Inner box', board: 'Cloth board', clamp: 'Cloth clamp', back: 'Back', spacer: 'Spacer', bar: 'Wall bar', foot: 'Feet', base: 'Stand' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
     '0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill, and a 3 mm brim to hold the edges down. PLA or PETG both work.',
+    `To use about a third less plastic, print the ${n('frame') > 1 ? 'frame pieces' : 'frame'} with 2 walls and 10% "lightning" infill, which only fills under the top. Keep 3 walls and 15% for the other parts, because the latches of the back need them. No supports either way.`,
     'For a smoother carving, print the frame with 0.12 mm layers. It takes longer.',
     'Print fit-test first. If the back is too tight or too loose, change Fit in the app and try again.',
   ];
