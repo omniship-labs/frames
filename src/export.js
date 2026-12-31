@@ -55,10 +55,11 @@ export function plates(parts, bed) {
     for (const it of all.filter((i) => i.kind === 'foot' && !i.host)) if (it.w <= f.hole[0] && used + it.h <= f.hole[1]) { it.host = f; it.dy = used + it.h / 2; f.inside.push(it); used += it.h + gap; }
     for (const it of f.inside) it.dy -= (used - gap) / 2;
   }
-  const beds = [];
-  for (const it of all.filter((i) => !i.host).sort((a, b) => b.h - a.h)) {
+  const beds = []; const mat = (i) => i.kind === 'mat'; // a mat has a colour of its own, so it gets a bed of its own
+  for (const it of all.filter((i) => !i.host).sort((a, b) => mat(a) - mat(b) || b.h - a.h)) {
     let spot = null;
     for (const b of beds) {
+      if (mat(it) !== mat(b.items[0])) continue;
       for (const r of b.rows) if (it.h <= r.h && r.x + it.w <= room) { spot = { b, r }; break; }
       if (!spot && b.y + it.h <= room) { const r = { y: b.y, h: it.h, x: 0 }; b.rows.push(r); b.y += it.h + gap; spot = { b, r }; }
       if (spot) break;
@@ -106,6 +107,9 @@ const mm = (v) => `${Math.round(v * 10) / 10} mm`;
 /** Which way up each kind of part prints best. The files are already turned this way. */
 export const LAY = {
   frame: { up: 'Face up', why: 'The carving stands proud on top, and everything under it slopes, so nothing hangs in the air.' },
+  mat: { up: 'Face down', why: 'The side you see comes out as smooth as your print bed. Print it in a color of its own.' },
+  board: { up: 'Face down', why: 'The cloth lies on the side that was on the print bed, so nothing shows through it.' },
+  clamp: { up: 'As it lies', why: 'A flat ring with a slight slope on the outside.' },
   back: { up: 'Inside down', why: 'The latch springs lie flat, so each layer runs along them and they bend instead of snapping.' },
   spacer: { up: 'Back edge down', why: 'The posts grow straight up from a flat ring, with no overhangs.' },
   foot: { up: 'On its side', why: 'Layers follow the shape of the foot, so it will not split at the slot.' },
@@ -117,7 +121,14 @@ export function guide(info, parts, beds) {
   const steps = [];
   if (n('frame') > 1) steps.push(`Lay the ${n('frame')} frame pieces face down on a table and press the jigsaw tabs together. The numbers go left to right, top row first, seen from the front.`);
   if (n('back') > 1) steps.push(`Press the ${n('back')} back pieces together the same way.`);
-  steps.push(p.holds === 'screen' ? 'Put the screen in from behind, facing out.' : p.pane ? 'Put the clear sheet in from behind, then the picture, facing out.' : 'Put the picture in from behind, facing out.');
+  if (n('mat') > 1) steps.push(`Press the ${n('mat')} mat pieces together, face down.`);
+  if (p.holds === 'cloth') {
+    if (n('board') > 1) steps.push(`Press the ${n('board')} cloth board pieces together, flat side down.`);
+    steps.push('Iron the cloth and lay it face down. Set the board in the middle, flat side down.');
+    steps.push(`Fold the cloth over the wall of the board and down inside it${p.shape === 'rect' ? ', corners first, then the sides' : ', a little at a time, all the way round'}. Push the ${n('clamp') > 1 ? 'clamp pieces' : 'clamp'} in, wider side up, to trap it. Pull out any wrinkles from behind as you push.`);
+    steps.push(p.mat ? 'Put the mat in from behind, then the board, cloth facing out.' : 'Put the board in from behind, cloth facing out.');
+  } else if (p.mat) steps.push(`${p.pane ? 'Put the clear sheet in from behind. ' : ''}Lay the picture face down in the pocket on the back of the mat, then put both in from behind, facing out.`);
+  else steps.push(p.holds === 'screen' ? 'Put the screen in from behind, facing out.' : p.pane ? 'Put the clear sheet in from behind, then the picture, facing out.' : 'Put the picture in from behind, facing out.');
   if (n('spacer')) steps.push(`Set the spacer behind it, open side towards the screen. The board and battery go inside it${info.cable ? ', and the cable leaves through the slot at the bottom' : ''}.`);
   steps.push(`Tuck the tongues at the top of the back into the frame, then press the bottom in until ${info.latches.length > 1 ? 'the latches click' : 'the latch clicks'}${info.snaps.length ? ', and press along the sides' : ''}.`);
   steps.push(`To open it, put a fingertip in ${info.latches.length > 1 ? 'each round hole, pull the tabs' : 'the round hole, pull the tab'} up and tip the back out.`);
@@ -125,13 +136,14 @@ export function guide(info, parts, beds) {
   if (n('foot')) steps.push(info.round ? 'To lean it, set the bottom of the frame in the curved stand.' : 'To lean it, drop the bottom edge into the two feet.');
   const print = [
     'Every part is already turned the best way up. Leave it as it lies in the file, with supports off:',
-    ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', back: 'Back', spacer: 'Spacer', foot: 'Feet' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
+    ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', mat: 'Mat', board: 'Cloth board', clamp: 'Cloth clamp', back: 'Back', spacer: 'Spacer', foot: 'Feet' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
     '0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill, and a 3 mm brim to hold the edges down. PLA or PETG both work.',
     'For a smoother carving, print the frame with 0.12 mm layers. It takes longer.',
     'Print fit-test first. If the back is too tight or too loose, change Fit in the app and try again.',
   ];
   const need = [];
-  if (p.pane) need.push(`a clear sheet, ${mm(p.w)} × ${mm(p.h)} × ${mm(p.pane)}`);
+  if (p.holds === 'cloth') need.push(`a cloth at least ${Math.ceil(p.w + 50)} × ${Math.ceil(p.h + 50)} mm (about 1 in to fold back on every side)`);
+  if (p.pane) need.push(`a clear sheet, ${mm(info.sheet[0])} × ${mm(info.sheet[1])} × ${mm(p.pane)}`);
   if (info.hang) need.push(info.apart ? 'two #6 or #8 screws for the wall' : 'a #6 or #8 screw for the wall');
   return { steps, print, need, beds: beds.length, bed: p.bed };
 }

@@ -54,7 +54,7 @@ def check(case):
             def cut(infill):
                 r = subprocess.run([slicer, '-g', str(f), '-o', str(gcode), '--dont-arrange', '--center', f'{bed/2},{bed/2}', '--bed-shape', f'0x0,{bed}x0,{bed}x{bed},0x{bed}', '--max-print-height', '250',
                     '--nozzle-diameter', '0.4', '--layer-height', '0.2', '--perimeters', '3', '--fill-density', infill, '--filament-type', 'PLA', '--skirts', '0', '--brim-width', '3'], capture_output=True, text=True, timeout=120)
-                said = '\n'.join(x for x in (r.stdout + r.stderr).splitlines() if '=>' not in x)
+                said = '\n'.join(x for x in (r.stdout + r.stderr).splitlines() if '=>' not in x and 'Reversing even wall line' not in x)  # that one is the slicer's note about its own path, not about the part
                 return r, said, [w for w in ('Low bed adhesion', 'Loose extrusions', 'Floating object part', 'Floating bridge anchors', 'Collapsing overhang', 'Long bridging', 'empty layer', 'outside', 'rror') if w in said]
             r, said, hits = cut('15%')
             # The slicer also calls a solid layer laid over its own sparse infill

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 
-const TONES = { back: 0.86, spacer: 0.7, foot: 0.92 };
+const TONES = { board: 0.92, clamp: 0.8, back: 0.86, spacer: 0.7, foot: 0.92 };
 
 export function createStage(canvas, labels) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -53,7 +53,7 @@ export function createStage(canvas, labels) {
   };
   const wipe = (g) => { for (const c of [...g.children]) { g.remove(c); c.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); } };
   const paint = (hex, k = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(k), roughness: 0.62, metalness: 0 });
-  const solid = (mesh, kind, color) => { const o = new THREE.Mesh(geo(mesh), paint(color, TONES[kind] || 1)); o.castShadow = o.receiveShadow = true; return o; };
+  const solid = (mesh, kind, color) => { const o = new THREE.Mesh(geo(mesh), paint(color, TONES[kind] || 1)); if (kind !== 'frame' && kind !== 'mat') Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: 2 }); /* walls seen edge-on would else glint through what is in front of them */ o.castShadow = o.receiveShadow = true; return o; };
   /** The two sizes, drawn beside the picture, with room for their labels. */
   const dims = new THREE.Group(); scene.add(dims); let marks = [];
   const measure = (info) => {
@@ -94,9 +94,20 @@ export function createStage(canvas, labels) {
     callouts(); const on = dims.visible && model; labels.style.visibility = on ? '' : 'hidden'; if (!on) return; const { clientWidth: W, clientHeight: H } = canvas;
     marks.forEach((m, i) => { const b = labels.children[i]; if (!b) return; const q = m.clone().project(cam); const [x, y] = [((q.x + 1) / 2) * W, ((1 - q.y) / 2) * H]; const [bw, bh] = [b.offsetWidth, b.offsetHeight]; const left = i ? x + 1 : x - bw / 2; const top = i ? y - bh / 2 : y; b.style.transform = `translate(${Math.min(W - bw - 2, Math.max(2, left)).toFixed(1)}px,${Math.min(H - bh, top).toFixed(1)}px)`; });
   };
-  const artwork = (w, h, screen) => {
+  /** A little embroidery on linen, to show what goes in a cloth frame. */
+  const stitched = (x, W, H, u) => {
+    x.fillStyle = '#efe5d0'; x.fillRect(0, 0, W, H); x.lineWidth = 1; for (const [c, a] of [['#d9caa9', 0.55], ['#fffaf0', 0.6]]) { x.strokeStyle = c; x.globalAlpha = a; const o = a > 0.55 ? 2 : 0; x.beginPath(); for (let i = o; i < W; i += 4) { x.moveTo(i + 0.5, 0); x.lineTo(i + 0.5, H); } for (let i = o; i < H; i += 4) { x.moveTo(0, i + 0.5); x.lineTo(W, i + 0.5); } x.stroke(); } x.globalAlpha = 1; x.lineCap = 'round';
+    const thread = (c, list, w = u * 0.011) => { for (const [dy, col] of [[w * 0.45, '#00000038'], [0, c]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); for (const [a, b, p, q] of list) { x.moveTo(a, b + dy); x.lineTo(p, q + dy); } x.stroke(); } };
+    const [cx, cy] = [W / 2, H / 2]; const R = u * 0.31; const ring = []; const n = 64; for (let i = 0; i < n; i++) { const [a, b] = [(i / n) * 6.283, ((i + 0.72) / n) * 6.283]; ring.push([cx + R * Math.cos(a), cy + R * Math.sin(a), cx + R * Math.cos(b), cy + R * Math.sin(b)]); } thread('#5d7f5b', ring);
+    const leaf = (px, py, t, s, c) => { const l = []; for (let i = 0; i <= 9; i++) { const k = i / 9; const o = Math.sin(k * 3.1416) * s * 0.36; const [ax, ay] = [px + Math.cos(t) * s * k, py + Math.sin(t) * s * k]; l.push([ax, ay, ax - Math.sin(t) * o + Math.cos(t) * o * 0.6, ay + Math.cos(t) * o + Math.sin(t) * o * 0.6], [ax, ay, ax + Math.sin(t) * o + Math.cos(t) * o * 0.6, ay - Math.cos(t) * o + Math.sin(t) * o * 0.6]); } thread(c, l, u * 0.009); };
+    for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283 + 0.12; leaf(cx + R * Math.cos(a), cy + R * Math.sin(a), a + (i % 2 ? 0.9 : 2.5), u * 0.085, i % 3 ? '#6f9a6a' : '#8fb27a'); }
+    const bloom = (px, py, s, c, k = 8) => { const l = []; for (let i = 0; i < k; i++) for (const o of [-0.2, -0.1, 0, 0.1, 0.2]) { const a = (i / k) * 6.283; const e = s * (1 - Math.abs(o) * 1.6); l.push([px + Math.cos(a + o) * s * 0.26, py + Math.sin(a + o) * s * 0.26, px + Math.cos(a + o) * e, py + Math.sin(a + o) * e]); } thread(c, l, u * 0.01); const d = []; for (let i = 0; i < 7; i++) { const a = i * 0.9; d.push([px + Math.cos(a) * s * 0.12, py + Math.sin(a) * s * 0.12, px + Math.cos(a) * s * 0.13, py + Math.sin(a) * s * 0.13]); } thread('#e8b33c', d, u * 0.02); };
+    [[2.2, 0.13, '#d9566b'], [2.95, 0.085, '#f0a694'], [1.5, 0.09, '#4f7fb5'], [5.4, 0.12, '#4f7fb5'], [6.1, 0.08, '#d9566b'], [4.7, 0.08, '#f0a694']].forEach(([a, s, c]) => bloom(cx + R * Math.cos(a), cy + R * Math.sin(a), u * s, c));
+    const s = u * 0.013; const heart = []; for (let i = 0; i < 26; i++) { const k = -1 + (2 * (i + 0.5)) / 26; const f = Math.abs(k); const top = -Math.sqrt(Math.max(0, 0.25 - (f - 0.5) ** 2)) - 0.12; const low = 0.95 * (1 - f) ** 0.85 - 0.02; heart.push([cx + k * s * 8, cy + top * s * 9, cx + k * s * 8, cy + low * s * 9]); } thread('#c83f55', heart, u * 0.0085);
+  };
+  const artwork = (w, h, kind) => { const screen = kind === 'screen';
     const c = document.createElement('canvas'); const s = 640 / Math.max(w, h); c.width = Math.max(2, Math.round(w * s)); c.height = Math.max(2, Math.round(h * s)); const x = c.getContext('2d'); const W = c.width; const H = c.height; const u = Math.min(W, H);
-    if (screen) {
+    if (kind === 'cloth') stitched(x, W, H, u); else if (screen) {
       x.fillStyle = '#e9e8e1'; x.fillRect(0, 0, W, H); x.fillStyle = '#23231f'; x.font = `600 ${u * 0.3}px system-ui, sans-serif`; x.textAlign = 'center'; x.fillText('10:24', W / 2, H * 0.52); x.font = `${u * 0.085}px system-ui, sans-serif`; x.fillText('Partly sunny, 18°', W / 2, H * 0.68);
     } else {
       x.fillStyle = '#fdf1cf'; x.fillRect(0, 0, W, H); x.fillStyle = '#fdb93c'; x.beginPath(); x.arc(W * 0.62, H * 0.33, u * 0.15, 0, 7); x.fill();
@@ -109,11 +120,11 @@ export function createStage(canvas, labels) {
     const first = !model; const was = model && [model.info.outer, model.info.recipe.bed].join(); model = m; wipe(built); wipe(beds);
     const { info } = m; const color = info.recipe.frameColor; 
     for (const p of m.parts) {
-      const o = solid(p.mesh, p.kind, color);
+      const o = solid(p.mesh, p.kind, p.kind === 'mat' ? info.recipe.matColor : color);
       o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); o.userData = { kind: p.kind, c }; built.add(o);
     }
-    const { w, h, z } = info.picture; const thick = Math.max(0.3, info.recipe.thick - 0.1); const disc = info.round;
-    const flat = disc ? new THREE.CircleGeometry(0.5, 96).scale(w, h, 1) : new THREE.PlaneGeometry(w, h); const art = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds === 'screen'), roughness: 0.8 }));
+    const { w, h } = info.picture; const z = info.picture.z + (info.recipe.mat ? 0.12 : 0); const thick = Math.max(0.3, info.recipe.thick - 0.1); const disc = info.round;
+    const flat = disc ? new THREE.CircleGeometry(0.5, 96).scale(w, h, 1) : new THREE.PlaneGeometry(w, h); const art = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds), roughness: 0.8 }));
     art.rotation.y = Math.PI; art.position.z = z; art.userData = { kind: 'art', c: new THREE.Vector3(), z }; art.receiveShadow = true; built.add(art);
     const block = disc ? new THREE.CylinderGeometry(0.5, 0.5, thick, 96).rotateX(Math.PI / 2).scale(w, h, 1) : new THREE.BoxGeometry(w, h, thick);
     const slab = new THREE.Mesh(block, paint(info.recipe.holds === 'screen' ? '#2b2d2c' : '#efeae0')); slab.userData = { kind: 'art', c: new THREE.Vector3(), z: z + 0.25 + thick / 2 }; built.add(slab);
@@ -122,7 +133,7 @@ export function createStage(canvas, labels) {
     m.beds.forEach((b, i) => {
       const g = new THREE.Group(); const plate = new THREE.Mesh(new THREE.BoxGeometry(bed, bed, 3), new THREE.MeshStandardMaterial({ color: token('bed'), roughness: 0.9 })); plate.position.set(bed / 2, bed / 2, -1.6); plate.receiveShadow = true; g.add(plate);
       const grid = new THREE.GridHelper(bed, Math.round(bed / 20), token('bed-line'), token('bed-line')); grid.rotation.x = Math.PI / 2; grid.position.set(bed / 2, bed / 2, 0.02); g.add(grid);
-      for (const it of b) { const o = solid(it.mesh, it.kind, color); o.position.set(it.x, it.y, 0.05); o.userData.name = it.name; g.add(o); }
+      for (const it of b) { const o = solid(it.mesh, it.kind, it.kind === 'mat' ? info.recipe.matColor : color); o.position.set(it.x, it.y, 0.05); o.userData.name = it.name; g.add(o); }
       g.position.set((i % cols) * pitch - (cols * pitch - 26) / 2, 0, 0); g.position.y = (rows - 1 - Math.floor(i / cols)) * pitch - (rows * pitch - 26) / 2; beds.add(g);
     });
     outline(info); measure(info); beds.rotation.x = -Math.PI / 2; beds.userData = { size: Math.max(cols, rows) * pitch, w: cols * pitch, h: rows * pitch };
@@ -135,7 +146,7 @@ export function createStage(canvas, labels) {
       const { kind, c, z: base = 0 } = o.userData;
       let x = 0; let y = 0; let z = 0;
       if (kind === 'frame' && info.split) { x = Math.sign(Math.round(c.x / 5)) * a * far * 0.05; y = Math.sign(Math.round(c.y / 5)) * a * far * 0.05; }
-      if (kind === 'art') z = a * far * 0.2; if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { // tips out around its top edge
+      if (kind === 'mat') z = a * far * 0.14; if (kind === 'art') z = a * far * (info.recipe.mat ? 0.24 : info.recipe.holds === 'cloth' ? 0.13 : 0.2); if (kind === 'board') z = a * far * (info.recipe.mat ? 0.34 : 0.26); if (kind === 'clamp') z = a * far * (info.recipe.mat ? 0.44 : 0.38); if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { // tips out around its top edge
         const q = now.open * 0.62; o.rotation.x = -q; z = a * (far * 0.56 + D) + info.zc - (info.zc * Math.cos(q) - info.pivot * Math.sin(q)); y = info.pivot - (info.pivot * Math.cos(q) + info.zc * Math.sin(q)); }
       if (kind === 'foot') { y = -a * far * 0.14; o.visible = state.mode !== 'back' || a > 0.01; }
       o.position.set(x, y, base + z);
@@ -144,7 +155,8 @@ export function createStage(canvas, labels) {
 
   function look(mode, jump) {
     state.mode = mode; if (!model) return; const { info } = model; const [w, h] = info.outer; const print = mode === 'print';
-    built.visible = !print; beds.visible = print; dims.visible = mode === 'front' && !item; want.apart = mode === 'apart' ? 1 : 0; if (mode !== 'back') want.open = 0;
+    built.visible = !print; beds.visible = print; for (const o of built.children) if (['back', 'board', 'clamp', 'spacer'].includes(o.userData.kind)) o.castShadow = mode !== 'front'; // seams behind the picture must not show on it
+    dims.visible = mode === 'front' && !item; want.apart = mode === 'apart' ? 1 : 0; if (mode !== 'back') want.open = 0;
     const fit = (a, b) => Math.max(b, a / room) / (2 * Math.tan(Math.PI / 12));
     const dir = { front: [-0.1, 0.06, 1], back: [0.42, 0.2, -1], apart: [0.95, 0.42, -0.85], print: [0, 1.5, 0.8] }[mode];
     const dist = print ? fit(beds.userData.w * 1.16, beds.userData.h * 1.12) : mode === 'front' ? fit(w * 1.12 + Math.max(w, h) * 0.44, h * 1.3 + (dims.userData.low - h / 2) * 1.1) : fit(w * (mode === 'apart' ? 1.8 : 1.4), h * (mode === 'apart' ? 1.7 : 1.42));
@@ -183,7 +195,7 @@ export function createStage(canvas, labels) {
   const again = () => { if (model) show(model); }; const night = matchMedia('(prefers-color-scheme: dark)'); night.addEventListener('change', again); const themes = new MutationObserver(again); themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   /** Follow the backdrop: the sun's colour, strength and side, and ink that reads on it. */
   const day = (d) => {
-    light = d; sun.color.set(d.sun); sun.intensity = d.power; sky.intensity = d.fill; sky.color.set('#ffffff').lerp(new THREE.Color(d.wall), 0.25); veil.material.color.set(d.cast);
+    light = d; sun.color.set(d.sun); sun.intensity = d.power; sky.intensity = d.fill; rim.intensity = d.rim ? 3.2 : 0.7; sky.color.set('#ffffff').lerp(new THREE.Color(d.wall), 0.25); veil.material.color.set(d.cast);
     for (const o of dims.children) o.material.color.set(d.ink); if (model) look(state.mode, false);
   };
   return { show, look, day, point, open: (v) => { want.open = v ? 1 : 0; }, stop: () => { alive = false; watcher.disconnect(); themes.disconnect(); night.removeEventListener('change', again); for (const f of film) f.dispose(); gl.dispose(); } };

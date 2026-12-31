@@ -43,6 +43,8 @@ export const PROFILES = [
   { id: 'step', name: 'Stepped' },
   { id: 'bevel', name: 'Bevel' },
   { id: 'flat', name: 'Flat' },
+  { id: 'panel', name: 'Panel' },
+  { id: 'reverse', name: 'Reverse' },
 ];
 
 export const CORNERS = [
@@ -109,12 +111,17 @@ export const EDGES = [
   { id: 'oak', name: 'Oak', tint: '#c79a62' },
   { id: 'walnut', name: 'Walnut', tint: '#7a5138' },
   { id: 'pine', name: 'Pine', tint: '#e2c08c' },
+  { id: 'barn', name: 'Barnwood', tint: '#8d8b86' },
   { id: 'marble', name: 'Marble', tint: '#e8e6e1' },
   { id: 'reeded', name: 'Reeded' },
   { id: 'diamond', name: 'Diamond' },
   { id: 'pearl', name: 'Pearls' },
   { id: 'rope', name: 'Rope' },
   { id: 'leaf', name: 'Leaf row' },
+  { id: 'egg', name: 'Egg and dart' },
+  { id: 'scroll', name: 'Vine scroll' },
+  { id: 'duo', name: 'Rope and pearls' },
+  { id: 'key', name: 'Greek key' },
   { id: 'ridge', name: 'Flutes' },
   { id: 'line', name: 'Lines' },
 ];
@@ -139,30 +146,39 @@ export const BEDS = [
   { id: 350, name: '350 mm' },
 ];
 
-// One tap for a whole style.
+// One tap for a whole style, named the way frame shops name them.
+const BARE = { ornaments: 'none', crest: 'none', sides: 'none', mat: 0 };
 export const STYLES = [
-  { id: 'plain', name: 'Plain', set: { ornaments: 'none', crest: 'none', sides: 'none', edge: 'none' } },
-  { id: 'regency', name: 'Regency', set: { ornaments: 'regency', crest: 'regency', sides: 'regency', edge: 'pearl', profile: 'scoop', rail: 26 } },
-  { id: 'royal', name: 'Royal', set: { ornaments: 'royal', crest: 'royal', sides: 'royal', edge: 'rope', profile: 'palace', rail: 26 } },
-  { id: 'rococo', name: 'Rococo', set: { ornaments: 'acanthus', crest: 'shell', sides: 'shell', edge: 'none', profile: 'swan', rail: 26 } },
-  { id: 'rosy', name: 'Rose garden', set: { ornaments: 'rose', crest: 'roses', sides: 'rose', edge: 'leaf', profile: 'ogee', rail: 26 } },
+  { id: 'modern', name: 'Modern', set: { ...BARE, edge: 'none', profile: 'flat', rail: 20, frameColor: '#2b2b2f' } },
+  { id: 'gallery', name: 'Gallery', set: { ...BARE, edge: 'none', profile: 'flat', rail: 20, mat: 25.4, frameColor: '#2b2b2f' } },
+  { id: 'traditional', name: 'Traditional', set: { ...BARE, edge: 'pearl', profile: 'ogee', rail: 24, frameColor: '#7a5138' } },
+  { id: 'vintage', name: 'Vintage', set: { ...BARE, edge: 'duo', profile: 'scoop', rail: 26, frameColor: '#c9a24a' } },
+  { id: 'rustic', name: 'Rustic', set: { ...BARE, edge: 'barn', profile: 'flat', rail: 26, frameColor: '#8d8b86' } },
+  { id: 'regency', name: 'Regency', set: { ornaments: 'regency', crest: 'regency', sides: 'regency', edge: 'pearl', profile: 'scoop', rail: 26, mat: 0, frameColor: '#f4f1ea' } },
+  { id: 'royal', name: 'Royal', set: { ornaments: 'royal', crest: 'royal', sides: 'royal', edge: 'rope', profile: 'palace', rail: 26, mat: 0, frameColor: '#c9a24a' } },
+  { id: 'rococo', name: 'Rococo', set: { ornaments: 'acanthus', crest: 'shell', sides: 'shell', edge: 'scroll', profile: 'swan', rail: 26, mat: 0, frameColor: '#c9a24a' } },
+  { id: 'rosy', name: 'Rose garden', set: { ornaments: 'rose', crest: 'roses', sides: 'rose', edge: 'leaf', profile: 'ogee', rail: 26, mat: 0, frameColor: '#e7a9b4' } },
 ];
+/** The carving alone, to put on any frame. */
+export const SETS = [{ id: 'plain', name: 'None', set: { ornaments: 'none', crest: 'none', sides: 'none' } }, ...STYLES.filter((o) => o.set.crest !== 'none').map(({ id, name, set }) => ({ id, name, set: { ornaments: set.ornaments, crest: set.crest, sides: set.sides } }))];
 
 export const LIMITS = {
   w: [50, 700], h: [50, 700], round: [80, 380], rail: [16, 45], cover: [2, 12], extra: [0, 20], relief: [2, 6],
-  pane: [0, 4], thick: [0.2, 15], room: [0, 45],
+  pane: [0, 4], thick: [0.2, 15], room: [0, 45], cloth: [0.2, 3], mat: [8, 80],
 };
 
 export const DEFAULTS = {
   v: 1, holds: 'picture', shape: 'rect', w: 127, h: 177.8, rail: 21, cover: 4, extra: 0, relief: 4,
   profile: 'ogee', corners: ['square', 'square', 'square', 'square'],
   ornaments: ['none', 'none', 'none', 'none'], crest: 'none', sides: 'none', edge: 'none',
-  pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', light: false,
+  mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', light: false,
   fit: 'normal', bed: 256, frameColor: '#f4f1ea',
 };
 
 // What changes when the frame is for a screen instead of a picture.
-export const SCREEN = { thick: 1.5, room: 18, cable: true, pane: 0, cover: 3 };
+export const SCREEN = { thick: 1.5, room: 18, cable: true, pane: 0, cover: 3, mat: 0 };
+// Cloth is pulled over a printed board, so nothing may press on the stitches.
+export const CLOTH = { thick: 0.6, room: 0, cable: false, pane: 0, cover: 4 };
 export const PICTURE = { thick: 0.5, room: 0, cable: false, pane: 0, cover: 4 };
 
 const has = (list, id) => list.some((x) => x.id === id);
@@ -178,7 +194,7 @@ export function clean(input) {
   const d = DEFAULTS;
   const pick = (list, v, dv) => (has(list, v) ? v : dv);
   const four = (list, v, dv) => [0, 1, 2, 3].map((i) => pick(list, Array.isArray(v) ? v[i] : undefined, dv));
-  const holds = r.holds === 'screen' ? 'screen' : 'picture';
+  const holds = ['screen', 'cloth'].includes(r.holds) ? r.holds : 'picture';
   const shape = pick(SHAPES, r.shape, 'rect');
   let w = num(r.w, LIMITS.w, d.w); let h = num(r.h, LIMITS.h, d.h);
   if (shape !== 'rect') { w = num(w, LIMITS.round); h = shape === 'circle' ? w : num(num(h, LIMITS.round), [w / 2, w * 2]); }
@@ -189,7 +205,8 @@ export function clean(input) {
     profile: pick(PROFILES, r.profile, d.profile),
     corners: four(CORNERS, r.corners, 'square'), ornaments: four(ORNAMENTS, r.ornaments, 'none'),
     crest: pick(CRESTS, r.crest, 'none'), sides: pick(SIDES, r.sides, 'none'), edge: pick(EDGES, r.edge, 'none'),
-    pane: num(r.pane, LIMITS.pane, 0), thick: num(r.thick, LIMITS.thick, d.thick),
+    mat: holds === 'screen' || !(r.mat >= 4) ? 0 : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
+    pane: holds === 'cloth' ? 0 : num(r.pane, LIMITS.pane, 0), thick: holds === 'cloth' ? num(r.thick, LIMITS.cloth, CLOTH.thick) : num(r.thick, LIMITS.thick, d.thick),
     room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : 0,
     cable: r.cable === true, stand: pick(STANDS, r.stand, d.stand), light: r.light === true,
     fit: pick(FITS, r.fit, d.fit), bed: has(BEDS, r.bed) ? r.bed : d.bed,
@@ -203,6 +220,7 @@ const all = (x) => [x, x, x, x];
 export const STARTERS = [
   { name: 'Gallery', recipe: { profile: 'ogee', frameColor: '#f4f1ea' } },
   { name: 'Drawing room', recipe: { profile: 'scoop', ornaments: all('regency'), crest: 'regency', sides: 'regency', edge: 'pearl', rail: 26, frameColor: '#f24e1e' } },
+  { name: 'Museum', recipe: { profile: 'flat', rail: 20, mat: 38.1, w: 127, h: 177.8, frameColor: '#2b2b2f' } },
   { name: 'Throne', recipe: { profile: 'palace', corners: all('block'), ornaments: all('royal'), crest: 'royal', sides: 'royal', edge: 'rope', relief: 5, rail: 26, frameColor: '#c9a24a' } },
   { name: 'Cameo', recipe: { shape: 'oval', profile: 'ogee', crest: 'roses', sides: 'rose', edge: 'leaf', rail: 26, frameColor: '#e7a9b4' } },
   { name: 'Porthole', recipe: { shape: 'circle', w: 152.4, h: 152.4, profile: 'round', edge: 'rope', frameColor: '#4f7fa8' } },
@@ -210,5 +228,6 @@ export const STARTERS = [
   { name: 'Speakeasy', recipe: { profile: 'step', corners: all('deco'), ornaments: all('fan'), frameColor: '#17403a' } },
   { name: 'Garden', recipe: { profile: 'swan', corners: all('scoop'), ornaments: all('leaf'), crest: 'laurel', sides: 'laurel', rail: 24, frameColor: '#7d9a78' } },
   { name: 'Whiskers', recipe: { profile: 'round', corners: all('round'), crest: 'ears', edge: 'pearl', frameColor: '#2b2b2f' } },
+  { name: 'Barn', recipe: { profile: 'flat', edge: 'barn', rail: 26, mat: 25.4, matColor: '#e9dfc8', frameColor: '#8d8b86' } },
   { name: 'Clubhouse', recipe: { profile: 'flat', corners: all('clover'), edge: 'ridge', frameColor: '#c8452f' } },
 ].map((s) => ({ name: s.name, recipe: clean({ ...DEFAULTS, ...s.recipe }) }));

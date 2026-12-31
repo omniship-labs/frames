@@ -19,7 +19,7 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     if (p.print) { assert.ok(p.print.size[0] <= info.usable + 0.01 && p.print.size[1] <= info.usable + 0.01, `${p.id} fits the bed: ${p.print.size}`); }
   }
   const frame = group(r, 'frame'); const back = group(r, 'back'); const at = (m, v) => m.translate(v);
-  const D = info.depth; const g = info.reach - info.gap; const [EX, EY] = [info.recipe.w / 2 + g, info.recipe.h / 2 + g];
+  const D = info.depth; const g = info.reach - info.gap; const [EX, EY] = [info.sheet[0] / 2 + g, info.sheet[1] / 2 + g];
   assert.ok(touch(frame, back) < 0.01, 'closed back clears the frame');
   assert.ok(info.latches.length && info.lugs.length, 'it has a latch and a tongue');
   assert.ok(touch(frame, at(back, [0, 0, 1])) > 2, 'it cannot be pulled off');
@@ -35,9 +35,22 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     const tab = back.intersect(zone); const rest = back.subtract(zone.add(Manifold.cube([l.long + 9, 60, 99], true).translate([l.c - l.dir * (l.long + 9) / 2, -y, D])));
     const up = at(tab, [0, 1.85, 0]); assert.ok(touch(up, rest) < 0.01, 'the tab has room to move'); assert.ok(touch(frame, at(up, [0, 0, 2.5])) < 0.01, 'and lets go');
   }
-  const deep = info.recipe.pane + info.recipe.thick;
+  const { mat } = info.recipe; const deep = (mat ? 0 : info.recipe.pane) + info.deep; const cloth = info.recipe.holds === 'cloth';
   const pic = (info.round ? Manifold.cylinder(deep, 1, 1, 128).scale([info.recipe.w / 2, info.recipe.h / 2, 1]) : Manifold.cube([info.recipe.w, info.recipe.h, deep]).translate([-info.recipe.w / 2, -info.recipe.h / 2, 0])).translate([0, 0, info.picture.z]);
   assert.ok(touch(frame, pic) < 0.01 && touch(back, pic) < 0.01, 'the picture fits');
+  if (cloth) { // the cloth lies between the board, the clamp and the frame, all the way round
+    const board = group(r, 'board'); const clamp = group(r, 'clamp'); const th = info.recipe.thick;
+    for (const m of [board, clamp]) assert.ok(touch(m, frame) < 0.01 && touch(m, back) < 0.01 && m.subtract(pic).volume() < 0.5, 'the board and clamp fit inside');
+    for (const v of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const by = (k) => touch(board, at(clamp, [v[0] * k, v[1] * k, 0])); assert.ok(by(th) < 0.01, 'there is room for the cloth'); assert.ok(by(th + 0.4) > 0.1, 'and it is held tight'); }
+    assert.ok(touch(clamp, at(back, [0, 0, -1])) > 0.5 || info.zc - clamp.boundingBox().max[2] < th + 1, 'the back keeps the clamp in');
+    const all = r.parts.filter((p) => p.kind === 'board'); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) assert.ok(touch(all[i].solid, all[j].solid) < 0.01, 'board pieces do not overlap');
+  } else assert.ok(!r.parts.some((p) => p.kind === 'board' || p.kind === 'clamp'));
+  if (mat) {
+    const m = group(r, 'mat'); assert.ok(touch(m, frame) < 0.01 && touch(m, back) < 0.01, 'the mat fits'); assert.ok(touch(m, pic) < 0.01, 'the picture lies in its pocket');
+    assert.ok(touch(m, at(pic, [0, 0, -1])) > 50, 'and cannot fall through'); for (const v of [[1, 0, 0], [0, 1, 0]]) assert.ok(touch(m, at(pic, v)) > 5, 'or slide about');
+    if (info.recipe.pane) { const s = Manifold.cube([info.sheet[0] - 1, info.sheet[1] - 1, info.recipe.pane], true).translate([0, 0, info.picture.z - 1.65 - info.recipe.pane / 2]); if (!info.round) assert.ok(touch(s, m) < 0.01 && touch(s, frame) < 0.01, 'the clear sheet fits in front'); }
+    const ms = r.parts.filter((p) => p.kind === 'mat'); for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) assert.ok(touch(ms[i].solid, ms[j].solid) < 0.01, 'mat pieces do not overlap');
+  } else assert.ok(!r.parts.some((p) => p.kind === 'mat'));
   if (info.recipe.holds === 'screen') { const s = group(r, 'spacer'); assert.ok(touch(s, pic) < 0.01 && touch(s, frame) < 0.01 && touch(s, back) < 0.01, 'the spacer fits'); }
   const fr = r.parts.filter((p) => p.kind === 'frame' || p.kind === 'back');
   for (let i = 0; i < fr.length; i++) for (let j = i + 1; j < fr.length; j++) assert.ok(touch(fr[i].solid, fr[j].solid) < 0.01, `${fr[i].id} and ${fr[j].id} do not overlap`);

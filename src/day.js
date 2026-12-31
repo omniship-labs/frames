@@ -2,8 +2,8 @@
 // One flat colour at a time: coral at dawn and dusk, blue by day, deep blue at night.
 const HOURS = [0, 5, 6.2, 7, 8, 8.5, 12, 16, 16.5, 17.2, 18.3, 19.3, 20.6, 24];
 // Each hour's colour, and what it is in dark mode.
-const [BLUE, CORAL, NIGHT] = [['#93c6e6', '#1e3d63'], ['#ef927b', '#5b2f3a'], ['#22325c', '#141d38']];
-const COLOURS = [NIGHT, ['#2f3d6a', '#1c2342'], ['#b5798a', '#432b42'], CORAL, ['#f2a692', '#5b2f3a'], BLUE, BLUE, BLUE, ['#f0a694', '#5b2f3a'], CORAL, CORAL, ['#8d6085', '#3a2747'], ['#2d3a6c', '#182242'], NIGHT];
+const [BLUE, CORAL, NIGHT] = [['#93c6e6', '#2a6fa8'], ['#ef927b', '#bf4f3a'], ['#22325c', '#18245c']];
+const COLOURS = [NIGHT, ['#2f3d6a', '#252d68'], ['#b5798a', '#86415a'], CORAL, ['#f2a692', '#bf4f3a'], BLUE, BLUE, BLUE, ['#f0a694', '#bf4f3a'], CORAL, CORAL, ['#8d6085', '#6b3a6c'], ['#2d3a6c', '#222b68'], NIGHT];
 // Sunlight: its colour, how strong, and how much fills the shadows.
 const LIGHT = [['#b9c8ff', 1.9, 1.0], ['#c3cbff', 1.9, 1.0], ['#ffd2c4', 2.2, 1.05], ['#ffdcc2', 2.7, 1.1], ['#ffeeda', 2.9, 1.12], ['#fff6e6', 3.0, 1.15], ['#ffffff', 3.1, 1.15], ['#fff7e8', 3.0, 1.15], ['#ffeccb', 2.95, 1.12], ['#ffe2ae', 2.9, 1.1], ['#ffc9a6', 2.6, 1.05], ['#e6c4ff', 2.1, 1.0], ['#bfcaff', 1.9, 1.0], ['#b9c8ff', 1.9, 1.0]];
 const INKS = ['#0b1220', '#ffffff', '#000000']; // the last always reads where the other two fall short
@@ -17,10 +17,15 @@ const back = ([L, a, b]) => { const [l, m, s] = [L + 0.3963377774 * a + 0.215803
 export const mix = (p, q, t) => { const [a, b] = [lab(rgb(p)), lab(rgb(q))]; return hex(back(a.map((v, i) => v + (b[i] - v) * t))); };
 export const contrast = (p, q) => { const l = (h) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const [a, b] = [l(p), l(q)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
 
+// Or one colour that stays, under light that suits it. The frame's shadow still follows the sun.
+export const BACKDROPS = [{ id: 'time', name: 'Time of day' }, { id: 'blue', name: 'Blue' }, { id: 'coral', name: 'Coral' }, { id: 'black', name: 'Pitch black' }];
+const STAY = { blue: { walls: BLUE, at: 6 }, coral: { walls: CORAL, at: 9 }, black: { walls: ['#000000', '#000000'], at: 6 } };
+
 /** The backdrop and its light at an hour of the day, 0 to 24. `dark` turns it down for dark mode. */
-export function day(hour, dark = false) {
-  const h = ((hour % 24) + 24) % 24; const i = HOURS.findIndex((v, n) => h >= v && h < HOURS[n + 1]); const t = (h - HOURS[i]) / (HOURS[i + 1] - HOURS[i]); const num = (n) => LIGHT[i][n] + (LIGHT[i + 1][n] - LIGHT[i][n]) * t;
-  const n = dark ? 1 : 0; const wall = mix(COLOURS[i][n], COLOURS[i + 1][n], t);
+export function day(hour, dark = false, pick = 'time') {
+  const stay = STAY[pick];
+  const h = ((hour % 24) + 24) % 24; const i = HOURS.findIndex((v, n) => h >= v && h < HOURS[n + 1]); const t = (h - HOURS[i]) / (HOURS[i + 1] - HOURS[i]); const num = (n) => (stay ? LIGHT[stay.at][n] : LIGHT[i][n] + (LIGHT[i + 1][n] - LIGHT[i][n]) * t);
+  const n = dark ? 1 : 0; const wall = stay ? stay.walls[n] : mix(COLOURS[i][n], COLOURS[i + 1][n], t);
   // Words on the backdrop are dark or white, whichever reads better.
   const ink = [INKS[1], INKS[0]].find((c) => contrast(c, wall) >= 4.5) || INKS[2];
   // The frame's shadow is only as dark as the sizes written next to it allow.
@@ -30,6 +35,7 @@ export function day(hour, dark = false) {
   const high = Math.abs(Math.cos((h / 24) * 2 * Math.PI));
   // The sun comes in from the left in the morning and from the right in the evening.
   soft = Math.max(0, soft);
-  return { wall, ink, cast, soft, fallen: under(soft), high, sun: mix(LIGHT[i][0], LIGHT[i + 1][0], t), power: num(1) * (dark ? 0.82 : 1), fill: num(2) * (dark ? 0.8 : 1), side: -Math.sin((h / 24) * 2 * Math.PI) };
+  const lit = contrast('#000000', wall) / 20 - 0.05; // how light the backdrop is, 0 to 1
+  return { wall, ink, cast, soft, fallen: under(soft), high, gloss: Math.min(0.85, 0.3 + lit), rim: lit < 0.02 ? 1 : 0, sun: stay ? LIGHT[stay.at][0] : mix(LIGHT[i][0], LIGHT[i + 1][0], t), power: num(1) * (dark ? 0.82 : 1), fill: num(2) * (dark ? 0.8 : 1), side: -Math.sin((h / 24) * 2 * Math.PI) };
 }
 export const clock = (d = new Date()) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;

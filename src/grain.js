@@ -10,7 +10,7 @@ export function random(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2
 const W = 0.52; // half width at the face
 const { sin, exp, abs, min, max, PI } = Math;
 
-function wood(len, half, rnd, { gap, wave, knots, pores, run }) {
+function wood(len, half, rnd, { gap, wave, knots, pores, run, crack }) {
   const f = [0.021 + rnd() * 0.01, 0.047 + rnd() * 0.02]; const ph = [rnd() * 6.3, rnd() * 6.3]; const eyes = [];
   if (knots) for (let x = -len / 2 + 25 + rnd() * 40; x < len / 2 - 20; x += knots * (0.7 + rnd() * 0.7)) eyes.push([x, (rnd() - 0.5) * half * 0.9, 1.3 + rnd() * 0.9]);
   const bend = (x, v) => { // where a line that starts at v has wandered to by x
@@ -25,8 +25,10 @@ function wood(len, half, rnd, { gap, wave, knots, pores, run }) {
     for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; const y = bend(x, v); if (abs(y) <= half) cur.push([x, y]); else end(); }
     end();
   };
+  let nth = 0;
   for (let v = -half - wave * 1.4 + rnd() * gap; v < half + wave * 1.4; v += gap * (0.86 + rnd() * 0.3)) {
-    for (let x = -len / 2 - rnd() * run * 0.6; x < len / 2;) { const l = run * (0.55 + rnd() * 0.9); const a = max(-len / 2, x); const b = min(len / 2, x + l); if (b - a > 7) line(v, a, b, W * (0.8 + rnd() * 0.28)); x += l + 3 + rnd() * 5; }
+    const wide = crack && nth++ % crack === 1 ? 1.45 : 1; // old boards open up along a few long cracks
+    for (let x = -len / 2 - rnd() * run * 0.6; x < len / 2;) { const l = run * (0.55 + rnd() * 0.9); const a = max(-len / 2, x); const b = min(len / 2, x + l); if (b - a > 7) line(v, a, b, W * wide * (0.8 + rnd() * 0.28)); x += l + 3 + rnd() * 5; }
   }
   for (const [kx, kv, r] of eyes) if (abs(kv) + r < half) { // the eye of the knot
     out.push(Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * PI * 1.7 + 0.4; return [kx + r * 0.95 * Math.cos(a) * 1.35, kv + r * 0.62 * sin(a), i % 8 ? W * 0.8 : 0.08]; }));
@@ -53,9 +55,18 @@ function diamond(len, half) {
   } return out;
 }
 
+// A Greek key: hooks standing on a line that runs all the way round.
+function key(len, half) {
+  const tall = min(8.8, half * 1.7); const u = tall / 4; const step = 6 * u; const n = max(1, Math.floor((len - 2 * u) / step)); const x0 = -(n * step - 2 * u) / 2; const v0 = -tall / 2; const w = min(W, u * 0.3); const out = [long(len, v0, w)];
+  const go = (...q) => { for (let i = 1; i < q.length; i++) { const [a, b] = [q[i - 1], q[i]]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); const e = (w * 0.6) / l; const p = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, w]; out.push([p(-e), p(0.5), p(1 + e)]); } };
+  for (let i = 0; i < n; i++) { const at = (x, v) => [x0 + i * step + x * u, v0 + v * u]; go(at(0, 0), at(0, 4), at(4, 4), at(4, 1.6), at(2, 1.6), at(2, 2.6)); }
+  return out;
+}
+
 const WOOD = {
   oak: { gap: 1.95, wave: 0.55, knots: 0, pores: 34, run: 74 },
   walnut: { gap: 2.25, wave: 1.7, knots: 105, pores: 0, run: 88 },
+  barn: { gap: 2.7, wave: 0.7, knots: 84, pores: 0, run: 150, crack: 3 },
   pine: { gap: 3, wave: 1, knots: 62, pores: 0, run: 120 },
 };
 
@@ -65,10 +76,10 @@ export function grain(kind, len, half, seed) {
   if (WOOD[kind]) return wood(len, half, rnd, WOOD[kind]);
   if (kind === 'marble') return marble(len, half, rnd);
   if (kind === 'reeded') { const n = max(2, Math.round((half * 2) / 2.5)); return Array.from({ length: n + 1 }, (_, i) => long(len, -half + (2 * half * i) / n)); }
-  if (kind === 'diamond') return diamond(len, half);
+  if (kind === 'diamond') return diamond(len, half); if (kind === 'key') return key(len, half);
   return [];
 }
-export const GRAINS = ['oak', 'walnut', 'pine', 'marble', 'reeded', 'diamond'];
+export const GRAINS = ['oak', 'walnut', 'pine', 'barn', 'marble', 'reeded', 'diamond', 'key'];
 
 /**
  * One closed mesh for a groove: a V, wide at the face and narrow at the

@@ -1,7 +1,7 @@
 # Print-a-frame
 
-Pick a size, style it, and download a 3D-printable frame for a picture or a
-screen. It all runs in the browser: the parts are built on your own device, and
+Pick a size, style it, and download a 3D-printable frame for a picture, a cloth
+or a screen. It all runs in the browser: the parts are built on your own device, and
 one zip holds everything as STL or OBJ, laid out for your print bed, with a
 print guide.
 
@@ -11,9 +11,13 @@ print guide.
   bottom. A fingertip opens it. No screws, no glue.
 - **Hang or lean.** Standard keyholes for a #6 or #8 screw, two printed feet (a
   curved stand for round frames), or both.
-- **Catalog.** 8 mouldings, 9 corners, 11 corner carvings, 12 for the top and 7
-  for the sides, 6 grains and 5 rows and patterns, and whole styles such as
-  Regency and Royal. Carvings stand out from the frame and print with it.
+- **Catalog.** 9 whole styles, 10 mouldings, 9 corners, 11 corner carvings, 12
+  for the top and 7 for the sides, 7 grains and 9 rows and patterns. Carvings
+  stand out from the frame and print with it.
+- **Mats.** A flat border of any width, printed as its own thin part so it can be
+  another colour. The picture lies in a pocket on its back.
+- **Cloth.** Embroidery, sewing or printed fabric is pulled over a printed board
+  and held by a clamp that pushes in behind it. No glue, no staples.
 - **Big frames** come as jigsaw pieces that press together.
 - **Screens** get a deeper back with a spacer, room for a board and battery,
   and a slot for the cable.
@@ -38,7 +42,7 @@ No install and no build step:
 | `src/worker.js`, `src/engine.js` | Run the geometry off the main thread |
 | `src/view.js` | The 3D preview |
 | `src/app.js`, `src/icons.js`, `style.css` | The screens. All colours, sizes and fonts are tokens at the top of `style.css` |
-| `src/day.js` | The colours of the backdrop and the light on the frame, from the time of day |
+| `src/day.js` | The colours of the backdrop and the light on the frame, from the time of day or one that stays |
 | `src/store.js` | Saved frames (this browser) and the showcase client |
 | `showcase/` | The showcase server: a small Cloudflare Worker and database |
 | `wrangler.toml`, `_headers`, `.assetsignore` | The public site: where it lives, its headers, and which files are served |

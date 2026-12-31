@@ -9,6 +9,7 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const write = (v) => { Object.assign(mem, v); try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch { return false; } };
 
 export const draft = { get: () => { const d = read().draft; return d ? { step: d.step || 0, unit: d.unit === 'mm' ? 'mm' : 'in', recipe: clean(d.recipe), old: !d.recipe?.relief } : null; }, set: (d) => write({ ...read(), draft: d }) };
+export const backdrop = { get: () => read().backdrop, set: (id) => write({ ...read(), backdrop: id }) };
 export const mine = {
   list: () => (read().mine || []).map((f) => ({ ...f, recipe: clean(f.recipe) })),
   add: (name, recipe) => { const f = { id: `${Date.now()}`, name: name.trim().slice(0, 40) || 'My frame', recipe: clean(recipe) }; return write({ ...read(), mine: [f, ...(read().mine || [])].slice(0, 200) }) && f; },

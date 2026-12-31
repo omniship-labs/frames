@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clock, contrast, day } from '../src/day.js';
+import { BACKDROPS, clock, contrast, day } from '../src/day.js';
 
 const minutes = Array.from({ length: 1440 }, (_, m) => m / 60);
 test('words on the wall stay readable every minute of the day', () => {
@@ -23,4 +23,8 @@ test('dark mode turns the wall down at every hour', () => { for (const h of minu
 test('mixing gives back the colours it was given', () => { assert.equal(day(12).wall, '#93c6e6'); assert.equal(day(0).wall, '#22325c'); });
 test('any hour works, and the clock reads the local time', () => {
   assert.deepEqual(day(25), day(1)); assert.deepEqual(day(-1), day(23)); assert.equal(clock(new Date(2026, 0, 1, 18, 30)), 18.5);
+});
+test('a colour that is picked stays all day, and words on it stay readable', () => {
+  for (const { id } of BACKDROPS.slice(1)) for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark, id); assert.equal(d.wall, day(12, dark, id).wall); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${id} ${h}`); }
+  assert.equal(day(3, false, 'black').wall, '#000000'); assert.equal(day(12, false, 'blue').wall, day(12).wall); assert.deepEqual(day(9, false, 'nonsense'), day(9));
 });
