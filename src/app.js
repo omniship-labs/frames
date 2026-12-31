@@ -148,7 +148,7 @@ const dusk = matchMedia('(prefers-color-scheme: dark)'); const night = () => ({ 
 let cycled = 'time'; let lit = null; let turned = -1e4; let fade = null; const shown = () => (behind === 'cycle' ? cycled : behind); const hourNow = () => (asked ? +asked[1] + asked[2] / 60 : clock());
 function paint() {
   const t = fade ? Math.min(1, (performance.now() - fade.at) / 1200) : 1; const d = day(hourNow(), night(), shown(), fade?.was, t * t * (3 - 2 * t)); const css = document.documentElement.style;
-  for (const [k, v] of [['backdrop', d.wall], ['backdrop-ink', d.ink], ['cast', d.cast]]) css.setProperty(`--${k}`, v); stage?.day(d); lit = d;
+  for (const [k, v] of [['backdrop', d.wall], ['backdrop-ink', d.ink]]) css.setProperty(`--${k}`, v); stage?.day(d); lit = d;
   if (t < 1) requestAnimationFrame(paint); else fade = null;
 }
 function daylight() {
