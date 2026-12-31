@@ -1,8 +1,9 @@
+import { COLORS } from './colors.js';
 // The backdrop through the day. A plain function of the clock: hours in, colours and light out.
 // One flat colour at a time: coral at dawn and dusk, blue by day, deep blue at night.
 const HOURS = [0, 5, 6.2, 7, 8, 8.5, 12, 16, 16.5, 17.2, 18.3, 19.3, 20.6, 24];
 // Each hour's colour, and what it is in dark mode.
-const [BLUE, CORAL, NIGHT] = [['#93c6e6', '#2a6fa8'], ['#ef927b', '#bf4f3a'], ['#22325c', '#18245c']];
+const [BLUE, CORAL, NIGHT] = [['#93c6e6', '#2a6fa8'], ['#ef927b', '#bf4f3a'], ['#22325c', '#18245c']]; // the time of day's own
 const COLOURS = [NIGHT, ['#2f3d6a', '#252d68'], ['#b5798a', '#86415a'], CORAL, ['#f2a692', '#bf4f3a'], BLUE, BLUE, BLUE, ['#f0a694', '#bf4f3a'], CORAL, CORAL, ['#8d6085', '#6b3a6c'], ['#2d3a6c', '#222b68'], NIGHT];
 // Sunlight: its colour, how strong, and how much fills the shadows.
 const LIGHT = [['#b9c8ff', 1.9, 1.0], ['#c3cbff', 1.9, 1.0], ['#ffd2c4', 2.2, 1.05], ['#ffdcc2', 2.7, 1.1], ['#ffeeda', 2.9, 1.12], ['#fff6e6', 3.0, 1.15], ['#ffffff', 3.1, 1.15], ['#fff7e8', 3.0, 1.15], ['#ffeccb', 2.95, 1.12], ['#ffe2ae', 2.9, 1.1], ['#ffc9a6', 2.6, 1.05], ['#e6c4ff', 2.1, 1.0], ['#bfcaff', 1.9, 1.0], ['#b9c8ff', 1.9, 1.0]];
@@ -18,21 +19,19 @@ export const mix = (p, q, t) => { const [a, b] = [lab(rgb(p)), lab(rgb(q))]; ret
 export const contrast = (p, q) => { const l = (h) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const [a, b] = [l(p), l(q)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
 
 // Or one colour that stays, under light that suits it. The frame's shadow still follows the sun.
-export const BACKDROPS = [{ id: 'cycle', name: 'Color cycle' }, { id: 'time', name: 'Time of day' }, { id: 'blue', name: 'Blue' }, { id: 'sky', name: 'Sky' }, { id: 'aqua', name: 'Aqua' }, { id: 'green', name: 'Green' }, { id: 'cream', name: 'Cream' }, { id: 'pink', name: 'Pink' }, { id: 'coral', name: 'Coral' }, { id: 'melon', name: 'Watermelon' }, { id: 'black', name: 'Pitch black' }];
-const flat = (light, dark) => ({ walls: [light, dark], at: 6 }); // the second is the same colour, deep enough for white words in dark mode
-const STAY = {
-  sky: flat('#47b7ff', '#0f6cb3'), aqua: flat('#69d2e7', '#1b7589'), green: flat('#7fda87', '#237a35'), cream: flat('#fff7bd', '#7a6a1f'), pink: flat('#fc9d9a', '#b34c4c'), melon: flat('#fe4365', '#cc1f45'),
-  blue: { walls: BLUE, at: 6 }, coral: { walls: CORAL, at: 9 }, black: flat('#000000', '#000000'),
-};
+// The same colour, only as deep as white words need in dark mode, and pale ones a little stronger so they don't turn to mud.
+export const deeper = (c) => { const [L, a, b] = lab(rgb(c)); const k = Math.max(1, Math.min(1.7, 0.13 / (Math.hypot(a, b) || 1))); for (let l = L; l > 0; l -= 0.005) { const v = hex(back([l, a * k, b * k])); if (contrast('#ffffff', v) >= 5.2) return v; } return '#000000'; };
+const LIST = COLORS.map(([name, light, dark]) => { const c = light.toLowerCase(); return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, walls: [c, dark || deeper(c)], at: name === 'Coral' ? 9 : 6 }; });
+export const BACKDROPS = [{ id: 'cycle', name: 'Color cycle' }, { id: 'time', name: 'Time of day' }, ...LIST.map(({ id, name }) => ({ id, name })), { id: 'black', name: 'Pitch black' }];
+const STAY = { ...Object.fromEntries(LIST.map((o) => [o.id, o])), black: { walls: ['#000000', '#000000'], at: 6 } };
 
-// The cycle's order. It starts from the time of day's colour, and passes over any too close to the frame's own.
-const CYCLE = ['blue', 'aqua', 'green', 'cream', 'coral', 'melon', 'pink', 'sky'];
+// The cycle starts from the time of day's colour, and passes over any too close to the frame's own.
 const apart = (p, q) => { const [a, b] = [lab(rgb(p)), lab(rgb(q))]; return Math.hypot(...a.map((v, i) => v - b[i])); };
 /** The colour after the one on show now, for a frame of this colour. */
 export function next(wall, frame, dark = false) {
-  const all = CYCLE.map((id) => STAY[id].walls[dark ? 1 : 0]); const at = all.reduce((m, c, i) => (apart(c, wall) < apart(all[m], wall) ? i : m), 0);
-  for (let k = 1; k < all.length; k++) { const i = (at + k) % all.length; if (!frame || apart(all[i], frame) > 0.12) return CYCLE[i]; }
-  return CYCLE[(at + 1) % all.length];
+  const all = LIST.map((o) => o.walls[dark ? 1 : 0]); const at = all.reduce((m, c, i) => (apart(c, wall) < apart(all[m], wall) ? i : m), 0);
+  for (let k = 1; k < all.length; k++) { const i = (at + k) % all.length; if (!frame || apart(all[i], frame) > 0.12) return LIST[i].id; }
+  return LIST[(at + 1) % all.length].id;
 }
 
 /** The backdrop and its light at an hour of the day, 0 to 24. `dark` turns it down for dark mode.

@@ -62,6 +62,7 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/view.js` | The 3D preview |
 | `src/app.js`, `src/icons.js`, `style.css` | The screens. All colours, sizes and fonts are tokens at the top of `style.css` |
 | `src/day.js` | The colours of the backdrop and the light on the frame, from the time of day, one that stays, or a cycle that moves on as you choose |
+| `src/colors.js` | The list of backdrop colours. Add a line with a name and a hex code to add one |
 | `src/store.js` | Saved frames (this browser) and the showcase client |
 | `showcase/` | The showcase server: a small Cloudflare Worker and database |
 | `scripts/site.mjs` | Gathers the files the public site serves |

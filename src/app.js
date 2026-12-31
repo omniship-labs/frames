@@ -154,7 +154,7 @@ function paint() {
 function daylight() {
   if (!fade) paint();
   const c = (id) => day(hourNow(), night(), id).wall; const now = document.activeElement?.dataset?.behind; // the menu shows each colour as it would be now
-  const many = { time: ['coral', 'blue'], cycle: ['sky', 'green', 'cream', 'melon'] }; const swatch = (id) => (many[id] ? `conic-gradient(${many[id].map((x, i, l) => `${c(x)} ${(i / l.length) * 100}% ${((i + 1) / l.length) * 100}%`).join(',')})` : c(id));
+  const many = { time: ['#ef927b', '#93c6e6'], cycle: BACKDROPS.slice(2, -1).map((o) => c(o.id)) }; const swatch = (id) => (many[id] ? `conic-gradient(${many[id].map((x, i, l) => `${x} ${(i / l.length) * 100}% ${((i + 1) / l.length) * 100}%`).join(',')})` : c(id));
   $('behind').innerHTML = BACKDROPS.map((o) => `<button type="button" data-behind="${o.id}" aria-pressed="${behind === o.id}"><i style="background:${swatch(o.id)}"></i>${o.name}</button>`).join(''); if (now) $('behind').querySelector(`[data-behind=${now}]`)?.focus();
 }
 // The cycle moves on when you choose something, and once a minute by itself. A cut or a fade, and never so fast that it flashes.
