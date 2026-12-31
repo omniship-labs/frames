@@ -31,7 +31,7 @@ test('a colour that is picked stays all day, and words on it stay readable', () 
   assert.equal(day(3, false, 'black').wall, '#000000'); assert.equal(day(12, false, 'blue').wall, day(12).wall); assert.deepEqual(day(9, false, 'nonsense'), day(9));
 });
 test('the picked colours are the ones that were asked for', () => {
-  const asked = { aqua: '#69d2e7', cream: '#fff7bd', pink: '#fc9d9a', vanilla: '#f8ecc2' };
+  const asked = { aqua: '#69d2e7', cream: '#fff7bd', pink: '#fc9d9a', vanilla: '#f8ecc2', sage: '#80b08a', oat: '#faecca', peach: '#feaa8c', mint: '#94d6b4', ivory: '#fff3cd' };
   for (const [id, wall] of Object.entries(asked)) { assert.equal(day(12, false, id).wall, wall); assert.equal(day(22, true, id).ink, '#ffffff'); }
 });
 test('the cycle visits every colour, and never lands on one like the frame itself', () => {
@@ -39,7 +39,7 @@ test('the cycle visits every colour, and never lands on one like the frame itsel
     const seen = new Set(); let wall = day(12, dark).wall; for (let i = 0; i < COLORS.length; i++) { const id = next(wall, '', dark); assert.ok(!seen.has(id)); seen.add(id); wall = day(12, dark, id).wall; } assert.equal(seen.size, COLORS.length);
     for (const frame of new Set([...STYLES, ...STARTERS].map((s) => (s.set || s.recipe).frameColor).filter(Boolean))) { wall = day(12, dark).wall; for (let i = 0; i < 16; i++) { const id = next(wall, frame, dark); assert.notEqual(day(12, dark, id).wall, wall); wall = day(12, dark, id).wall; } }
   }
-  assert.notEqual(next(day(12, false, 'coral').wall, '#fc9d9a'), 'pink');
+  assert.notEqual(next(day(12, false, 'coral').wall, '#94d6b4'), 'mint');
 });
 test('words stay readable all the way through a fade', () => {
   const ids = BACKDROPS.map((o) => o.id).filter((id) => id !== 'cycle');
