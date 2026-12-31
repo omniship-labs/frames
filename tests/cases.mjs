@@ -1,6 +1,6 @@
 // Frames the tests build: every catalog entry at least once, small and large,
 // pictures and screens, one-piece and jigsaw.
-import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES } from '../src/catalog.js';
+import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, MANY } from '../src/catalog.js';
 const four = (x) => [x, x, x, x]; const mk = (name, r) => ({ name, recipe: clean({ ...DEFAULTS, ...r }) });
 const style = (id) => STYLES.find((s) => s.id === id).set;
 export const CASES = [
@@ -28,6 +28,9 @@ export const CASES = [
   mk('mat-poster', { mat: 51, w: 203.2, h: 254, pane: 2, bed: 180, edge: 'barn' }),
   mk('mat-thick', { mat: 8, w: 60, h: 60, thick: 3, stand: 'lean' }),
   mk('mat-circle-big', { mat: 60, shape: 'circle', w: 203.2, bed: 220 }),
+  ...MANY.slice(1).map((m, i) => mk(`many-${m.id}`, { many: m.id, w: [101.6, 88.9, 60, 127][i % 4], h: [152.4, 63.5, 60, 177.8][i % 4], mat: [38, 8, 25.4][i % 3], between: [25.4, 12, 40][i % 3], thick: i % 2 ? 0.2 : 1.5, pane: i % 3 ? 0 : 2, bed: [256, 180, 220][i % 3] })),
+  mk('many-big', { many: '3x2', w: 203.2, h: 254, mat: 51, bed: 256, pane: 2 }),
+  mk('many-ornate', { many: '2x1', w: 127, h: 177.8, ...style('regency'), ornaments: four('regency'), bed: 256 }),
   mk('cloth', { holds: 'cloth', bed: 256 }), mk('cloth-circle', { holds: 'cloth', shape: 'circle', w: 152.4, edge: 'duo', bed: 256 }),
   mk('cloth-mat', { holds: 'cloth', mat: 25.4, w: 127, h: 127, thick: 1.5, bed: 256 }), mk('cloth-small', { holds: 'cloth', w: 60, h: 60, thick: 3, bed: 180 }),
   mk('cloth-oval-big', { holds: 'cloth', shape: 'oval', w: 200, h: 280, thick: 0.4, bed: 220 }), mk('cloth-poster', { holds: 'cloth', w: 279.4, h: 355.6, thick: 1, bed: 256 }),

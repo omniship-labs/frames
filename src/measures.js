@@ -12,7 +12,7 @@ const NAMES = ['top left', 'top right', 'bottom right', 'bottom left']; // as se
 
 /** `k` holds geometry's own constants, `box` the finished frame's [min, max]. */
 export function measures(d, k, box, parts) {
-  const { p, OX, OY, W, H, rail, zc, D, za, pic, round, free } = d; const { KEY, PANEL, HOOK, PAD, TAB, LAP, BEVEL } = k; const [PW, PH] = [p.w / 2, p.h / 2]; const [lo, hi] = box; const list = [];
+  const { p, OX, OY, W, H, rail, zc, D, za, pic, round, free } = d; const { KEY, PANEL, HOOK, PAD, TAB, LAP, BEVEL } = k; const [PW, PH] = [p.w / 2, p.h / 2]; const several = d.set.at.length > 1; const [cx, cy] = [d.set.at[0][0], d.set.at.at(-1)[1]]; const [lo, hi] = box; const list = [];
   const far = Math.max(hi[0] - lo[0], hi[1] - lo[1]); const gap = far * 0.05 + 2; const sight = d.sight; const circle = p.shape === 'circle';
   const line = (a, b, off = [0, 0, 0]) => ({ a, b, off }); const span = ({ a, b }) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const put = (group, id, name, view, ...lines) => list.push({ id, group, name, view, mm: lines.map(span), lines });
@@ -24,8 +24,8 @@ export function measures(d, k, box, parts) {
   const all = 'The whole frame';
   put(all, 'outside', 'Outside', 'front', over(lo[0], hi[0], lo[1], 0, -gap), ...(circle && hi[1] - lo[1] - (hi[0] - lo[0]) < 0.2 ? [] : [tall(lo[1], hi[1], lo[0], 0, -gap)]));
   put(all, 'depth', 'Front to back', 'side', deep(-OX, -OY, lo[2], D, -gap * 0.6));
-  put(all, 'picture', { screen: 'The screen', cloth: 'The cloth' }[p.holds] || 'The picture', 'front', over(-PW, PW, -PH, pic, PH * 0.35), ...(circle ? [] : [tall(-PH, PH, -PW, pic, PW * 0.45)]));
-  if (p.mat) { const [a, b] = [PW - LAP + BEVEL, PH - LAP + BEVEL]; put(all, 'mat', 'Mat you see', 'front', over(-(W - p.cover), -a, 0, pic)); put(all, 'seen', p.holds === 'cloth' ? 'Cloth you see' : 'Picture you see', 'front', over(-a, a, -b, pic, b * 0.35), ...(circle ? [] : [tall(-b, b, -a, pic, a * 0.45)])); }
+  put(all, 'picture', { screen: 'The screen', cloth: 'The cloth' }[p.holds] || (several ? 'Each picture' : 'The picture'), 'front', over(cx - PW, cx + PW, cy - PH, pic, PH * 0.35), ...(circle ? [] : [tall(cy - PH, cy + PH, cx - PW, pic, PW * 0.45)]));
+  if (p.mat) { const [a, b] = [PW - LAP + BEVEL, PH - LAP + BEVEL]; put(all, 'mat', 'Mat you see', 'front', over(-(W - p.cover), cx - a, cy, pic)); put(all, 'seen', p.holds === 'cloth' ? 'Cloth you see' : several ? 'What you see of each' : 'Picture you see', 'front', over(cx - a, cx + a, cy - b, pic, b * 0.35), ...(circle ? [] : [tall(cy - b, cy + b, cx - a, pic, a * 0.45)])); if (several) put(all, 'between', 'Mat between the pictures', 'front', d.set.cols > 1 ? over(cx + a, cx + PW + p.between + (PW - a), cy, pic) : tall(cy + b, cy + PH + p.between + (PH - b), 0, pic)); }
   put(all, 'opening', p.holds === 'screen' ? 'Screen you see' : p.mat ? 'Opening of the frame' : p.holds === 'cloth' ? 'Cloth you see' : 'Picture you see', 'front', over(-(W - p.cover), W - p.cover, -(H - p.cover), sight, H * 0.35), ...(circle ? [] : [tall(-(H - p.cover), H - p.cover, -(W - p.cover), sight, W * 0.45)]));
 
   const edge = 'Molding';

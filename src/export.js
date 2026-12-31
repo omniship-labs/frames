@@ -127,7 +127,7 @@ export function guide(info, parts, beds) {
     steps.push('Iron the cloth and lay it face down. Set the board in the middle, flat side down.');
     steps.push(`Fold the cloth over the wall of the board and down inside it${p.shape === 'rect' ? ', corners first, then the sides' : ', a little at a time, all the way round'}. Push the ${n('clamp') > 1 ? 'clamp pieces' : 'clamp'} in, wider side up, to trap it. Pull out any wrinkles from behind as you push.`);
     steps.push(p.mat ? 'Put the mat in from behind, then the board, cloth facing out.' : 'Put the board in from behind, cloth facing out.');
-  } else if (p.mat) steps.push(`${p.pane ? 'Put the clear sheet in from behind. ' : ''}Lay the picture face down in the pocket on the back of the mat, then put both in from behind, facing out.`);
+  } else if (p.mat) steps.push(`${p.pane ? 'Put the clear sheet in from behind. ' : ''}${p.many !== '1x1' ? 'Lay each picture face down in its own pocket on the back of the mat, then put it all' : 'Lay the picture face down in the pocket on the back of the mat, then put both'} in from behind, facing out.`);
   else steps.push(p.holds === 'screen' ? 'Put the screen in from behind, facing out.' : p.pane ? 'Put the clear sheet in from behind, then the picture, facing out.' : 'Put the picture in from behind, facing out.');
   if (n('spacer')) steps.push(`Set the spacer behind it, open side towards the screen. The board and battery go inside it${info.cable ? ', and the cable leaves through the slot at the bottom' : ''}.`);
   steps.push(`Tuck the tongues at the top of the back into the frame, then press the bottom in until ${info.latches.length > 1 ? 'the latches click' : 'the latch clicks'}${info.snaps.length ? ', and press along the sides' : ''}.`);
@@ -150,7 +150,7 @@ export function guide(info, parts, beds) {
 
 export function guideText(info, parts, beds) {
   const g = guide(info, parts, beds); const list = (a) => a.map((s, i) => `${i + 1}. ${s}`).join('\n');
-  return `YOUR FRAME\n\nHolds ${mm(info.recipe.w)} × ${mm(info.recipe.h)}. Outside ${info.size.slice(0, 2).map(mm).join(' × ')}, ${mm(info.depth)} deep.\n\nPRINT\n\n${list(g.print)}\n\nPlates are laid out for a ${g.bed} mm bed:\n${beds.map((b, i) => `- plate-${i + 1}: ${b.map((x) => x.name).join(', ')}`).join('\n')}\n\nPUT IT TOGETHER (no tools, no glue, no screws)\n\n${list(g.steps)}\n\nNOT PRINTED\n\n${g.need.length ? g.need.map((s) => `- ${s}`).join('\n') : 'Nothing. Every part is in this download.'}\n\nTo change this frame later, open my-frame.json in the app.\n`;
+  return `YOUR FRAME\n\nHolds ${info.picture.at.length > 1 ? `${info.picture.at.length} pictures, each ` : ''}${mm(info.recipe.w)} × ${mm(info.recipe.h)}. Outside ${info.size.slice(0, 2).map(mm).join(' × ')}, ${mm(info.depth)} deep.\n\nPRINT\n\n${list(g.print)}\n\nPlates are laid out for a ${g.bed} mm bed:\n${beds.map((b, i) => `- plate-${i + 1}: ${b.map((x) => x.name).join(', ')}`).join('\n')}\n\nPUT IT TOGETHER (no tools, no glue, no screws)\n\n${list(g.steps)}\n\nNOT PRINTED\n\n${g.need.length ? g.need.map((s) => `- ${s}`).join('\n') : 'Nothing. Every part is in this download.'}\n\nTo change this frame later, open my-frame.json in the app.\n\nThis frame is yours: print it, give it away or sell it. The inside of the back carries a small OmniShip Labs logo and mj_was_here, out of sight once it is closed.\n`;
 }
 
 /** Everything for one frame, ready to zip. test = parts of the fit test. */

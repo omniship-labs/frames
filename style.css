@@ -68,6 +68,7 @@ h3{font-size:1rem;margin:20px 0 8px;font-weight:600}h2+p{margin-top:-4px!importa
 #ask>p,.note{margin:0 0 14px;color:var(--soft);max-width:60ch;text-wrap:pretty}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(5.75rem,100%),1fr));gap:8px}
 .tiles button{display:grid;gap:4px;justify-items:center;align-content:center;padding:10px 6px;font-size:.9375rem;line-height:1.2;border-color:light-dark(#c3cfdb,#4d4d4d)}
+.tiles.spaced{margin-bottom:14px}
 .tiles.looks svg{width:88px;height:84px}
 .tiles svg{width:64px;height:52px;display:block;fill:var(--soft);stroke:var(--panel);stroke-width:.6}
 .pill button,.row>button:not(.swatch,.go,.big),.seg button{border-radius:99px}

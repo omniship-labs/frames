@@ -2,6 +2,7 @@
 // carved, so a tile always matches the frame.
 import { CORNER_ART, CREST_ART, SIDE_ART, circle, ellipse, outline, placeArt, moved, rect, remap } from './ornaments.js';
 import { grain, GRAINS } from './grain.js';
+import { cells } from './catalog.js';
 import { moulding, MOULDINGS } from './mouldings.js';
 const path = (q) => `M${q.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
 const art = (list, box, flip) => `<svg viewBox="${box}" aria-hidden="true"><g transform="scale(1 ${flip})">${[0, 1, 2].flatMap((k) => list.filter((e) => (e.on || 0) === k)).map((e) => `<path d="${path(outline(e))}"/>${e.bite ? `<path d="${path(e.bite)}" style="fill:var(--panel);stroke:none"/>` : ''}`).join('')}</g></svg>`;
@@ -29,7 +30,7 @@ export const edgeIcon = {
 };
 /** A flat picture of a whole frame, for lists. */
 export function framePicture(r) {
-  const k = 20 / r.rail; const m = r.mat ? r.mat + r.cover - 1.8 : 0; const w = (r.w + 2 * m) * k; const h = (r.h + 2 * m) * k; const c = r.cover * k; const W = w / 2 - c + 20; const H = h / 2 - c + 20; const s = Math.min(1, (W - 2) / 78, (H - 2) / 78); const round = r.shape !== 'rect'; const out = [round ? ellipse(W, H) : rect(-W, -H, W, H)];
+  const k = 20 / r.rail; const m = r.mat ? r.mat + r.cover - 1.8 : 0; const set = cells(r); const w = (set.w + 2 * m) * k; const h = (set.h + 2 * m) * k; const c = r.cover * k; const W = w / 2 - c + 20; const H = h / 2 - c + 20; const s = Math.min(1, (W - 2) / 78, (H - 2) / 78); const round = r.shape !== 'rect'; const out = [round ? ellipse(W, H) : rect(-W, -H, W, H)];
   const X = [-1, 1, 1, -1]; const Y = [1, 1, -1, -1]; const bites = [];
   if (!round) r.corners.forEach((n, i) => {
     const x = X[i]; const y = Y[i]; const mid = [x * (W - 10), y * (H - 10)]; const at = [x * W, y * H];
@@ -41,5 +42,5 @@ export function framePicture(r) {
   // A hint of the finish: beads as dots, grain as broken lines, a moulded rail as a plain line.
   const ring = (q, wide, dash = '', cap = 'butt') => `<path d="${path(round ? ellipse(W - q, H - q) : rect(q - W, q - H, W - q, H - q))}" style="fill:none;stroke:#000;stroke-opacity:.34;stroke-width:${wide};stroke-dasharray:${dash || 'none'};stroke-linecap:${cap}"/>`;
   const hint = { pearl: ring(17, 3, '0 4.4', 'round'), duo: ring(17, 3, '0 4.4', 'round') + ring(3, 2.4, '3.4 1.6'), rope: ring(17, 3, '3.4 1.6'), leaf: ring(14, 4, '2 3.2'), egg: ring(12, 6, '0 9', 'round'), scroll: ring(11, 3, '6 3'), key: ring(10, 6, '5 3') }[r.edge] || (['oak', 'walnut', 'pine', 'barn'].includes(r.edge) ? ring(5, 1.4, '21 4 9 3') + ring(10, 1.4, '13 5 30 3') + ring(15, 1.4, '26 3 8 5') : ['flat', 'bevel'].includes(r.profile) ? '' : ring(6, 1.4) + ring(16, 2));
-  return `<svg viewBox="${-W - 9} ${-H - 24} ${2 * W + 18} ${2 * H + 32}" aria-hidden="true"><g transform="scale(1 -1)"><g fill="${r.frameColor}">${out.map((q) => `<path d="${path(q)}"/>`).join('')}</g><g style="fill:var(--backdrop)">${bites.map((q) => `<path d="${path(q)}"/>`).join('')}</g>${hint}<path d="${path(round ? ellipse(w / 2 - c, h / 2 - c) : rect(-w / 2 + c, -h / 2 + c, w / 2 - c, h / 2 - c))}" fill="${m ? r.matColor : '#8fb9c6'}"/>${m ? `<path d="${path(round ? ellipse((r.w / 2 - 1.8) * k, (r.h / 2 - 1.8) * k) : rect((-r.w / 2 + 1.8) * k, (-r.h / 2 + 1.8) * k, (r.w / 2 - 1.8) * k, (r.h / 2 - 1.8) * k))}" fill="#8fb9c6"/>` : ''}<g fill="${r.frameColor}" stroke="#0006" stroke-width=".9">${bits.map((q) => `<path d="${path(q)}"/>`).join('')}</g></g></svg>`;
+  return `<svg viewBox="${-W - 9} ${-H - 24} ${2 * W + 18} ${2 * H + 32}" aria-hidden="true"><g transform="scale(1 -1)"><g fill="${r.frameColor}">${out.map((q) => `<path d="${path(q)}"/>`).join('')}</g><g style="fill:var(--backdrop)">${bites.map((q) => `<path d="${path(q)}"/>`).join('')}</g>${hint}<path d="${path(round ? ellipse(w / 2 - c, h / 2 - c) : rect(-w / 2 + c, -h / 2 + c, w / 2 - c, h / 2 - c))}" fill="${m ? r.matColor : '#8fb9c6'}"/>${m ? `<path d="${(round ? path(ellipse((r.w / 2 - 1.8) * k, (r.h / 2 - 1.8) * k)) : set.at.map(([x, y]) => path(rect((x - r.w / 2 + 1.8) * k, (y - r.h / 2 + 1.8) * k, (x + r.w / 2 - 1.8) * k, (y + r.h / 2 - 1.8) * k))).join(''))}" fill="#8fb9c6"/>` : ''}<g fill="${r.frameColor}" stroke="#0006" stroke-width=".9">${bits.map((q) => `<path d="${path(q)}"/>`).join('')}</g></g></svg>`;
 }

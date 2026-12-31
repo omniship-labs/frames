@@ -6,13 +6,17 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { handle } from '../src/worker.js';
-import { clean, DEFAULTS, LIMITS } from '../src/catalog.js';
+import { cells, clean, DEFAULTS, LIMITS } from '../src/catalog.js';
 import { toOBJ, toSTL } from '../src/export.js';
 import { plan } from '../src/geometry.js';
 
 test('any junk becomes a valid recipe, and a clean one stays as it is', () => {
   for (const x of [null, 5, 'x', [], { w: NaN, h: '9', corners: 'no', ornaments: [1], bed: 7 }]) assert.deepEqual(clean(x), clean(clean(x)));
   assert.equal(clean({ w: 1 }).w, LIMITS.w[0]); assert.equal(clean({ w: 1e9 }).w, LIMITS.w[1]);
+});
+test('several pictures need a mat and stay a size people can print', () => {
+  const r = clean({ ...DEFAULTS, many: '3x2', w: 500, h: 500 }); assert.ok(r.mat >= 8); const c = cells(r); assert.ok(c.w <= LIMITS.whole + 0.1 && c.h <= LIMITS.whole + 0.1); assert.equal(c.at.length, 6); assert.ok(c.at[0][0] < 0 && c.at[0][1] > 0);
+  for (const x of [{ shape: 'oval' }, { holds: 'cloth' }, { holds: 'screen' }, { many: 'zz' }]) assert.equal(clean({ ...DEFAULTS, many: '2x2', ...x }).many, '1x1');
 });
 test('corners are named as seen from the front', () => {
   const d = plan({ ...DEFAULTS, ornaments: ['star', 'none', 'none', 'none'] }); // x runs left, so the left side is +x

@@ -35,8 +35,11 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     const tab = back.intersect(zone); const rest = back.subtract(zone.add(Manifold.cube([l.long + 9, 60, 99], true).translate([l.c - l.dir * (l.long + 9) / 2, -y, D])));
     const up = at(tab, [0, 1.85, 0]); assert.ok(touch(up, rest) < 0.01, 'the tab has room to move'); assert.ok(touch(frame, at(up, [0, 0, 2.5])) < 0.01, 'and lets go');
   }
+  // The maker's mark is on the inside of the back, shallow, and nowhere else shows it.
+  const at0 = (z) => back.slice(z).area(); assert.ok(at0(info.zc + 0.6) - at0(info.zc + 0.2) > 25, 'the mark is there'); assert.ok(Math.abs(at0(D - 0.4) - at0(D - 1)) < 1, 'and not on the outside');
   const { mat } = info.recipe; const deep = (mat ? 0 : info.recipe.pane) + info.deep; const cloth = info.recipe.holds === 'cloth';
-  const pic = (info.round ? Manifold.cylinder(deep, 1, 1, 128).scale([info.recipe.w / 2, info.recipe.h / 2, 1]) : Manifold.cube([info.recipe.w, info.recipe.h, deep]).translate([-info.recipe.w / 2, -info.recipe.h / 2, 0])).translate([0, 0, info.picture.z]);
+  const one = (info.round ? Manifold.cylinder(deep, 1, 1, 128).scale([info.recipe.w / 2, info.recipe.h / 2, 1]) : Manifold.cube([info.recipe.w, info.recipe.h, deep]).translate([-info.recipe.w / 2, -info.recipe.h / 2, 0])).translate([0, 0, info.picture.z]);
+  const pic = info.picture.at.length > 1 ? Manifold.union(info.picture.at.map(([x, y]) => one.translate([x, y, 0]))) : one; assert.equal(pic.decompose().length, info.picture.at.length, 'the pictures do not overlap');
   assert.ok(touch(frame, pic) < 0.01 && touch(back, pic) < 0.01, 'the picture fits');
   if (cloth) { // the cloth lies between the board, the clamp and the frame, all the way round
     const board = group(r, 'board'); const clamp = group(r, 'clamp'); const th = info.recipe.thick;
@@ -48,6 +51,7 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
   if (mat) {
     const m = group(r, 'mat'); assert.ok(touch(m, frame) < 0.01 && touch(m, back) < 0.01, 'the mat fits'); assert.ok(touch(m, pic) < 0.01, 'the picture lies in its pocket');
     assert.ok(touch(m, at(pic, [0, 0, -1])) > 50, 'and cannot fall through'); for (const v of [[1, 0, 0], [0, 1, 0]]) assert.ok(touch(m, at(pic, v)) > 5, 'or slide about');
+    for (const [x, y] of info.picture.at) { const q = one.translate([x, y, 0]); for (const v of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]) assert.ok(touch(m, at(q, v)) > 1, 'each sits in a pocket of its own'); const hole = Manifold.cube([info.recipe.w * 0.9, info.recipe.h * 0.9, 9], true); if (!info.round) assert.ok(touch(m, hole.translate([x, y, info.picture.z])) < 0.01, 'with a window in front'); }
     if (info.recipe.pane) { const s = Manifold.cube([info.sheet[0] - 1, info.sheet[1] - 1, info.recipe.pane], true).translate([0, 0, info.picture.z - 1.65 - info.recipe.pane / 2]); if (!info.round) assert.ok(touch(s, m) < 0.01 && touch(s, frame) < 0.01, 'the clear sheet fits in front'); }
     const ms = r.parts.filter((p) => p.kind === 'mat'); for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) assert.ok(touch(ms[i].solid, ms[j].solid) < 0.01, 'mat pieces do not overlap');
   } else assert.ok(!r.parts.some((p) => p.kind === 'mat'));

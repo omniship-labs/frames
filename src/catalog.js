@@ -34,6 +34,24 @@ export const SHAPES = [
   { id: 'circle', name: 'Circle' },
 ];
 
+// Several pictures behind one mat, as seen from the front: across x down.
+export const MANY = [
+  { id: '1x1', name: 'One' },
+  { id: '2x1', name: '2 across' },
+  { id: '1x2', name: '2 down' },
+  { id: '3x1', name: '3 across' },
+  { id: '1x3', name: '3 down' },
+  { id: '2x2', name: '4' },
+  { id: '3x2', name: '6 wide' },
+  { id: '2x3', name: '6 tall' },
+];
+/** Where each picture goes, its middle measured from the middle of them all, and how big they are together. */
+export function cells({ many = '1x1', between = 0, w, h }) {
+  const [cols, rows] = many.split('x').map(Number); const [px, py] = [w + between, h + between]; const at = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) at.push([(c - (cols - 1) / 2) * px, ((rows - 1) / 2 - r) * py]);
+  return { cols, rows, at, w: cols * px - between, h: rows * py - between };
+}
+
 export const PROFILES = [
   { id: 'scoop', name: 'Scoop' },
   { id: 'ogee', name: 'Classic' },
@@ -164,14 +182,14 @@ export const SETS = [{ id: 'plain', name: 'None', set: { ornaments: 'none', cres
 
 export const LIMITS = {
   w: [50, 700], h: [50, 700], round: [80, 380], rail: [16, 45], cover: [2, 12], extra: [0, 20], relief: [2, 6],
-  pane: [0, 4], thick: [0.2, 15], room: [0, 45], cloth: [0.2, 3], mat: [8, 80],
+  pane: [0, 4], thick: [0.2, 15], room: [0, 45], cloth: [0.2, 3], mat: [8, 80], between: [12, 60], whole: 900,
 };
 
 export const DEFAULTS = {
   v: 1, holds: 'picture', shape: 'rect', w: 127, h: 177.8, rail: 21, cover: 4, extra: 0, relief: 4,
   profile: 'ogee', corners: ['square', 'square', 'square', 'square'],
   ornaments: ['none', 'none', 'none', 'none'], crest: 'none', sides: 'none', edge: 'none',
-  mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', light: false,
+  many: '1x1', between: 25.4, mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', light: false,
   fit: 'normal', bed: 256, frameColor: '#f4f1ea',
 };
 
@@ -198,14 +216,17 @@ export function clean(input) {
   const shape = pick(SHAPES, r.shape, 'rect');
   let w = num(r.w, LIMITS.w, d.w); let h = num(r.h, LIMITS.h, d.h);
   if (shape !== 'rect') { w = num(w, LIMITS.round); h = shape === 'circle' ? w : num(num(h, LIMITS.round), [w / 2, w * 2]); }
+  // Several pictures share a mat with a window for each, so they need one. Together they stay a size people can print.
+  const many = holds === 'picture' && shape === 'rect' ? pick(MANY, r.many, '1x1') : '1x1'; const between = num(r.between, LIMITS.between, d.between);
+  if (many !== '1x1') { const [c, n] = many.split('x').map(Number); w = num(w, [LIMITS.w[0], (LIMITS.whole - between * (c - 1)) / c]); h = num(h, [LIMITS.h[0], (LIMITS.whole - between * (n - 1)) / n]); }
   return {
-    v: 1, holds, shape, w, h,
+    v: 1, holds, shape, w, h, many, between,
     rail: num(r.rail, LIMITS.rail, d.rail), cover: num(r.cover, LIMITS.cover, d.cover),
     extra: num(r.extra, LIMITS.extra, 0), relief: num(r.relief, LIMITS.relief, d.relief),
     profile: pick(PROFILES, r.profile, d.profile),
     corners: four(CORNERS, r.corners, 'square'), ornaments: four(ORNAMENTS, r.ornaments, 'none'),
     crest: pick(CRESTS, r.crest, 'none'), sides: pick(SIDES, r.sides, 'none'), edge: pick(EDGES, r.edge, 'none'),
-    mat: holds === 'screen' || !(r.mat >= 4) ? 0 : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
+    mat: holds === 'screen' || !(r.mat >= 4) ? (many === '1x1' ? 0 : 25.4) : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
     pane: holds === 'cloth' ? 0 : num(r.pane, LIMITS.pane, 0), thick: holds === 'cloth' ? num(r.thick, LIMITS.cloth, CLOTH.thick) : num(r.thick, LIMITS.thick, d.thick),
     room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : 0,
     cable: r.cable === true, stand: pick(STANDS, r.stand, d.stand), light: r.light === true,
@@ -221,6 +242,7 @@ export const STARTERS = [
   { name: 'Gallery', recipe: { profile: 'ogee', frameColor: '#f4f1ea' } },
   { name: 'Drawing room', recipe: { profile: 'scoop', ornaments: all('regency'), crest: 'regency', sides: 'regency', edge: 'pearl', rail: 26, frameColor: '#f24e1e' } },
   { name: 'Museum', recipe: { profile: 'flat', rail: 20, mat: 38.1, w: 127, h: 177.8, frameColor: '#2b2b2f' } },
+  { name: 'Family wall', recipe: { profile: 'flat', rail: 20, many: '2x2', w: 101.6, h: 152.4, mat: 38.1, frameColor: '#7a5138', edge: 'walnut' } },
   { name: 'Throne', recipe: { profile: 'palace', corners: all('block'), ornaments: all('royal'), crest: 'royal', sides: 'royal', edge: 'rope', relief: 5, rail: 26, frameColor: '#c9a24a' } },
   { name: 'Cameo', recipe: { shape: 'oval', profile: 'ogee', crest: 'roses', sides: 'rose', edge: 'leaf', rail: 26, frameColor: '#e7a9b4' } },
   { name: 'Porthole', recipe: { shape: 'circle', w: 152.4, h: 152.4, profile: 'round', edge: 'rope', frameColor: '#4f7fa8' } },

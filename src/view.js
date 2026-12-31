@@ -57,10 +57,10 @@ export function createStage(canvas, labels) {
   /** The two sizes, drawn beside the picture, with room for their labels. */
   const dims = new THREE.Group(); scene.add(dims); let marks = [];
   const measure = (info) => {
-    wipe(dims); const { w, h } = info.picture; const far = Math.max(info.outer[0], info.outer[1]); const [X, Y] = [info.outer[0] / 2, info.outer[1] / 2]; const gap = far * 0.07; const t = far * 0.022; const k = far * 0.0042; const ink = token('backdrop-ink');
+    wipe(dims); const { w, h, at } = info.picture; const [ox, oy] = [at[0][0], at.at(-1)[1]]; const far = Math.max(info.outer[0], info.outer[1]); const [X, Y] = [info.outer[0] / 2, info.outer[1] / 2]; const gap = far * 0.07; const t = far * 0.022; const k = far * 0.0042; const ink = token('backdrop-ink');
     const y = -Y - gap - (info.recipe.stand === 'hang' ? 0 : info.round ? 30 : 18); const x = X + gap; const bar = (cx, cy, a, b) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(a, b), new THREE.MeshBasicMaterial({ color: ink })); o.position.set(cx, cy, 0); dims.add(o); };
-    bar(0, y, w, k); bar(-w / 2, y, k, t * 2); bar(w / 2, y, k, t * 2); marks = [new THREE.Vector3(0, y - t, 0)];
-    if (info.recipe.shape !== 'circle') { bar(x, 0, k, h); bar(x, -h / 2, t * 2, k); bar(x, h / 2, t * 2, k); marks.push(new THREE.Vector3(x + t, 0, 0)); }
+    bar(ox, y, w, k); bar(ox - w / 2, y, k, t * 2); bar(ox + w / 2, y, k, t * 2); marks = [new THREE.Vector3(ox, y - t, 0)];
+    if (info.recipe.shape !== 'circle') { bar(x, oy, k, h); bar(x, oy - h / 2, t * 2, k); bar(x, oy + h / 2, t * 2, k); marks.push(new THREE.Vector3(x + t, oy, 0)); }
     dims.userData.low = -y;
   };
   // One detail's sizes, drawn over the picture: a line for each, with ticks and a thin lead.
@@ -105,13 +105,14 @@ export function createStage(canvas, labels) {
     [[2.2, 0.13, '#d9566b'], [2.95, 0.085, '#f0a694'], [1.5, 0.09, '#4f7fb5'], [5.4, 0.12, '#4f7fb5'], [6.1, 0.08, '#d9566b'], [4.7, 0.08, '#f0a694']].forEach(([a, s, c]) => bloom(cx + R * Math.cos(a), cy + R * Math.sin(a), u * s, c));
     const s = u * 0.013; const heart = []; for (let i = 0; i < 26; i++) { const k = -1 + (2 * (i + 0.5)) / 26; const f = Math.abs(k); const top = -Math.sqrt(Math.max(0, 0.25 - (f - 0.5) ** 2)) - 0.12; const low = 0.95 * (1 - f) ** 0.85 - 0.02; heart.push([cx + k * s * 8, cy + top * s * 9, cx + k * s * 8, cy + low * s * 9]); } thread('#c83f55', heart, u * 0.0085);
   };
-  const artwork = (w, h, kind) => { const screen = kind === 'screen';
-    const c = document.createElement('canvas'); const s = 640 / Math.max(w, h); c.width = Math.max(2, Math.round(w * s)); c.height = Math.max(2, Math.round(h * s)); const x = c.getContext('2d'); const W = c.width; const H = c.height; const u = Math.min(W, H);
+  const HILLS = [['#fdf1cf', '#fdb93c', '#f8a595', '#3f7db0', '#38507f', '#2a3150'], ['#d8ecec', '#fff7df', '#9cc7b4', '#5d9a86', '#38705f', '#234a41'], ['#f9d9c8', '#e8604c', '#e59a86', '#a65f78', '#6b4468', '#3b2c4d'], ['#dfe6f5', '#f7c873', '#a9b9dd', '#7088bd', '#465a92', '#2a3561'], ['#f6ecd9', '#d9774a', '#dcb98a', '#a98a58', '#6f6a42', '#40452f'], ['#1f2a4a', '#f3e7c2', '#3d4f7d', '#2f3e68', '#243054', '#182140']];
+  const artwork = (w, h, kind, i = 0) => { const screen = kind === 'screen';
+    const [air, ball, ...land] = HILLS[i % 6]; const c = document.createElement('canvas'); const s = 640 / Math.max(w, h); c.width = Math.max(2, Math.round(w * s)); c.height = Math.max(2, Math.round(h * s)); const x = c.getContext('2d'); const W = c.width; const H = c.height; const u = Math.min(W, H);
     if (kind === 'cloth') stitched(x, W, H, u); else if (screen) {
       x.fillStyle = '#e9e8e1'; x.fillRect(0, 0, W, H); x.fillStyle = '#23231f'; x.font = `600 ${u * 0.3}px system-ui, sans-serif`; x.textAlign = 'center'; x.fillText('10:24', W / 2, H * 0.52); x.font = `${u * 0.085}px system-ui, sans-serif`; x.fillText('Partly sunny, 18°', W / 2, H * 0.68);
     } else {
-      x.fillStyle = '#fdf1cf'; x.fillRect(0, 0, W, H); x.fillStyle = '#fdb93c'; x.beginPath(); x.arc(W * 0.62, H * 0.33, u * 0.15, 0, 7); x.fill();
-      [['#f8a595', 0.58, 0.07, 0.4], ['#3f7db0', 0.69, 0.05, 2.6], ['#38507f', 0.8, 0.045, 4.4], ['#2a3150', 0.91, 0.035, 1.2]].forEach(([f, y, a, q]) => { x.fillStyle = f; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= 60; i++) x.lineTo((W * i) / 60, H * (y - a * Math.sin(q + (i / 60) * 6.5) - a * 0.35 * Math.sin(q * 2 + (i / 60) * 11))); x.lineTo(W, H); x.fill(); });
+      x.fillStyle = air; x.fillRect(0, 0, W, H); x.fillStyle = ball; x.beginPath(); x.arc(W * [0.62, 0.3, 0.5, 0.72, 0.36, 0.6][i % 6], H * [0.33, 0.26, 0.42, 0.28, 0.36, 0.24][i % 6], u * 0.15, 0, 7); x.fill();
+      [[0.58, 0.07, 0.4], [0.69, 0.05, 2.6], [0.8, 0.045, 4.4], [0.91, 0.035, 1.2]].forEach(([y, a, q0], j) => { const q = q0 + i * 1.7; const f = land[j]; x.fillStyle = f; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= 60; i++) x.lineTo((W * i) / 60, H * (y - a * Math.sin(q + (i / 60) * 6.5) - a * 0.35 * Math.sin(q * 2 + (i / 60) * 11))); x.lineTo(W, H); x.fill(); });
     }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   };
@@ -123,11 +124,12 @@ export function createStage(canvas, labels) {
       const o = solid(p.mesh, p.kind, p.kind === 'mat' ? info.recipe.matColor : color);
       o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); o.userData = { kind: p.kind, c }; built.add(o);
     }
-    const { w, h } = info.picture; const z = info.picture.z + (info.recipe.mat ? 0.12 : 0); const thick = Math.max(0.3, info.recipe.thick - 0.1); const disc = info.round;
-    const flat = disc ? new THREE.CircleGeometry(0.5, 96).scale(w, h, 1) : new THREE.PlaneGeometry(w, h); const art = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds), roughness: 0.8 }));
-    art.rotation.y = Math.PI; art.position.z = z; art.userData = { kind: 'art', c: new THREE.Vector3(), z }; art.receiveShadow = true; built.add(art);
+    const { w, h, at } = info.picture; const z = info.picture.z + (info.recipe.mat ? 0.12 : 0); const thick = Math.max(0.3, info.recipe.thick - 0.1); const disc = info.round;
+    at.forEach(([x, y], i) => {
+    const flat = disc ? new THREE.CircleGeometry(0.5, 96).scale(w, h, 1) : new THREE.PlaneGeometry(w, h); const art = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds, i), roughness: 0.8 }));
+    art.rotation.y = Math.PI; art.position.z = z; art.userData = { kind: 'art', c: new THREE.Vector3(), z, x: -x, y }; art.receiveShadow = true; built.add(art);
     const block = disc ? new THREE.CylinderGeometry(0.5, 0.5, thick, 96).rotateX(Math.PI / 2).scale(w, h, 1) : new THREE.BoxGeometry(w, h, thick);
-    const slab = new THREE.Mesh(block, paint(info.recipe.holds === 'screen' ? '#2b2d2c' : '#efeae0')); slab.userData = { kind: 'art', c: new THREE.Vector3(), z: z + 0.25 + thick / 2 }; built.add(slab);
+    const slab = new THREE.Mesh(block, paint(info.recipe.holds === 'screen' ? '#2b2d2c' : '#efeae0')); slab.userData = { kind: 'art', c: new THREE.Vector3(), z: z + 0.25 + thick / 2, x: -x, y }; built.add(slab); });
     built.rotation.y = Math.PI; // the front faces us
     const bed = info.recipe.bed; const cols = Math.max(1, Math.round(Math.sqrt(m.beds.length * Math.min(2, Math.max(0.6, room))))); const rows = Math.ceil(m.beds.length / cols); const pitch = bed + 26;
     m.beds.forEach((b, i) => {
@@ -143,8 +145,8 @@ export function createStage(canvas, labels) {
   const pose = () => {
     const { info } = model; const far = Math.max(info.outer[0], info.outer[1]); const a = now.apart; const D = info.depth;
     for (const o of built.children) {
-      const { kind, c, z: base = 0 } = o.userData;
-      let x = 0; let y = 0; let z = 0;
+      const { kind, c, z: base = 0, x: x0 = 0, y: y0 = 0 } = o.userData;
+      let x = x0; let y = y0; let z = 0;
       if (kind === 'frame' && info.split) { x = Math.sign(Math.round(c.x / 5)) * a * far * 0.05; y = Math.sign(Math.round(c.y / 5)) * a * far * 0.05; }
       if (kind === 'mat') z = a * far * 0.14; if (kind === 'art') z = a * far * (info.recipe.mat ? 0.24 : info.recipe.holds === 'cloth' ? 0.13 : 0.2); if (kind === 'board') z = a * far * (info.recipe.mat ? 0.34 : 0.26); if (kind === 'clamp') z = a * far * (info.recipe.mat ? 0.44 : 0.38); if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { // tips out around its top edge
         const q = now.open * 0.62; o.rotation.x = -q; z = a * (far * 0.56 + D) + info.zc - (info.zc * Math.cos(q) - info.pivot * Math.sin(q)); y = info.pivot - (info.pivot * Math.cos(q) + info.zc * Math.sin(q)); }

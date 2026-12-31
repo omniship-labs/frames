@@ -16,6 +16,7 @@ print guide.
   stand out from the frame and print with it.
 - **Mats.** A flat border of any width, printed as its own thin part so it can be
   another colour. The picture lies in a pocket on its back.
+- **Several pictures.** Two to six behind one mat, each in its own window.
 - **Cloth.** Embroidery, sewing or printed fabric is pulled over a printed board
   and held by a clamp that pushes in behind it. No glue, no staples.
 - **Big frames** come as jigsaw pieces that press together.
@@ -28,6 +29,15 @@ No install and no build step:
 
     npm start        # then open http://localhost:8080
     npm test
+
+## Put it online
+
+Every push to `main` goes to GitHub Pages once the tests pass
+(`.github/workflows/deploy.yml`). `npm run site` makes the same folder here.
+
+Once, in the repo's settings: under Pages, set Source to GitHub Actions and the
+custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointing at
+`omniship-labs.github.io`.
 
 ## Where things are
 
@@ -45,7 +55,8 @@ No install and no build step:
 | `src/day.js` | The colours of the backdrop and the light on the frame, from the time of day or one that stays |
 | `src/store.js` | Saved frames (this browser) and the showcase client |
 | `showcase/` | The showcase server: a small Cloudflare Worker and database |
-| `wrangler.toml`, `_headers`, `.assetsignore` | The public site: where it lives, its headers, and which files are served |
+| `scripts/site.mjs` | Gathers the files the public site serves |
+| `wrangler.toml`, `_headers`, `.assetsignore` | For the showcase server, if it goes live. `_headers` also holds the site's security policy |
 
 A saved or shared frame is only its recipe, a few hundred bytes of JSON. The 3D
 files are rebuilt from it.
@@ -78,4 +89,5 @@ Not deployed. See `showcase/README.md`.
 ## License
 
 An [OmniShip Labs](https://omniship.dev) project, under [AGPL-3.0](LICENSE). See [LICENSING.md](LICENSING.md)
-for the copyright holder.
+for the copyright holder. The frames people make with it are theirs: to print, give
+away or sell.
