@@ -1,4 +1,4 @@
-name = "frame-maker"
+name = "frames"
 main = "showcase/worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
@@ -13,5 +13,5 @@ SITE = "https://frames.omniship.dev"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "frame-maker"
+database_name = "frames"
 database_id = "" # filled in when the database is made

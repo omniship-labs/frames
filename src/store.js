@@ -4,6 +4,7 @@
 // while that is empty the app offers no sharing.
 import { clean } from './catalog.js';
 
+// The app's first name: changing it would lose the frames people saved.
 const KEY = 'frame-maker'; const mem = {};
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return mem; } };
 const write = (v) => { Object.assign(mem, v); try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch { return false; } };

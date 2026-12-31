@@ -7,8 +7,8 @@ name. Pictures are never sent. Nothing shows until it is approved.
 The site and the showcase are one Worker, set up in `wrangler.toml` at the top of
 the repo. Not deployed yet. To put it live:
 
-    npx wrangler d1 create frame-maker        # put the id in wrangler.toml
-    npx wrangler d1 execute frame-maker --remote --file showcase/schema.sql
+    npx wrangler d1 create frames             # put the id in wrangler.toml
+    npx wrangler d1 execute frames --remote --file showcase/schema.sql
     npx wrangler secret put REVIEW_KEY        # who can approve
     npx wrangler secret put SALT              # any long random text
     npx wrangler deploy

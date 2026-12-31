@@ -1,9 +1,9 @@
-# The logo
+# The icon and the link picture
 
-Two frame pieces that click together with jigsaw tabs, the way the prints do.
+A small orange frame with a sunset in it, seen from the front.
 
-- `mark.svg`: the mark alone
-- `icon.svg`: for an app or browser tab
+- `icon.svg`, `icon-48.png`: the browser tab
+- `icon-180.png`: a phone's home screen
+- `link.png`: the picture people see when someone shares the site, 1200 by 630
 
-Navy #0e1726 and OmniShip's orange #f24e1e, on wall blue #93c6e6 for the icon.
-
+`mark.svg` is the earlier mark, two frame pieces that click together.
