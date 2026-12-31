@@ -22,9 +22,10 @@ for (const { name, recipe } of pick) test(name, async () => {
     if (m.view === 'print') assert.ok(r.beds.flat().some((b) => b.name === m.part), m.part); else assert.equal(m.lines.length, m.mm.length);
   }
   // The outside is the outside.
-  const frame = r.parts.filter((p) => p.kind === 'frame'); const lo = [1e9, 1e9, 1e9]; const hi = [-1e9, -1e9, -1e9];
+  const frame = r.parts.filter((p) => p.kind === (recipe.holds === 'stand' ? 'ghost' : 'frame')); const lo = [1e9, 1e9, 1e9]; const hi = [-1e9, -1e9, -1e9];
   for (const p of frame) p.mesh.pos.forEach((v, i) => { lo[i % 3] = Math.min(lo[i % 3], v); hi[i % 3] = Math.max(hi[i % 3], v); });
   by.get('outside').mm.forEach((v, k) => assert.ok(Math.abs(v - (hi[k] - lo[k])) < 0.05, `outside ${v} ${hi[k] - lo[k]}`)); assert.ok(Math.abs(by.get('depth').mm[0] - (hi[2] - lo[2])) < 0.05);
+  if (recipe.holds === 'stand') return;
   // Holes are empty just inside their ends and solid just past them, at the depth z.
   const solid = (kind, q) => r.parts.some((p) => p.kind === kind && inside(p.mesh, q)); const D = info.depth;
   const gap = (id, z, end = 0.35) => { const [{ a, b }] = by.get(id).lines; const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])]; const y = a[1] + 0.013; for (const x of [x0 + 0.25, x1 - 0.25, (x0 + x1) / 2]) assert.ok(!solid('frame', [x, y, z]), `${id} is open at ${x}`); for (const x of [x0 - end, x1 + end]) assert.ok(solid('frame', [x, y, z]), `${id} ends at ${x}`); };

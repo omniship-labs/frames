@@ -35,6 +35,15 @@ export const hookIcon = {
   cord: top('M12 12h4v6h-4ZM18 12h4v6h-4ZM34 12h4v6h-4ZM40 12h4v6h-4Z', '<path d="M17 15L28 1L39 15" style="fill:none;stroke:currentColor;stroke-width:1.8"/>'),
   strips: top('M3.6 14h6.8v1.6H3.6ZM3.6 34h6.8v1.6H3.6ZM45.6 14h6.8v1.6h-6.8ZM45.6 34h6.8v1.6h-6.8Z'), bar: top('M13 9H43V20H13Z', '<path d="M15 11H41L39.5 17.5H16.5Z"/>'),
 };
+// Each stand from the side, holding a frame.
+const side = (d) => `<svg viewBox="0 0 56 46" aria-hidden="true"><path d="${d}"/><path d="M14.4 35.5L21 3.5l3.6.8L18 36.2Z" style="opacity:.45"/></svg>`;
+const lip = 'M8 41V38L10.6 31.5H13L12.2 36L19.6 37.6';
+export const footIcon = {
+  wedge: side(`${lip}L23.4 16H26L46 38.5V41Z`), step: side(`M5 41V38H9L10.6 31.5H13L12.2 36L19.6 37.6L23.4 16H26.5V22H33V28H39.5V34H46V41Z`), block: side('M5 41V35L9.5 29.5H13.2L12.2 36L19.6 37.6L21.8 26H28L35 33V41Z'),
+  open: `<svg viewBox="0 0 56 46" aria-hidden="true"><path fill-rule="evenodd" d="${lip}L23.4 16H26L46 38.5V41ZM25.2 22.5L23 36.5H38Z"/><path d="M14.4 35.5L21 3.5l3.6.8L18 36.2Z" style="opacity:.45"/></svg>`,
+  scroll: side('M10 41A5.4 5.4 0 1 1 10.6 32L11 31.5H13L12.2 36L19.6 37.6L23 17.5A2.6 2.6 0 1 1 26.5 18.5C27 30 31 36.5 37.5 38A5.6 5.6 0 1 1 43 41ZM10 36.8a1.2 1.2 0 1 0-1.6-1.4M43 36.8a1.4 1.4 0 1 0-1.8-1.6'),
+  easel: `<svg viewBox="0 0 56 46" aria-hidden="true"><path fill-rule="evenodd" d="${lip}L25.4 5H28L46 38.5V41ZM27 11L25.2 21.5H32.6ZM24.6 25L22.6 37.4H41.2L34.4 25Z"/><path d="M14.4 35.5L20.6 5.5l3.6.8L18 36.2Z" style="opacity:.45"/></svg>`,
+};
 /** A flat picture of a whole frame, for lists. */
 export function framePicture(r) {
   const k = 20 / r.rail; const m = r.mat ? r.mat + r.cover - 1.8 : 0; const set = cells(r); const w = (set.w + 2 * m) * k; const h = (set.h + 2 * m) * k; const c = r.cover * k; const W = w / 2 - c + 20; const H = h / 2 - c + 20; const s = Math.min(1, (W - 2) / 78, (H - 2) / 78); const round = r.shape !== 'rect'; const out = [round ? ellipse(W, H) : rect(-W, -H, W, H)];

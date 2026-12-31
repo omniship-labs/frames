@@ -12,6 +12,8 @@ print guide.
 - **Hang or lean.** Keyholes for #6 or #8 screws, a sawtooth for a nail, bars for a
   cord, marks for sticky strips, or a printed wall bar. Two printed feet (a curved
   stand for round frames) for a shelf. Or both.
+- **Stands.** Six designs, from a plain wedge to scrolls and an easel. One can be
+  printed on its own, for a frame you already have.
 - **Catalog.** 9 whole styles, 10 mouldings, 9 corners, 11 corner carvings, 12
   for the top and 7 for the sides, 7 grains and 9 rows and patterns. Carvings
   stand out from the frame and print with it.
@@ -49,6 +51,8 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/mouldings.js`, `src/grain.js` | The shape of the rail, and the grain cut into it |
 | `src/measures.js` | What every detail measures, and where the Measure view draws it |
 | `src/geometry.js` | Recipe in, solid parts out. All the printing and locking decisions are here |
+| `src/stand.js` | The stands, as side views that get pulled out sideways |
+| `src/mark.js` | The ship pressed into the inside of the back |
 | `src/export.js` | STL, OBJ, bed layout, print guide, zip |
 | `src/worker.js`, `src/engine.js` | Run the geometry off the main thread |
 | `src/view.js` | The 3D preview |

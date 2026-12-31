@@ -14,6 +14,7 @@ import { grain, GRAINS, gutter } from './grain.js';
 import { mark } from './mark.js';
 import { measures } from './measures.js';
 import { heightAt, moulding } from './mouldings.js';
+import { stand } from './stand.js';
 import { along, around, circle, CORNER_ART, CREST_ART, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, SIDE_ART } from './ornaments.js';
 
 const EDGE = 1.4; // how thick the frame is right at the picture
@@ -236,7 +237,23 @@ function face(d, x, y) {
   return heightAt(d.shape, u) + 0.017; // a touch lower, so no edge lies exactly on another
 }
 
+/** Just a stand, for a frame someone already has: its outside size and how thick it is. */
+function onlyStand(M, p) {
+  const { Manifold, CrossSection } = M; const bin = []; const t = (m) => { bin.push(m); return m; }; const round = p.shape !== 'rect'; const [OX, OY, D] = [p.w / 2, p.h / 2, p.thick]; const usable = p.bed - 2 * BED_EDGE; const up = (x, a, b) => (x >= a ? 0 : b * Math.sqrt(1 - (x / a) ** 2));
+  try {
+    const s = stand(M, t, { foot: p.foot, D, OX, OY, round, up, drop: 0, front: 0, keep: Math.min(12, OX * 0.2) + 4, cable: null, usable, slack: 1 }); const edge = Math.min(20, OX * 0.3, OY * 0.3);
+    const shape = (g) => (round ? ellipse(OX - g, OY - g, 180) : rect(g - OX, g - OY, OX - g, OY - g)); const ghost = t(t(t(new CrossSection([shape(0)], 'Positive')).subtract(t(new CrossSection([shape(edge)], 'Positive')))).extrude(D)); // their frame, for the picture only
+    const parts = [{ id: 'yours', name: 'Your frame', kind: 'ghost', solid: ghost }, ...s.solids.map((m, i) => ({ id: s.id, name: s.name, kind: s.kind, solid: m, print: i ? null : s.print, count: s.count }))];
+    const out = parts.map((q) => ({ id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: q.print ? toPrint(t, q.print, q) : null, volume: q.solid.volume(), ok: String(q.solid.status()) === 'NoError' && q.solid.volume() > 0 && q.solid.decompose().map(t).length === 1, solid: q.solid }));
+    const real = out.filter((q) => q.print || q.kind !== 'ghost'); const fits = real.every((q) => !q.print || (q.print.size[0] <= usable + 0.01 && q.print.size[1] <= usable + 0.01));
+    const info = { recipe: p, outer: [p.w, p.h, D], size: [p.w, p.h, D], depth: D, front: 0, rail: edge, split: false, notes: fits ? [] : ['This stand is bigger than your print bed. Pick a bigger bed or another design.'], fits, volume: real.reduce((a, q) => a + q.volume, 0), hang: 0, hook: 'none', at: [], strips: [], screws: 0, apart: 0, cable: false, foot: s.at, tilt: s.tilt, zc: D, round, pivot: OY, latches: [], lugs: [], snaps: [], deep: 1, sheet: [p.w, p.h], usable, picture: { w: p.w - 2 * edge, h: p.h - 2 * edge, at: [[0, 0]], z: D * 0.4 } };
+    const line = (a, b, off) => ({ a, b, off }); const g = Math.max(p.w, p.h) * 0.05 + 2; info.measures = [{ id: 'outside', group: 'Your frame', name: 'Outside', view: 'front', mm: round && p.w === p.h ? [p.w] : [p.w, p.h], lines: [line([OX, -OY, 0], [-OX, -OY, 0], [0, -g, 0]), ...(round && p.w === p.h ? [] : [line([-OX, -OY, 0], [-OX, OY, 0], [-g, 0, 0])])] }, { id: 'depth', group: 'Your frame', name: 'Front to back', view: 'side', mm: [D], lines: [line([-OX, OY, 0], [-OX, OY, D], [0, g * 0.6, 0])] }, ...out.filter((q) => q.print).map((q) => ({ id: `part-${q.id}`, group: 'On the print bed', name: q.print.count > 1 ? `${q.name}, each` : q.name, view: 'print', part: q.print.count > 1 ? `${q.id}-1` : q.id, mm: q.print.size, lines: [] }))];
+    return { info, parts: out, free: () => { while (bin.length) { try { bin.pop().delete(); } catch { /* already gone */ } } } };
+  } catch (e) { while (bin.length) { try { bin.pop().delete(); } catch { /* already gone */ } } throw e; }
+}
+
 export function build(M, input) {
+  const wanted = clean(input); if (wanted.holds === 'stand') return onlyStand(M, wanted);
   const { Manifold, CrossSection } = M;
   const d = plan(input);
   const { p, gap, W, H, OX, OY, za, pic, zc, D, CW, CH, R, rail, free, round, sight } = d;
@@ -606,52 +623,18 @@ export function build(M, input) {
       many('bar', 'Wall bar', 'bar', d.hang.map(solid), solid(0), d.hang.length); d.screws = xs.length * d.hang.length;
     }
 
-    // Leaning: two feet the bottom rail drops into, tipped back a little.
+    // Leaning: feet or a block the bottom rail drops into, tipped back a little.
     if (p.stand !== 'hang') {
-      const tilt = (10 * Math.PI) / 180; const slot = D + 0.5; // A round frame sits in one wide foot, hollowed out to its own curve.
-      const wideFoot = round ? Math.min(90, OX * 0.62) : 0; const lift = round ? OY - d.up(wideFoot / 2, OX, OY) : 0;
-      const drop = Math.max(0, d.over[2]) + lift;
-      const floor = 5 + drop; const reach = D + 24 + 2 * OY * 0.5 * Math.tan(tilt); const thick = round ? wideFoot : 14;
-      const cos = Math.cos(tilt); const sin = Math.sin(tilt);
-      const tip = (z, y) => [z * cos + y * sin, floor + sin * D - z * sin + y * cos]; // frame (z back, y up) to foot
-      const rise = Math.min(60, 26 + OY * 0.12);
-      // two convex halves around the slot, on a shared floor
-      const zf = ROWS.includes(p.edge) && (round || p.edge === 'duo' || rail < 22) ? 1 + p.relief * 0.45 : 0; // rows may stand in front of the moulding
-      const front = [[-7 - zf, 0], [2, 0], tip(-zf, 0), tip(-zf, 8), tip(-zf - 3.5, 8), [-7 - zf, 3]];
-      const rear = [tip(slot, -0.01), [slot * 0.9, 0], [reach, 0], [reach, 4], tip(slot + 5, rise), tip(slot, rise)];
-      const under = [[-7 - zf, 0], [reach, 0], [reach, 3], tip(slot, 0), tip(-zf, 0), [-7 - zf, 3]];
-      const shape = [front, rear, under].map((q) => t(new CrossSection([hullPoly(q)], 'Positive'))).reduce((x, y) => t(x.add(y)));
-      let foot = t(t(shape.subtract(t(new CrossSection([[tip(-zf, 0), tip(slot, 0), tip(slot, 200), tip(-zf, 200)]], 'EvenOdd')))).simplify(0.02).extrude(thick));
-      const wide = Math.max(p.ornaments[2] !== 'none' || p.ornaments[3] !== 'none' ? rail / 2 + 40 * d.s : 0, drop ? rail + drop : 0, rail * 0.6) + 4 + thick / 2;
-      let fx = Math.max(thick, OX - wide);
-      if (d.cableAt !== null) fx = Math.max(fx, Math.abs(d.cableAt) + 8 + thick / 2);
-      d.footAt = fx; d.tilt = tilt;
-      // foot (depth, height, width) to frame space, undoing the tilt
-      const place = (cx) => {
-        const c = cos; const q = sin; const y0 = floor + sin * D;
-        // foot x -> depth u, foot y -> height v, foot z -> across
-        // z = (u*c - (v-y0)*q), y = (u*q + (v-y0)*c)
-        return [0, q, c, 0, 0, c, -q, 0, 1, 0, 0, 0, cx - thick / 2, -y0 * c - OY + lift, y0 * q, 1];
-      };
-      if (round) {
-        const seat = t(t(foot.transform(place(0))).subtract(prism(ellipse(OX + 0.3, OY + 0.3), -zf, D + 0.5)));
-        // back to its own space, to print on its side
-        const m = place(0); const inv = [m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0, 0, 0, 0, 1];
-        for (let i = 0; i < 3; i++) inv[12 + i] = -(inv[i] * m[12] + inv[4 + i] * m[13] + inv[8 + i] * m[14]);
-        foot = t(seat.transform(inv)); d.footAt = 0; many('stand', 'Stand', 'foot', [seat], foot, 1);
-      } else many('foot', 'Foot', 'foot', [-fx, fx].map((x) => t(foot.transform(place(x)))), foot, 2);
+      const drop = Math.max(0, d.over[2]); const front = ROWS.includes(p.edge) && (round || p.edge === 'duo' || rail < 22) ? 1 + p.relief * 0.45 : 0; // rows may stand in front of the moulding
+      const keep = Math.max(p.ornaments[2] !== 'none' || p.ornaments[3] !== 'none' ? rail / 2 + 40 * d.s : 0, drop ? rail + drop : 0, rail * 0.6) + 4;
+      const s = stand(M, t, { foot: p.foot, D, OX, OY, round, up: d.up, drop, front, keep, cable: d.cableAt, usable: d.usable }); d.footAt = s.at; d.tilt = s.tilt; many(s.id, s.name, s.kind, s.solids, s.print, s.count);
     }
 
     // --- hand over plain arrays ------------------------------------------------
     const out = parts.map((q) => {
       let pr = null; let vol = q.solid.volume();
       if (!q.copyOf) {
-        let m = q.print || q.solid;
-        if (q.flip === 'y') m = t(m.rotate([0, 180, 0]));
-        m = t(m.simplify(0.004)); const bits = m.decompose().map(t); if (bits.length > 1) m = bits.reduce((a, b) => (b.volume() > a.volume() ? b : a)); // slivers, far below what a nozzle can lay
-        const b = m.boundingBox(); m = t(m.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]]));
-        const size = [0, 1, 2].map((k) => b.max[k] - b.min[k]);
-        pr = { mesh: apartPoints(meshOf(m)), size, count: q.count || 1, hole: q.hole || null };
+        pr = toPrint(t, q.print || q.solid, q);
       }
       return { id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: pr, volume: vol, ok: String(q.solid.status()) === 'NoError' && q.solid.volume() > 0 && q.solid.decompose().map(t).length === 1, solid: q.solid };
     });
@@ -668,6 +651,14 @@ export function build(M, input) {
     while (bin.length) { try { bin.pop().delete(); } catch { /* already gone */ } }
     throw e;
   }
+}
+
+/** One part as it lies on the bed: turned, cleaned up, centred, with its lowest point at 0. */
+function toPrint(t, solid, q) {
+  let m = q.flip === 'y' ? t(solid.rotate([0, 180, 0])) : solid;
+  m = t(m.simplify(0.004)); const bits = m.decompose().map(t); if (bits.length > 1) m = bits.reduce((a, b) => (b.volume() > a.volume() ? b : a)); // slivers, far below what a nozzle can lay
+  const b = m.boundingBox(); m = t(m.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]]));
+  return { mesh: apartPoints(meshOf(m)), size: [0, 1, 2].map((k) => b.max[k] - b.min[k]), count: q.count || 1, hole: q.hole || null };
 }
 
 /** Points for a rounded heap on an outline: `h` high above z, straight sides down to `low`. */
@@ -703,7 +694,7 @@ function carve(M, group, seat, relief, D, same) {
 
 /** A tiny frame with the same rail, depth and lock, to try the fit first. */
 export function testRecipe(input) {
-  const p = clean(input);
+  const p = clean(input); if (p.holds === 'stand') return p; // two small feet are their own test
   return clean({ ...p, shape: 'rect', many: '1x1', w: 60, h: 50, corners: DEF4('square'), ornaments: DEF4('none'), crest: 'none', sides: 'none', edge: 'none', stand: 'hang', hook: 'keyhole', light: false, cable: false, room: Math.min(p.room, 6), holds: p.holds === 'cloth' ? 'picture' : p.holds, mat: 0, thick: (p.mat ? MAT : 0) + Math.max(p.mat ? 0.4 : 0, p.holds === 'cloth' ? BOARD + 2 * p.thick : p.thick), extra: 0, bed: Math.max(p.bed, 180) });
 }
 const DEF4 = (x) => [x, x, x, x];

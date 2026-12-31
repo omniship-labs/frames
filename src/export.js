@@ -113,13 +113,15 @@ export const LAY = {
   back: { up: 'Inside down', why: 'The latch springs lie flat, so each layer runs along them and they bend instead of snapping.' },
   spacer: { up: 'Back edge down', why: 'The posts grow straight up from a flat ring, with no overhangs.' },
   bar: { up: 'Wall side down', why: 'The slope the frame hangs on leans out at 45 degrees, so it prints clean.' },
+  base: { up: 'Flat side down', why: 'It stands on the print bed the way it will stand on the shelf.' },
   foot: { up: 'On its side', why: 'Layers follow the shape of the foot, so it will not split at the slot.' },
 };
 
 /** The steps for one frame, in plain words. Also shown in the app. */
 export function guide(info, parts, beds) {
   const p = info.recipe; const n = (k) => parts.filter((x) => x.kind === k && x.print).length;
-  const steps = [];
+  const steps = []; const own = p.holds === 'stand';
+  if (own) { const alone = n('base') || info.round; steps.push(alone ? 'Set the stand on the shelf, low lip to the front, and lower your frame into the slot.' : 'Set the two feet on the shelf, low lips to the front, a little in from the corners of your frame. Lower the frame into the slots.', 'It leans back by itself, 10 degrees.'); return { steps, print: ['Every part is already turned the best way up. Leave it as it lies in the file, with supports off.', '0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill. PLA or PETG both work.', ...(alone ? [] : ['Print one foot first and try your frame in it.'])], need: [], beds: beds.length, bed: p.bed }; }
   if (n('frame') > 1) steps.push(`Lay the ${n('frame')} frame pieces face down on a table and press the jigsaw tabs together. The numbers go left to right, top row first, seen from the front.`);
   if (n('back') > 1) steps.push(`Press the ${n('back')} back pieces together the same way.`);
   if (n('mat') > 1) steps.push(`Press the ${n('mat')} mat pieces together, face down.`);
@@ -139,10 +141,11 @@ export function guide(info, parts, beds) {
   if (info.hook === 'strips') steps.push(`To hang it, stick a removable strip (5/8 in wide) between each pair of lines on the back, ${info.strips.length} in all, and press the frame to a clean, smooth wall. Check on the pack that the strips can hold the frame's weight.`);
   if (info.hook === 'bar') steps.push(`To hang it, screw ${two ? `the two wall bars to the wall, level and ${inch(info.apart)} between their middles` : 'the wall bar to the wall, level'}, with the sloped edge up and leaning away from the wall. Set the frame over ${two ? 'them' : 'it'} and let it drop down.`);
   if (info.hook === 'keyhole' && info.hang) steps.push(`To hang it, put ${info.apart ? `two #6 or #8 screws in the wall, level and ${Math.round(info.apart / 25.4)} in (${mm(info.apart)}) apart centre to centre` : 'one #6 or #8 screw in the wall'}, with the head about 3 mm out. The head goes in the round part of the keyhole, then the frame drops onto it.`);
+  if (n('base')) steps.push('To lean it, lower the bottom edge into the slot of the long stand.');
   if (n('foot')) steps.push(info.round ? 'To lean it, set the bottom of the frame in the curved stand.' : 'To lean it, drop the bottom edge into the two feet.');
   const print = [
     'Every part is already turned the best way up. Leave it as it lies in the file, with supports off:',
-    ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', mat: 'Mat', board: 'Cloth board', clamp: 'Cloth clamp', back: 'Back', spacer: 'Spacer', bar: 'Wall bar', foot: 'Feet' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
+    ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', mat: 'Mat', board: 'Cloth board', clamp: 'Cloth clamp', back: 'Back', spacer: 'Spacer', bar: 'Wall bar', foot: 'Feet', base: 'Stand' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
     '0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill, and a 3 mm brim to hold the edges down. PLA or PETG both work.',
     'For a smoother carving, print the frame with 0.12 mm layers. It takes longer.',
     'Print fit-test first. If the back is too tight or too loose, change Fit in the app and try again.',
@@ -156,6 +159,7 @@ export function guide(info, parts, beds) {
 
 export function guideText(info, parts, beds) {
   const g = guide(info, parts, beds); const list = (a) => a.map((s, i) => `${i + 1}. ${s}`).join('\n');
+  if (info.recipe.holds === 'stand') return `YOUR STAND\n\nFor a frame ${info.size.slice(0, 2).map(mm).join(' × ')} on the outside and ${mm(info.depth)} thick.\n\nPRINT\n\n${list(g.print)}\n\nUSE IT\n\n${list(g.steps)}\n\nTo change this stand later, open my-frame.json in the app.\n\nThis stand is yours: print it, give it away or sell it.\n`;
   return `YOUR FRAME\n\nHolds ${info.picture.at.length > 1 ? `${info.picture.at.length} pictures, each ` : ''}${mm(info.recipe.w)} × ${mm(info.recipe.h)}. Outside ${info.size.slice(0, 2).map(mm).join(' × ')}, ${mm(info.depth)} deep.\n\nPRINT\n\n${list(g.print)}\n\nPlates are laid out for a ${g.bed} mm bed:\n${beds.map((b, i) => `- plate-${i + 1}: ${b.map((x) => x.name).join(', ')}`).join('\n')}\n\nPUT IT TOGETHER (no tools, no glue, no screws)\n\n${list(g.steps)}\n\nNOT PRINTED\n\n${g.need.length ? g.need.map((s) => `- ${s}`).join('\n') : 'Nothing. Every part is in this download.'}\n\nTo change this frame later, open my-frame.json in the app.\n\nThis frame is yours: print it, give it away or sell it. The inside of the back carries a small OmniShip Labs logo, out of sight once it is closed.\n`;
 }
 
@@ -164,7 +168,7 @@ export function bundle(result, test, format) {
   const beds = plates(result.parts, result.info.recipe.bed); const files = [];
   const add = (name, data) => files.push({ name, data }); const text = (s) => new TextEncoder().encode(s);
   add('READ-ME-FIRST.txt', text(guideText(result.info, result.parts, beds)));
-  plates(test.parts, result.info.recipe.bed).forEach((b, i) => add(`fit-test${i ? `-${i + 1}` : ''}.${format}`, encode(format, b)));
+  if (result.info.recipe.holds !== 'stand') plates(test.parts, result.info.recipe.bed).forEach((b, i) => add(`fit-test${i ? `-${i + 1}` : ''}.${format}`, encode(format, b)));
   beds.forEach((b, i) => add(`plates/plate-${i + 1}.${format}`, encode(format, b)));
   for (const p of result.parts) if (p.print) add(`parts/${p.id}${p.print.count > 1 ? `-print-${p.print.count}` : ''}.${format}`, encode(format, [{ name: p.id, mesh: p.print.mesh }]));
   add('my-frame.json', text(JSON.stringify(result.info.recipe, null, 2) + '\n'));

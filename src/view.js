@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 
-const TONES = { board: 0.92, clamp: 0.8, back: 0.86, spacer: 0.7, bar: 0.92, foot: 0.92 };
+const TONES = { board: 0.92, clamp: 0.8, back: 0.86, spacer: 0.7, bar: 0.92, foot: 0.92, base: 0.92 };
 
 export function createStage(canvas, labels) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -21,7 +21,7 @@ export function createStage(canvas, labels) {
   const sheetOf = new THREE.Scene().add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), smear)); sheetOf.children[0].frustumCulled = false;
   const outline = (info) => {
     const R = Math.max(info.outer[0], info.outer[1]) * 0.8; const flat = new THREE.Scene(); const g = new THREE.Group(); g.rotation.y = Math.PI; flat.add(g);
-    for (const o of built.children) if (['frame', 'back', 'foot'].includes(o.userData.kind)) g.add(new THREE.Mesh(o.geometry, white));
+    for (const o of built.children) if (['frame', 'back', 'foot', 'base', 'ghost'].includes(o.userData.kind)) g.add(new THREE.Mesh(o.geometry, white));
     eye.left = eye.bottom = -R; eye.right = eye.top = R; eye.updateProjectionMatrix(); const auto = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.setClearColor(0x000000, 1);
     gl.setRenderTarget(film[0]); gl.clear(); gl.render(flat, eye);
     for (const k of [1, 1.9]) for (const [a, b, x, y] of [[0, 1, k, 0], [1, 0, 0, k]]) { smear.uniforms.tex.value = film[a].texture; smear.uniforms.by.value.set(x / 256, y / 256); gl.setRenderTarget(film[b]); gl.render(sheetOf, eye); }
@@ -57,7 +57,7 @@ export function createStage(canvas, labels) {
   /** The two sizes, drawn beside the picture, with room for their labels. */
   const dims = new THREE.Group(); scene.add(dims); let marks = [];
   const measure = (info) => {
-    wipe(dims); const { w, h, at } = info.picture; const [ox, oy] = [at[0][0], at.at(-1)[1]]; const far = Math.max(info.outer[0], info.outer[1]); const [X, Y] = [info.outer[0] / 2, info.outer[1] / 2]; const gap = far * 0.07; const t = far * 0.022; const k = far * 0.0042; const ink = token('backdrop-ink');
+    wipe(dims); const { at } = info.picture; const [w, h] = info.recipe.holds === 'stand' ? info.outer : [info.picture.w, info.picture.h]; const [ox, oy] = [at[0][0], at.at(-1)[1]]; const far = Math.max(info.outer[0], info.outer[1]); const [X, Y] = [info.outer[0] / 2, info.outer[1] / 2]; const gap = far * 0.07; const t = far * 0.022; const k = far * 0.0042; const ink = token('backdrop-ink');
     const y = -Y - gap - (info.recipe.stand === 'hang' ? 0 : info.round ? 30 : 18); const x = X + gap; const bar = (cx, cy, a, b) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(a, b), new THREE.MeshBasicMaterial({ color: ink })); o.position.set(cx, cy, 0); dims.add(o); };
     bar(ox, y, w, k); bar(ox - w / 2, y, k, t * 2); bar(ox + w / 2, y, k, t * 2); marks = [new THREE.Vector3(ox, y - t, 0)];
     if (info.recipe.shape !== 'circle') { bar(x, oy, k, h); bar(x, oy - h / 2, t * 2, k); bar(x, oy + h / 2, t * 2, k); marks.push(new THREE.Vector3(x + t, oy, 0)); }
@@ -121,10 +121,10 @@ export function createStage(canvas, labels) {
     const first = !model; const was = model && [model.info.outer, model.info.recipe.bed].join(); model = m; wipe(built); wipe(beds);
     const { info } = m; const color = info.recipe.frameColor; 
     for (const p of m.parts) {
-      const o = solid(p.mesh, p.kind, p.kind === 'mat' ? info.recipe.matColor : color);
+      const o = solid(p.mesh, p.kind, p.kind === 'mat' ? info.recipe.matColor : p.kind === 'ghost' ? '#c9c7c0' : color);
       o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); o.userData = { kind: p.kind, c }; built.add(o);
     }
-    const { w, h, at } = info.picture; const z = info.picture.z + (info.recipe.mat ? 0.12 : 0); const thick = Math.max(0.3, info.recipe.thick - 0.1); const disc = info.round;
+    const { w, h, at } = info.picture; const z = info.picture.z + (info.recipe.mat ? 0.12 : 0); const thick = info.recipe.holds === 'stand' ? 1 : Math.max(0.3, info.recipe.thick - 0.1); const disc = info.round;
     at.forEach(([x, y], i) => {
     const flat = disc ? new THREE.CircleGeometry(0.5, 96).scale(w, h, 1) : new THREE.PlaneGeometry(w, h); const art = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds, i), roughness: 0.8 }));
     art.rotation.y = Math.PI; art.position.z = z; art.userData = { kind: 'art', c: new THREE.Vector3(), z, x: -x, y }; art.receiveShadow = true; built.add(art);
@@ -151,7 +151,7 @@ export function createStage(canvas, labels) {
       if (kind === 'mat') z = a * far * 0.14; if (kind === 'art') z = a * far * (info.recipe.mat ? 0.24 : info.recipe.holds === 'cloth' ? 0.13 : 0.2); if (kind === 'board') z = a * far * (info.recipe.mat ? 0.34 : 0.26); if (kind === 'clamp') z = a * far * (info.recipe.mat ? 0.44 : 0.38); if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { // tips out around its top edge
         const q = now.open * 0.62; o.rotation.x = -q; z = a * (far * 0.56 + D) + info.zc - (info.zc * Math.cos(q) - info.pivot * Math.sin(q)); y = info.pivot - (info.pivot * Math.cos(q) + info.zc * Math.sin(q)); }
       if (kind === 'bar') z = a * (far * 0.74 + D);
-      if (kind === 'foot') { y = -a * far * 0.14; o.visible = state.mode !== 'back' || a > 0.01; }
+      if (kind === 'foot' || kind === 'base') { y = -a * far * 0.14; o.visible = state.mode !== 'back' || a > 0.01; }
       o.position.set(x, y, base + z);
     }
   };

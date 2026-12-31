@@ -18,7 +18,16 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     assert.ok(p.ok, `${p.id} is one closed solid`);
     if (p.print) { assert.ok(p.print.size[0] <= info.usable + 0.01 && p.print.size[1] <= info.usable + 0.01, `${p.id} fits the bed: ${p.print.size}`); }
   }
-  const frame = group(r, 'frame'); const back = group(r, 'back'); const at = (m, v) => m.translate(v);
+  const at = (m, v) => m.translate(v); const lying = () => { for (const bed of plates(r.parts, info.recipe.bed)) { // nothing touches on a plate, brims included
+    const flat = bed.map((i) => new Manifold(new M.Mesh({ numProp: 3, vertProperties: i.mesh.pos, triVerts: i.mesh.idx })).translate([i.x, i.y, 0]).project());
+    for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) assert.ok(flat[i].offset(3, 'Round').intersect(flat[j].offset(3, 'Round')).area() < 0.01, `${bed[i].name} and ${bed[j].name} are apart`);
+    for (const f of flat) { const b = f.bounds(); assert.ok(b.min[0] >= 3.9 && b.min[1] >= 3.9 && b.max[0] <= info.recipe.bed - 3.9 && b.max[1] <= info.recipe.bed - 3.9, 'on the bed'); }
+  } };
+  // A frame rests in its stand: it can be lifted out, but not sink, slip forward or fall back.
+  const rests = (frame) => { const s = group(r, 'foot', 'base'); if (!r.parts.some((p) => p.kind === 'foot' || p.kind === 'base')) return; assert.ok(touch(frame, s) < 0.01, 'the stand clears the frame'); assert.ok(touch(frame, at(s, [0, 0.8, 0])) > 1, 'the stand carries it'); assert.ok([2.5, 5, 8, 11].some((z) => touch(frame, at(s, [0, 0, z])) > 1), 'it cannot slip forward'); assert.ok(touch(frame, at(s, [0, 0, -2.5])) > 1, 'or fall back');
+    const c = Math.cos(info.tilt); const low = s.rotate([(info.tilt * 180) / Math.PI, 0, 0]).boundingBox(); const all = Manifold.union([frame, s]).rotate([(info.tilt * 180) / Math.PI, 0, 0]).boundingBox(); assert.ok(all.min[1] > low.min[1] - 0.01, 'only the stand touches the table'); assert.ok(low.max[2] - low.min[2] > (info.size[1] * 0.5) * Math.sin(info.tilt) + info.depth * c, 'and it is deep enough not to tip over'); };
+  if (info.recipe.holds === 'stand') { rests(group(r, 'ghost')); assert.ok(r.parts.every((p) => p.kind === 'ghost' ? !p.print : true)); lying(); r.free(); return; }
+  const frame = group(r, 'frame'); const back = group(r, 'back');
   const D = info.depth; const g = info.reach - info.gap; const [EX, EY] = [info.sheet[0] / 2 + g, info.sheet[1] / 2 + g];
   assert.ok(touch(frame, back) < 0.01, 'closed back clears the frame');
   assert.ok(info.latches.length && info.lugs.length, 'it has a latch and a tongue');
@@ -85,12 +94,6 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
       assert.ok(touch(frame, head(0)) < 0.01, 'the head goes in'); assert.ok(touch(frame, head(4.9)) < 0.01, 'the frame drops onto it'); assert.ok(touch(frame, head(4.9).translate([0, 0, 3])) > 5, 'and cannot fall off the wall');
     }
   }
-  const feet = r.parts.filter((p) => p.kind === 'foot');
-  if (feet.length) { assert.ok(touch(frame, Manifold.union(feet.map((f) => f.solid))) < 0.01, 'feet clear the frame'); }
-  for (const bed of plates(r.parts, info.recipe.bed)) { // nothing touches on a plate, brims included
-    const flat = bed.map((i) => new Manifold(new M.Mesh({ numProp: 3, vertProperties: i.mesh.pos, triVerts: i.mesh.idx })).translate([i.x, i.y, 0]).project());
-    for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) assert.ok(flat[i].offset(3, 'Round').intersect(flat[j].offset(3, 'Round')).area() < 0.01, `${bed[i].name} and ${bed[j].name} are apart`);
-    for (const f of flat) { const b = f.bounds(); assert.ok(b.min[0] >= 3.9 && b.min[1] >= 3.9 && b.max[0] <= info.recipe.bed - 3.9 && b.max[1] <= info.recipe.bed - 3.9, 'on the bed'); }
-  }
+  rests(frame); lying();
   r.free();
 });
