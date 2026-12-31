@@ -161,12 +161,12 @@ const keep = () => draft.set({ step, unit, recipe });
 
 async function rebuild() {
   if (!engine) return; if (busy) { again = true; return; }
-  busy = true;
+  busy = true; const slow = setTimeout(() => { const w = $('wait'); if (result) { w.textContent = 'Carving…'; w.className = 'soft'; w.hidden = false; } }, 700); // rich carving takes a few seconds
   do {
     again = false;
     try { result = await engine.ask({ do: 'build', recipe }); failed = ''; stage?.show(result); } catch (e) { failed = `This one can't be built: ${e.message}`; }
   } while (again);
-  busy = false; facts(); $('wait').hidden = true; if ($('railnote')) $('railnote').textContent = result?.info.notes.join(' ') || ''; if (rule || STEPS[step].view === 'print') ask(); if (rule) measuring(rule);
+  clearTimeout(slow); busy = false; facts(); $('wait').hidden = true; if ($('railnote')) $('railnote').textContent = result?.info.notes.join(' ') || ''; if (rule || STEPS[step].view === 'print') ask(); if (rule) measuring(rule);
 }
 function change(patch, redraw = true) { recipe = clean({ ...recipe, ...patch }); keep(); if (redraw) ask(); else chosen(); rebuild(); }
 

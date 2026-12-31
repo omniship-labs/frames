@@ -104,7 +104,7 @@ export function plan(input) {
     const shape = moulding(p.profile, rail, p.relief); const sight = shape.at(-1)[1];
     const keyFace = Math.max(...shape.filter(([u]) => u < free).map((q) => q[1])); // lowest face over a keyhole
     const thin = sight + EDGE + p.extra + p.cover + stack + 0.28 + PANEL; // depth if nothing else asks for more
-    const reach = p.rim !== 'none' ? shape[0][1] + 2.4 + Math.max(...over) : 0; // room for a carved edge to lean back
+    const reach = p.rim !== 'none' ? shape[0][1] + 2.2 + Math.max(0, ...groups.flatMap((g) => g.list.map((e) => e.lean?.by || 0))) : 0; // room for a carved edge to lean back
     const extra = p.extra + Math.max(0, reach - thin, p.stand === 'lean' ? 0 : keyFace + 1.5 + KEY.deep + KEY.roof - thin);
     const za = sight + EDGE + extra; const pic = za + p.cover + 0.08; const zc = Math.max(pic + stack + 0.2, za + p.cover + R); const D = zc + PANEL;
 
@@ -791,6 +791,7 @@ function withoutFins(mesh) {
  * would weld them. Pull such points 5 microns into the solid.
  */
 function apartPoints(whole) {
+  for (let i = 2; i < whole.pos.length; i += 3) if (whole.pos[i] < 1e-4) whole.pos[i] = 0; // flat on the bed, so two points there are one
   const mesh = withoutFins(whole); const { pos, idx } = mesh; const n = pos.length / 3; const seen = new Map(); const twins = new Map(); const near = new Map();
   for (let i = 0; i < n; i++) { const key = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}`; if (seen.has(key)) twins.set(i, [0, 0, 0]); else seen.set(key, i); }
   if (!twins.size) return mesh;
