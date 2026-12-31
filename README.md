@@ -1,4 +1,4 @@
-# Frame maker
+# Print-a-frame
 
 Pick a size, style it, and download a 3D-printable frame for a picture or a
 screen. It all runs in the browser: the parts are built on your own device, and
@@ -37,6 +37,7 @@ No install and no build step:
 | `src/worker.js`, `src/engine.js` | Run the geometry off the main thread |
 | `src/view.js` | The 3D preview |
 | `src/app.js`, `src/icons.js`, `style.css` | The screens. All colours, sizes and fonts are tokens at the top of `style.css` |
+| `src/day.js` | The colour of the wall and the light on it, from the time of day |
 | `src/store.js` | Saved frames (this browser) and the showcase client |
 | `showcase/` | The showcase server: a small Cloudflare Worker and database |
 | `wrangler.toml`, `_headers`, `.assetsignore` | The public site: where it lives, its headers, and which files are served |
@@ -68,3 +69,8 @@ strength, and how firmly jigsaw pieces hold are calculated, not measured.
 ## Showcase
 
 Not deployed. See `showcase/README.md`.
+
+## License
+
+An [OmniShip Labs](https://omniship.dev) project, under [AGPL-3.0](LICENSE). See [LICENSING.md](LICENSING.md)
+for the copyright holder.

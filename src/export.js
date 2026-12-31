@@ -15,7 +15,7 @@ export function merge(items) {
 
 export function toSTL({ pos, idx }) {
   const n = idx.length / 3; const buf = new ArrayBuffer(84 + n * 50); const d = new DataView(buf);
-  new TextEncoder().encodeInto('Frame maker, millimetres', new Uint8Array(buf, 0, 80));
+  new TextEncoder().encodeInto('Print-a-frame, millimetres', new Uint8Array(buf, 0, 80));
   d.setUint32(80, n, true); let o = 84;
   for (let i = 0; i < idx.length; i += 3) {
     const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3];
@@ -31,7 +31,7 @@ export function toSTL({ pos, idx }) {
 }
 
 export function toOBJ(items) {
-  const out = ['# Frame maker, millimetres']; let base = 1;
+  const out = ['# Print-a-frame, millimetres']; let base = 1;
   for (const { name, mesh, x = 0, y = 0 } of items) {
     out.push(`o ${name.replace(/[^\w-]+/g, '_')}`);
     const { pos, idx } = mesh; const f = (q) => String(Math.fround(q));

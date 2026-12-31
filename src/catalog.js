@@ -202,7 +202,7 @@ const all = (x) => [x, x, x, x];
 /** Frames to start from. Made for the app, not sent in by anyone. */
 export const STARTERS = [
   { name: 'Gallery', recipe: { profile: 'ogee', frameColor: '#f4f1ea' } },
-  { name: 'Drawing room', recipe: { profile: 'scoop', ornaments: all('regency'), crest: 'regency', sides: 'regency', edge: 'pearl', rail: 26, frameColor: '#e9e2cf' } },
+  { name: 'Drawing room', recipe: { profile: 'scoop', ornaments: all('regency'), crest: 'regency', sides: 'regency', edge: 'pearl', rail: 26, frameColor: '#f24e1e' } },
   { name: 'Throne', recipe: { profile: 'palace', corners: all('block'), ornaments: all('royal'), crest: 'royal', sides: 'royal', edge: 'rope', relief: 5, rail: 26, frameColor: '#c9a24a' } },
   { name: 'Cameo', recipe: { shape: 'oval', profile: 'ogee', crest: 'roses', sides: 'rose', edge: 'leaf', rail: 26, frameColor: '#e7a9b4' } },
   { name: 'Porthole', recipe: { shape: 'circle', w: 152.4, h: 152.4, profile: 'round', edge: 'rope', frameColor: '#4f7fa8' } },
