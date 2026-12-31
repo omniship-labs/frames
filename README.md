@@ -14,7 +14,7 @@ print guide.
   stand for round frames) for a shelf. Or both.
 - **Stands.** Six designs, from a plain wedge to scrolls and an easel. One can be
   printed on its own, for a frame you already have.
-- **Catalog.** 28 whole styles, 11 mouldings, 9 corners, 28 corner carvings, 29
+- **Catalog.** 28 whole styles, 11 mouldings, 28 corner carvings, 29
   for the top and 24 for the sides, a carved edge, 7 grains and 10 rows and
   patterns, sorted into kinds so a list shows a handful at a time. Carvings
   stand out from the frame and print with it.

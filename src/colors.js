@@ -8,5 +8,6 @@ export const COLORS = [
   ['Coral', '#ef927b', '#bf4f3a'],
   ['Watermelon', '#fe4365'],
   ['Pink', '#fc9d9a'],
+  ['Vanilla', '#f8ecc2'],
   ['Sky', '#47b7ff'],
 ];

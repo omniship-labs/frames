@@ -8,11 +8,6 @@ import { moulding, MOULDINGS } from './mouldings.js';
 const path = (q) => `M${q.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
 const art = (list, box, flip) => `<svg viewBox="${box}" aria-hidden="true"><g transform="scale(1 ${flip})">${[0, 1, 2].flatMap((k) => list.filter((e) => (e.on || 0) === k)).map((e) => `<path d="${path(outline(e))}"/>${e.bite ? `<path d="${path(e.bite)}" style="fill:var(--panel);stroke:none"/>` : ''}`).join('')}</g></svg>`;
 const L = (outer) => `<svg viewBox="-3 -3 54 46" aria-hidden="true"><path fill-rule="evenodd" d="${outer}M20 20H60V60H20Z"/></svg>`;
-export const cornerIcon = {
-  square: L('M0 0H60V60H0Z'), round: L('M0 60V16A16 16 0 0 1 16 0H60V60Z'), cut: L('M0 60V12L12 0H60V60Z'), scoop: L('M0 60V12A12 12 0 0 0 12 0H60V60Z'),
-  deco: L('M0 60V12H6V6H12V0H60V60Z'), block: L('M3 60V26H-2V-2H26V3H60V60Z'), disc: L('M3 60V24A14.5 14.5 0 1 1 24 3H60V60Z'),
-  clover: L('M4 60V23A8 8 0 0 1 2 10A8 8 0 1 1 10 2A8 8 0 0 1 23 4H60V60Z'), diamond: L('M3 60V18L-2 12L12 -2L18 3H60V60Z'),
-};
 export const ornamentIcon = Object.fromEntries(Object.entries(CORNER_ART).map(([k, f]) => [k, art(f(), '-14 -14 66 62', 1)]));
 export const crestIcon = Object.fromEntries(Object.entries(CREST_ART).map(([k, f]) => [k, art(f(), '-44 -28 88 46', -1)]));
 export const sideIcon = Object.fromEntries(Object.entries(SIDE_ART).map(([k, f]) => [k, art(f().map((e) => remap(e, ([x, y]) => [y, x])), '-14 -31 34 62', 1)]));

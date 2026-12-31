@@ -1,7 +1,7 @@
-import { cells, SIZES, MANY, STYLES, SETS, GROUPS, groupOf, RIMS, SIDES, PROFILES, CORNERS, ORNAMENTS, CRESTS, EDGES, STANDS, HOOKS, FEET, INSIDES, shapesFor, hooksFor, feetFor, curved, single, rangeOf, FITS, BEDS, LIMITS, DEFAULTS, SCREEN, PICTURE, CLOTH, STAND, OBJECT, STARTERS, clean } from './catalog.js';
+import { cells, SIZES, MANY, STYLES, SETS, GROUPS, groupOf, RIMS, SIDES, PROFILES, ORNAMENTS, CRESTS, EDGES, STANDS, HOOKS, FEET, INSIDES, shapesFor, hooksFor, feetFor, curved, single, rangeOf, FITS, BEDS, LIMITS, DEFAULTS, SCREEN, PICTURE, CLOTH, STAND, OBJECT, STARTERS, clean } from './catalog.js';
 import { createEngine } from './engine.js';
 import { LAY } from './export.js';
-import { cornerIcon, ornamentIcon, crestIcon, sideIcon, rimIcon, profileIcon, edgeIcon, hookIcon, footIcon, insideIcon, framePicture } from './icons.js';
+import { ornamentIcon, crestIcon, sideIcon, rimIcon, profileIcon, edgeIcon, hookIcon, footIcon, insideIcon, framePicture } from './icons.js';
 import { BACKDROPS, clock, day, next } from './day.js';
 import { backdrop, draft, mine, showcase } from './store.js';
 
@@ -18,7 +18,7 @@ const len = (mm) => (unit === 'in' ? `${n1(mm / 25.4, 2)} in` : `${n1(mm)} mm`);
 const pair = (a, b) => (unit === 'in' ? `${n1(a / 25.4, 2)} × ${n1(b / 25.4, 2)} in` : `${n1(a)} × ${n1(b)} mm`);
 
 // --- pieces of the questions ------------------------------------------------
-const LABELS = { many: 'How many pictures',  profile: 'Molding', edge: 'Finish', mat: 'Mat width', matColor: 'Mat color', corners: 'Corners', crest: 'Top', sides: 'Sides', ornaments: 'Corner carving', rim: 'Edge', stand: 'Hang or lean', hook: 'How it hangs', foot: 'Stand', inside: 'What holds things', pane: 'Clear sheet', bed: 'Print bed', fit: 'Fit of the back', format: 'File type' };
+const LABELS = { many: 'How many pictures',  profile: 'Molding', edge: 'Finish', mat: 'Mat width', matColor: 'Mat color', crest: 'Top', sides: 'Sides', ornaments: 'Corner carving', rim: 'Edge', stand: 'Hang or lean', hook: 'How it hangs', foot: 'Stand', inside: 'What holds things', pane: 'Clear sheet', bed: 'Print bed', fit: 'Fit of the back', format: 'File type' };
 const tiles = (key, list, icons, now) => `<div class="tiles" role="group" aria-label="${LABELS[key]}">${list.map((o) => `<button type="button" data-set="${key}" data-v="${o.id}" aria-pressed="${now === o.id}">${icons?.[o.id] || (icons ? '<svg viewBox="0 0 56 46"></svg>' : '')}${esc(o.name)}</button>`).join('')}</div>`;
 const pills = (key, list, now) => `<div class="row" role="group" aria-label="${LABELS[key]}">${list.map((o) => `<button type="button" data-set="${key}" data-v="${o.id}" aria-pressed="${now === o.id}">${esc(o.name)}</button>`).join('')}</div>`;
 const slide = (key, name, by = 1, lim = LIMITS[key]) => `<label class="slide" for="s-${key}"><span>${name}<b id="o-${key}">${n1(recipe[key])} mm</b></span><input type="range" id="s-${key}" data-slide="${key}" min="${lim[0]}" max="${lim[1]}" step="${by}" value="${recipe[key]}"></label>`;
@@ -60,7 +60,6 @@ const STEPS = [
   { name: 'Style', skip: own, ask: () => `<h2>What style do you like?</h2><p>A whole look in one tap. You can change any part of it next.</p>${looks('style', STYLES, styleNow())}` },
   { name: 'Molding', skip: own, ask: () => `<h2>What shape is the molding?</h2>${tiles('profile', PROFILES, profileIcon, recipe.profile)}${slide('rail', 'Width', 1)}${slide('relief', 'Depth of the shape and carving', 0.5)}<p class="note" id="railnote" style="margin-top:10px">${esc(result?.info.notes.join(' ') || '')}</p>` },
   { name: 'Finish', skip: own, ask: () => `<h2>What finish?</h2><p>Grain is cut in and rows stand out, so you can see and feel them in the print.</p>${tiles('edge', EDGES, edgeIcon, recipe.edge)}<h3>Color in the preview</h3>${paints()}` },
-  { name: 'Corners', skip: () => own() || round() || recipe.rim !== 'none', ask: () => `<h2>Which corners do you like?</h2>${tiles('corners', CORNERS, cornerIcon, four('corners'))}${which()}` },
   { name: 'Carving', skip: () => own() || recipe.shape === 'heart', ask: () => {
     const parts = { set: 'Set', crest: 'Top', ...(recipe.shape === 'hexagon' ? {} : { sides: 'Sides' }), ...(round() ? {} : { ornaments: 'Corners' }), rim: 'Edge' }; const now = parts[part] ? part : 'set';
     return `<h2>Any carving?</h2><p>It stands out from the frame and prints with it. Take a set, or pick each part.</p>
@@ -121,7 +120,6 @@ const PICKED = {
   Size: () => (single(recipe.shape) ? `${len(recipe.w)}${recipe.shape === 'hexagon' ? '' : ` ${recipe.shape}`}` : `${several() ? `${count()} of ` : ''}${pair(recipe.w, recipe.h)}${recipe.shape === 'oval' ? ' oval' : ''}`),
   Style: () => named(STYLES, styleNow()) || 'My own mix', Mat: () => (recipe.mat ? len(recipe.mat) : 'None'),
   Molding: () => named(PROFILES, recipe.profile), Finish: () => named(EDGES, recipe.edge),
-  Corners: () => (same(recipe.corners) ? named(CORNERS, recipe.corners[0]) : 'Mixed'),
   Carving: () => named(SETS, carvingNow()) || 'My own mix',
   Back: () => (recipe.holds === 'screen' ? `${n1(recipe.room)} mm room` : recipe.pane ? `${recipe.pane} mm clear` : 'Closed'),
   Inside: () => named(INSIDES, recipe.inside), Stand: () => named(FEET, recipe.foot), 'Hang or lean': () => ({ hang: named(HOOKS, recipe.hook), lean: 'Lean', both: `${named(HOOKS, recipe.hook)}, lean` })[recipe.stand], Printer: () => `${recipe.bed} mm`, Download: () => format.toUpperCase(),
@@ -193,13 +191,13 @@ document.addEventListener('click', (e) => {
   if (d.holds) return change({ holds: d.holds, many: '1x1', ...(shapesFor(d.holds).some((o) => o.id === recipe.shape) ? {} : { shape: 'rect', w: DEFAULTS.w, h: DEFAULTS.h }), ...(several() && recipe.mat === DEFAULTS.between ? { mat: 0 } : {}), ...(d.holds === recipe.holds ? {} : d.holds === 'screen' ? { ...SCREEN, w: 170.2, h: 111.2 } : d.holds === 'object' ? { ...OBJECT, ...(recipe.holds === 'screen' ? { w: 203.2, h: 203.2 } : {}) } : d.holds === 'stand' ? { ...STAND, ...(recipe.holds === 'screen' ? { w: 203.2, h: 254 } : {}) } : { ...(d.holds === 'cloth' ? CLOTH : PICTURE), ...(own() ? { stand: 'both' } : {}), ...(recipe.holds === 'screen' ? { w: DEFAULTS.w, h: DEFAULTS.h } : {}) }) });
   if (d.shape) { const c = single(d.shape); const was = single(recipe.shape); return change({ shape: d.shape, ...(c && !was ? { w: Math.min(recipe.w, recipe.h) < 102 ? 101.6 : 152.4 } : !c && was ? { w: DEFAULTS.w, h: DEFAULTS.h } : {}) }); }
   if (d.kind) { kind = { ...kind, [d.of]: d.kind }; ask(); document.querySelector(`[data-kind="${d.kind}"]`)?.focus({ preventScroll: true }); return; } if (d.part) { part = d.part; ask(); document.querySelector(`[data-part="${d.part}"]`)?.focus({ preventScroll: true }); return; }
-  if (d.style) return change(wear(STYLES.find((o) => o.id === d.style))); if (d.carve) return change(wear(SETS.find((o) => o.id === d.carve)));
+  if (d.style) return change({ ...wear(STYLES.find((o) => o.id === d.style)), corners: DEFAULTS.corners }); if (d.carve) return change(wear(SETS.find((o) => o.id === d.carve)));
   if (d.unit) { unit = d.unit; keep(); ask(); facts(); if (rule) measuring(rule); return; } if ('turn' in d) return change({ w: recipe.h, h: recipe.w });
   if (d.size) { const s = Object.values(SIZES).flat().find((x) => x.id === d.size); const wide = recipe.w > recipe.h && recipe.shape !== 'arch'; return change(!s.h ? { w: s.w } : { w: wide ? Math.max(s.w, s.h) : s.w, h: wide ? Math.min(s.w, s.h) : s.h }); }
   if (d.spot) { spot = d.spot === 'all' ? 'all' : +d.spot; ask(); return; }
   if (d.set === 'format') { format = d.v; ask(); return; }
   if (d.set === 'hook' && view === 'front') see('back'); if (d.set === 'foot' && view === 'back') see('front'); // where it shows
-  if (d.set) { const v = ['pane', 'bed', 'mat'].includes(d.set) ? +d.v : d.v; const tint = d.set === 'edge' && EDGES.find((x) => x.id === v)?.tint; const plain = recipe.frameColor === DEFAULTS.frameColor || EDGES.some((x) => x.tint === recipe.frameColor); return change({ ...(tint && plain ? { frameColor: tint } : d.set === 'edge' && plain ? { frameColor: DEFAULTS.frameColor } : {}), [d.set]: ['corners', 'ornaments'].includes(d.set) ? recipe[d.set].map((x, i) => (spot === 'all' || spot === i ? v : x)) : v }); }
+  if (d.set) { const v = ['pane', 'bed', 'mat'].includes(d.set) ? +d.v : d.v; const tint = d.set === 'edge' && EDGES.find((x) => x.id === v)?.tint; const plain = recipe.frameColor === DEFAULTS.frameColor || EDGES.some((x) => x.tint === recipe.frameColor); return change({ ...(tint && plain ? { frameColor: tint } : d.set === 'edge' && plain ? { frameColor: DEFAULTS.frameColor } : {}), [d.set]: d.set === 'ornaments' ? recipe[d.set].map((x, i) => (spot === 'all' || spot === i ? v : x)) : v }); }
   if (b.id === 'get') return get(); if (b.id === 'keep') return shelf(true); if (b.id === 'library') return shelf();
   if (d.load) { const f = found[+d.load]; if (f) { recipe = clean({ ...f.recipe, bed: recipe.bed, fit: recipe.fit }); $('shelf').close(); go(f.starter ? 0 : step); rebuild(); } return; }
   if (d.drop) { mine.remove(d.drop); shelf(); return; } if (b.id === 'shut') return $('shelf').close();

@@ -31,7 +31,7 @@ test('a colour that is picked stays all day, and words on it stay readable', () 
   assert.equal(day(3, false, 'black').wall, '#000000'); assert.equal(day(12, false, 'blue').wall, day(12).wall); assert.deepEqual(day(9, false, 'nonsense'), day(9));
 });
 test('the picked colours are the ones that were asked for', () => {
-  const asked = { sky: '#47b7ff', aqua: '#69d2e7', green: '#7fda87', cream: '#fff7bd', pink: '#fc9d9a', watermelon: '#fe4365' };
+  const asked = { sky: '#47b7ff', aqua: '#69d2e7', green: '#7fda87', cream: '#fff7bd', pink: '#fc9d9a', watermelon: '#fe4365', vanilla: '#f8ecc2' };
   for (const [id, wall] of Object.entries(asked)) { assert.equal(day(12, false, id).wall, wall); assert.equal(day(22, true, id).ink, '#ffffff'); }
 });
 test('the cycle visits every colour, and never lands on one like the frame itself', () => {
