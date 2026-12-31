@@ -71,7 +71,7 @@ export function measures(d, k, box, parts) {
   if (d.cableAt !== null) put(back, 'cable', 'Cable slot', 'back', over(d.cableAt - k.CABLE, d.cableAt + k.CABLE, -OY, D, -3));
 
   const x0 = d.hang[0];
-  if (d.hang.length) {
+  if (d.hook === 'keyhole' && d.hang.length) {
     const y1 = d.keyY + KEY.drop; const hang = 'Hanging';
     if (d.hang.length > 1) put(hang, 'apart', 'Between the two screws', 'back', over(d.hang[0], d.hang[1], y1, D, -KEY.drop - 14));
     put(hang, 'drop', 'Top of the frame to the screw', 'back', tall(y1 + KEY.shank, hi[1], x0, D, KEY.head + 4));
@@ -79,6 +79,11 @@ export function measures(d, k, box, parts) {
     put(hang, 'slot', 'Slot for the screw', 'back', over(x0 - KEY.shank, x0 + KEY.shank, y1, D, KEY.shank + 4));
     put(hang, 'keydeep', 'Room for the screw head', 'side', deep(-OX, y1, D - KEY.deep, D));
   }
+  const hang = 'Hanging'; const [y0, h] = [d.lowest, d.reachX]; const many = d.hang.length > 1; const span2 = (y) => put(hang, 'apart', d.hook === 'cord' ? 'Between the two cord bars' : d.hook === 'bar' ? 'Between the middles of the bars' : 'Between the two nails', 'back', over(d.hang[0], d.hang[1], y, D, -24));
+  if (d.hook === 'sawtooth') { const top = y0 + 8; put(hang, 'saw', 'Sawtooth', 'back', over(x0 - h, x0 + h, top, D, 6)); put(hang, 'drop', 'Top of the frame to the nail', 'back', tall(top + 1.2, hi[1], x0, D, h + 4)); put(hang, 'keydeep', 'Room for the nail', 'side', deep(-OX, y0, D - 5, D)); if (many) span2(y0); }
+  if (d.hook === 'cord') { span2(d.cordY); put(hang, 'cordbar', 'Room for the cord', 'side', deep(-OX, d.cordY, D - 6, D - 2.4)); }
+  if (d.hook === 'strips') { const [[sx, sy]] = d.strips; put(hang, 'strip', 'Spot for a strip', 'back', over(sx - 8, sx + 8, sy - d.stripLong / 2, D, -4), tall(sy - d.stripLong / 2, sy + d.stripLong / 2, sx - 8, D, -4)); }
+  if (d.hook === 'bar') { put(hang, 'bar', 'Wall bar', 'back', over(x0 - h, x0 + h, d.barY, D, -6)); put(hang, 'drop', 'Top of the frame to the screws', 'back', tall(d.barY + 4.9, hi[1], x0, D, h + 5)); if (many) span2(d.barY); }
   // Each part as it lies on the bed: long, wide and high.
   for (const q of parts) if (q.print) list.push({ id: `part-${q.id}`, group: 'On the print bed', name: q.print.count > 1 ? `${q.name}, each` : q.name, view: 'print', part: q.print.count > 1 ? `${q.id}-1` : q.id, mm: q.print.size, lines: [] });
   return list;

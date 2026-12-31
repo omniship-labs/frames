@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 
-const TONES = { board: 0.92, clamp: 0.8, back: 0.86, spacer: 0.7, foot: 0.92 };
+const TONES = { board: 0.92, clamp: 0.8, back: 0.86, spacer: 0.7, bar: 0.92, foot: 0.92 };
 
 export function createStage(canvas, labels) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -150,6 +150,7 @@ export function createStage(canvas, labels) {
       if (kind === 'frame' && info.split) { x = Math.sign(Math.round(c.x / 5)) * a * far * 0.05; y = Math.sign(Math.round(c.y / 5)) * a * far * 0.05; }
       if (kind === 'mat') z = a * far * 0.14; if (kind === 'art') z = a * far * (info.recipe.mat ? 0.24 : info.recipe.holds === 'cloth' ? 0.13 : 0.2); if (kind === 'board') z = a * far * (info.recipe.mat ? 0.34 : 0.26); if (kind === 'clamp') z = a * far * (info.recipe.mat ? 0.44 : 0.38); if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { // tips out around its top edge
         const q = now.open * 0.62; o.rotation.x = -q; z = a * (far * 0.56 + D) + info.zc - (info.zc * Math.cos(q) - info.pivot * Math.sin(q)); y = info.pivot - (info.pivot * Math.cos(q) + info.zc * Math.sin(q)); }
+      if (kind === 'bar') z = a * (far * 0.74 + D);
       if (kind === 'foot') { y = -a * far * 0.14; o.visible = state.mode !== 'back' || a > 0.01; }
       o.position.set(x, y, base + z);
     }

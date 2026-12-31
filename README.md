@@ -9,8 +9,9 @@ print guide.
 - **Any shape.** Rectangles, ovals and circles.
 - **Locks without tools.** The back tucks in at the top and clicks shut at the
   bottom. A fingertip opens it. No screws, no glue.
-- **Hang or lean.** Standard keyholes for a #6 or #8 screw, two printed feet (a
-  curved stand for round frames), or both.
+- **Hang or lean.** Keyholes for #6 or #8 screws, a sawtooth for a nail, bars for a
+  cord, marks for sticky strips, or a printed wall bar. Two printed feet (a curved
+  stand for round frames) for a shelf. Or both.
 - **Catalog.** 9 whole styles, 10 mouldings, 9 corners, 11 corner carvings, 12
   for the top and 7 for the sides, 7 grains and 9 rows and patterns. Carvings
   stand out from the frame and print with it.

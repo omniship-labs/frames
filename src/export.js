@@ -52,7 +52,7 @@ export function plates(parts, bed) {
   // Feet go inside an uncut frame when there is room, to save a plate.
   for (const f of all.filter((i) => i.hole)) {
     let used = 0; f.inside = [];
-    for (const it of all.filter((i) => i.kind === 'foot' && !i.host)) if (it.w <= f.hole[0] && used + it.h <= f.hole[1]) { it.host = f; it.dy = used + it.h / 2; f.inside.push(it); used += it.h + gap; }
+    for (const it of all.filter((i) => (i.kind === 'foot' || i.kind === 'bar') && !i.host)) if (it.w <= f.hole[0] && used + it.h <= f.hole[1]) { it.host = f; it.dy = used + it.h / 2; f.inside.push(it); used += it.h + gap; }
     for (const it of f.inside) it.dy -= (used - gap) / 2;
   }
   const beds = []; const mat = (i) => i.kind === 'mat'; // a mat has a colour of its own, so it gets a bed of its own
@@ -112,6 +112,7 @@ export const LAY = {
   clamp: { up: 'As it lies', why: 'A flat ring with a slight slope on the outside.' },
   back: { up: 'Inside down', why: 'The latch springs lie flat, so each layer runs along them and they bend instead of snapping.' },
   spacer: { up: 'Back edge down', why: 'The posts grow straight up from a flat ring, with no overhangs.' },
+  bar: { up: 'Wall side down', why: 'The slope the frame hangs on leans out at 45 degrees, so it prints clean.' },
   foot: { up: 'On its side', why: 'Layers follow the shape of the foot, so it will not split at the slot.' },
 };
 
@@ -132,11 +133,16 @@ export function guide(info, parts, beds) {
   if (n('spacer')) steps.push(`Set the spacer behind it, open side towards the screen. The board and battery go inside it${info.cable ? ', and the cable leaves through the slot at the bottom' : ''}.`);
   steps.push(`Tuck the tongues at the top of the back into the frame, then press the bottom in until ${info.latches.length > 1 ? 'the latches click' : 'the latch clicks'}${info.snaps.length ? ', and press along the sides' : ''}.`);
   steps.push(`To open it, put a fingertip in ${info.latches.length > 1 ? 'each round hole, pull the tabs' : 'the round hole, pull the tab'} up and tip the back out.`);
-  if (info.hang) steps.push(`To hang it, put ${info.apart ? `two #6 or #8 screws in the wall, level and ${Math.round(info.apart / 25.4)} in (${mm(info.apart)}) apart centre to centre` : 'one #6 or #8 screw in the wall'}, with the head about 3 mm out. The head goes in the round part of the keyhole, then the frame drops onto it.`);
+  const inch = (v) => `${Math.round(v / 2.54) / 10} in (${mm(v)})`; const two = info.apart > 0;
+  if (info.hook === 'sawtooth') steps.push(`To hang it, put ${two ? `two nails in the wall, level and ${inch(info.apart)} apart` : 'one nail in the wall'}, sloping up a little, with about 4 mm sticking out. Set the teeth on ${two ? 'them' : 'it'} and slide the frame along until it is level.`);
+  if (info.hook === 'cord') steps.push(`To hang it, tie a cord or ribbon round the two bars in the back of the top edge, with a little slack, and hang it on a hook, a nail or a pin.`);
+  if (info.hook === 'strips') steps.push(`To hang it, stick a removable strip (5/8 in wide) between each pair of lines on the back, ${info.strips.length} in all, and press the frame to a clean, smooth wall. Check on the pack that the strips can hold the frame's weight.`);
+  if (info.hook === 'bar') steps.push(`To hang it, screw ${two ? `the two wall bars to the wall, level and ${inch(info.apart)} between their middles` : 'the wall bar to the wall, level'}, with the sloped edge up and leaning away from the wall. Set the frame over ${two ? 'them' : 'it'} and let it drop down.`);
+  if (info.hook === 'keyhole' && info.hang) steps.push(`To hang it, put ${info.apart ? `two #6 or #8 screws in the wall, level and ${Math.round(info.apart / 25.4)} in (${mm(info.apart)}) apart centre to centre` : 'one #6 or #8 screw in the wall'}, with the head about 3 mm out. The head goes in the round part of the keyhole, then the frame drops onto it.`);
   if (n('foot')) steps.push(info.round ? 'To lean it, set the bottom of the frame in the curved stand.' : 'To lean it, drop the bottom edge into the two feet.');
   const print = [
     'Every part is already turned the best way up. Leave it as it lies in the file, with supports off:',
-    ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', mat: 'Mat', board: 'Cloth board', clamp: 'Cloth clamp', back: 'Back', spacer: 'Spacer', foot: 'Feet' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
+    ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', mat: 'Mat', board: 'Cloth board', clamp: 'Cloth clamp', back: 'Back', spacer: 'Spacer', bar: 'Wall bar', foot: 'Feet' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
     '0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill, and a 3 mm brim to hold the edges down. PLA or PETG both work.',
     'For a smoother carving, print the frame with 0.12 mm layers. It takes longer.',
     'Print fit-test first. If the back is too tight or too loose, change Fit in the app and try again.',
@@ -144,7 +150,7 @@ export function guide(info, parts, beds) {
   const need = [];
   if (p.holds === 'cloth') need.push(`a cloth at least ${Math.ceil(p.w + 50)} × ${Math.ceil(p.h + 50)} mm (about 1 in to fold back on every side)`);
   if (p.pane) need.push(`a clear sheet, ${mm(info.sheet[0])} × ${mm(info.sheet[1])} × ${mm(p.pane)}`);
-  if (info.hang) need.push(info.apart ? 'two #6 or #8 screws for the wall' : 'a #6 or #8 screw for the wall');
+  if (info.hang) need.push({ keyhole: two ? 'two #6 or #8 screws for the wall' : 'a #6 or #8 screw for the wall', sawtooth: two ? 'two nails' : 'a nail', cord: 'a cord or ribbon, and a hook or nail', strips: `${info.strips.length} removable sticky strips, 5/8 in wide`, bar: info.screws > 1 ? `${info.screws} flat-head #6 or #8 screws for the wall` : 'a flat-head #6 or #8 screw for the wall' }[info.hook]);
   return { steps, print, need, beds: beds.length, bed: p.bed };
 }
 

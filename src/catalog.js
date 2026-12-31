@@ -150,6 +150,15 @@ export const STANDS = [
   { id: 'both', name: 'Both' },
 ];
 
+// What the wall end of a hanging frame looks like. All of it is printed in.
+export const HOOKS = [
+  { id: 'keyhole', name: 'Keyhole' },
+  { id: 'sawtooth', name: 'Sawtooth' },
+  { id: 'cord', name: 'Cord' },
+  { id: 'strips', name: 'Sticky strips' },
+  { id: 'bar', name: 'Wall bar' },
+];
+
 export const FITS = [
   { id: 'snug', name: 'Snug', gap: 0.15 },
   { id: 'normal', name: 'Normal', gap: 0.22 },
@@ -189,7 +198,7 @@ export const DEFAULTS = {
   v: 1, holds: 'picture', shape: 'rect', w: 127, h: 177.8, rail: 21, cover: 4, extra: 0, relief: 4,
   profile: 'ogee', corners: ['square', 'square', 'square', 'square'],
   ornaments: ['none', 'none', 'none', 'none'], crest: 'none', sides: 'none', edge: 'none',
-  many: '1x1', between: 25.4, mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', light: false,
+  many: '1x1', between: 25.4, mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', hook: 'keyhole', light: false,
   fit: 'normal', bed: 256, frameColor: '#f4f1ea',
 };
 
@@ -229,7 +238,7 @@ export function clean(input) {
     mat: holds === 'screen' || !(r.mat >= 4) ? (many === '1x1' ? 0 : 25.4) : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
     pane: holds === 'cloth' ? 0 : num(r.pane, LIMITS.pane, 0), thick: holds === 'cloth' ? num(r.thick, LIMITS.cloth, CLOTH.thick) : num(r.thick, LIMITS.thick, d.thick),
     room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : 0,
-    cable: r.cable === true, stand: pick(STANDS, r.stand, d.stand), light: r.light === true,
+    cable: r.cable === true, stand: pick(STANDS, r.stand, d.stand), hook: pick(HOOKS, r.hook, d.hook), light: r.light === true,
     fit: pick(FITS, r.fit, d.fit), bed: has(BEDS, r.bed) ? r.bed : d.bed,
     frameColor: color(r.frameColor, d.frameColor),
   };

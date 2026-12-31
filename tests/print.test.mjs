@@ -63,7 +63,22 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     const b = a.boundingBox(); const cy = (b.min[1] + b.max[1]) / 2; const cx = (b.min[0] + b.max[0]) / 2;
     assert.ok(touch(rest, at(a, [Math.abs(cx) > 5 ? Math.sign(cx) * 1.5 : 0, cy > 5 ? 1.5 : 0, 0])) > 1, 'pieces cannot be pulled apart flat');
   }
-  if (info.hang) { // a #8 screw: 8.3 mm head, 4.2 mm shank, head 3 mm out from the wall
+  if (info.hook === 'sawtooth') for (const x of info.at) { // a 2.5 mm nail, 4 mm out from the wall
+    const step = (2 * info.half) / Math.max(3, Math.round((2 * info.half) / 4)); const nail = (dx, dy, dz = 0) => Manifold.cylinder(9, 1.25, 1.25, 24).translate([x + dx, info.low + 6.2 + dy, D - 4 - dz]);
+    const tooth = Math.round((info.half * 0.5) / step) * step + (Math.round((2 * info.half) / step) % 2 ? 0 : step / 2); assert.ok(touch(frame, nail(tooth, -2)) < 0.01, 'the nail goes in'); assert.ok(touch(frame, nail(tooth, 0.7)) < 0.01, 'and into a tooth'); assert.ok(touch(frame, nail(tooth, 3.4)) > 5, 'and carries the frame'); assert.ok(touch(frame, nail(tooth + step / 2, 1.9)) > 1, 'it stays in its tooth');
+    assert.ok(touch(frame, nail(tooth, -2, 4.5)) > 5, 'the face is not cut through');
+  }
+  if (info.hook === 'cord') for (const x of info.at) {
+    const cord = (z) => Manifold.cylinder(9, 1.4, 1.4, 24, true).rotate([0, 90, 0]).translate([x, info.cordY, z]);
+    assert.ok(touch(frame, cord(D - 4.1)) < 0.01, 'a cord fits under the bar'); assert.ok(touch(frame, cord(D - 1.3)) > 10, 'and the bar holds it');
+  }
+  if (info.hook === 'strips') { assert.ok(info.strips.length === 2 || info.strips.length === 4); for (const [x, y] of info.strips) { const s = Manifold.cube([16, 30, 0.3], true).translate([x, y, D - 0.2]); assert.ok(touch(frame, s) > s.volume() * 0.97, 'a flat spot for each strip'); } }
+  if (info.hook === 'bar') { // screwed to the wall, the frame lifts on and off but can't fall
+    const bar = group(r, 'bar'); assert.equal(r.parts.filter((p) => p.kind === 'bar').length, info.at.length);
+    assert.ok(touch(frame, bar) < 0.01 && touch(back, bar) < 0.01, 'the bar sits in its slot'); assert.ok(touch(frame, at(bar, [0, 0.6, 0])) > 5, 'and carries the frame'); assert.ok(touch(frame, at(bar, [0, 0, 1])) > 5, 'which cannot come off the wall');
+    for (const z of [0, 2, 5]) assert.ok(touch(frame, at(bar, [0, -4.8, z])) < 0.01, 'until it is lifted'); assert.ok(Math.abs(bar.boundingBox().max[2] - D) < 0.01, 'both lie flat on the wall');
+  }
+  if (info.hook === 'keyhole' && info.hang) { // a #8 screw: 8.3 mm head, 4.2 mm shank, head 3 mm out from the wall
     const y = info.key; const xs = info.apart ? [-info.apart / 2, info.apart / 2] : [0];
     for (const x of xs) {
       const head = (dy) => Manifold.cylinder(1.9, 4.15, 4.15, 32).add(Manifold.cylinder(8, 2.1, 2.1, 32)).translate([x, y + dy, D - 5]);

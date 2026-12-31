@@ -1,6 +1,6 @@
 // Frames the tests build: every catalog entry at least once, small and large,
 // pictures and screens, one-piece and jigsaw.
-import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, MANY } from '../src/catalog.js';
+import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, MANY, HOOKS } from '../src/catalog.js';
 const four = (x) => [x, x, x, x]; const mk = (name, r) => ({ name, recipe: clean({ ...DEFAULTS, ...r }) });
 const style = (id) => STYLES.find((s) => s.id === id).set;
 export const CASES = [
@@ -34,6 +34,8 @@ export const CASES = [
   mk('cloth', { holds: 'cloth', bed: 256 }), mk('cloth-circle', { holds: 'cloth', shape: 'circle', w: 152.4, edge: 'duo', bed: 256 }),
   mk('cloth-mat', { holds: 'cloth', mat: 25.4, w: 127, h: 127, thick: 1.5, bed: 256 }), mk('cloth-small', { holds: 'cloth', w: 60, h: 60, thick: 3, bed: 180 }),
   mk('cloth-oval-big', { holds: 'cloth', shape: 'oval', w: 200, h: 280, thick: 0.4, bed: 220 }), mk('cloth-poster', { holds: 'cloth', w: 279.4, h: 355.6, thick: 1, bed: 256 }),
+  ...HOOKS.slice(1).flatMap((h, i) => [mk(`hook-${h.id}`, { hook: h.id, bed: 256 }), mk(`hook-small-${h.id}`, { hook: h.id, w: 60, h: 60, rail: 16, stand: 'hang' }), mk(`hook-round-${h.id}`, { hook: h.id, shape: 'circle', w: 101.6, stand: 'hang', edge: 'pearl' }), mk(`hook-big-${h.id}`, { hook: h.id, w: 279.4, h: 355.6, bed: [256, 220, 180][i % 3], stand: 'hang', crest: 'shell' }), mk(`hook-oval-${h.id}`, { hook: h.id, shape: 'oval', w: 203.2, h: 254, bed: 220 })]),
+  mk('hook-screen', { hook: 'bar', holds: 'screen', w: 170.2, h: 111.2, thick: 1.2, room: 18, cable: true }),
   mk('profile-panel', { profile: 'panel', bed: 256 }), mk('profile-reverse', { profile: 'reverse', bed: 256 }),
   mk('smallest', { w: 50, h: 50, rail: 16, stand: 'lean' }),
   mk('small-ornate', { w: 60, h: 60, ornaments: four('bead'), crest: 'heart' }),

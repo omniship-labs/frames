@@ -28,6 +28,13 @@ export const edgeIcon = {
   duo: `<svg viewBox="0 0 56 40"><path d="M0 15H56V24H0Z"/>${[4, 12, 20, 28, 36, 44, 52].map((x) => `<ellipse cx="${x}" cy="9.5" rx="5.4" ry="2.5" transform="rotate(-48 ${x} 9.5)"/><circle cx="${x}" cy="30" r="3.5"/>`).join('')}</svg>`,
   leaf: `<svg viewBox="0 0 56 40"><path d="M0 8H56V16H0Z"/>${[5, 14.2, 23.4, 32.6, 41.8, 51].map((x) => `<path d="M${x} 32L${x + 3.6} 25L${x + 3.6} 18H${x - 3.6}L${x - 3.6} 25Z"/>`).join('')}</svg>`,
 };
+// The back of the top edge, for each way to hang.
+const top = (holes, more = '') => `<svg viewBox="0 0 56 46" aria-hidden="true"><path fill-rule="evenodd" d="M2 6H54V44H44V24H12V44H2Z${holes}"/>${more}</svg>`;
+export const hookIcon = {
+  keyhole: top('M25.6 10.4a2.4 2.4 0 0 1 4.8 0v3a4 4 0 1 1-4.8 0Z'), sawtooth: top('M16 20V12l3-3 3 3 3-3 3 3 3-3 3 3 3-3 3 3v8Z'),
+  cord: top('M12 12h4v6h-4ZM18 12h4v6h-4ZM34 12h4v6h-4ZM40 12h4v6h-4Z', '<path d="M17 15L28 1L39 15" style="fill:none;stroke:currentColor;stroke-width:1.8"/>'),
+  strips: top('M3.6 14h6.8v1.6H3.6ZM3.6 34h6.8v1.6H3.6ZM45.6 14h6.8v1.6h-6.8ZM45.6 34h6.8v1.6h-6.8Z'), bar: top('M13 9H43V20H13Z', '<path d="M15 11H41L39.5 17.5H16.5Z"/>'),
+};
 /** A flat picture of a whole frame, for lists. */
 export function framePicture(r) {
   const k = 20 / r.rail; const m = r.mat ? r.mat + r.cover - 1.8 : 0; const set = cells(r); const w = (set.w + 2 * m) * k; const h = (set.h + 2 * m) * k; const c = r.cover * k; const W = w / 2 - c + 20; const H = h / 2 - c + 20; const s = Math.min(1, (W - 2) / 78, (H - 2) / 78); const round = r.shape !== 'rect'; const out = [round ? ellipse(W, H) : rect(-W, -H, W, H)];
