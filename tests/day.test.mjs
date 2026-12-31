@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BACKDROPS, clock, contrast, day, deeper, next } from '../src/day.js';
+import { apart, BACKDROPS, clock, contrast, day, deeper, next } from '../src/day.js';
 import { COLORS } from '../src/colors.js';
 import { STARTERS, STYLES } from '../src/catalog.js';
 
@@ -31,7 +31,7 @@ test('a colour that is picked stays all day, and words on it stay readable', () 
   assert.equal(day(3, false, 'black').wall, '#000000'); assert.equal(day(12, false, 'blue').wall, day(12).wall); assert.deepEqual(day(9, false, 'nonsense'), day(9));
 });
 test('the picked colours are the ones that were asked for', () => {
-  const asked = { aqua: '#69d2e7', cream: '#fff7bd', pink: '#fc9d9a', vanilla: '#f8ecc2', sage: '#80b08a', oat: '#faecca', peach: '#feaa8c', mint: '#94d6b4', ivory: '#fff3cd' };
+  const asked = { aqua: '#69d2e7', cream: '#fff7bd', pink: '#fc9d9a', vanilla: '#f8ecc2', sage: '#80b08a', peach: '#feaa8c', mint: '#94d6b4', ivory: '#fff3cd', sand: '#ead5bd', blush: '#ffcace', periwinkle: '#aacbf5', pistachio: '#bcdeb2' };
   for (const [id, wall] of Object.entries(asked)) { assert.equal(day(12, false, id).wall, wall); assert.equal(day(22, true, id).ink, '#ffffff'); }
 });
 test('the cycle visits every colour, and never lands on one like the frame itself', () => {
@@ -48,4 +48,5 @@ test('words stay readable all the way through a fade', () => {
 test('the list of colours is well formed, and each one works in both modes', () => {
   for (const [name, light, dark] of COLORS) { assert.ok(name.trim() && [light, dark || light].every((c) => /^#[0-9a-f]{6}$/i.test(c)), `${name}: write it like '#69d2e7'`); assert.ok(contrast('#ffffff', dark || deeper(light)) >= 4.5, name); }
   const ids = BACKDROPS.map((o) => o.id); assert.equal(new Set(ids).size, ids.length, 'two colours have the same name');
+  COLORS.forEach(([a, p], i) => COLORS.slice(0, i).forEach(([b, q]) => assert.ok(apart(p, q) > 0.015, `${a} looks the same as ${b}`)));
 });

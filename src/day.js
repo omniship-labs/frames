@@ -26,7 +26,8 @@ export const BACKDROPS = [{ id: 'cycle', name: 'Color cycle' }, { id: 'time', na
 const STAY = { ...Object.fromEntries(LIST.map((o) => [o.id, o])), black: { walls: ['#000000', '#000000'], at: 6 } };
 
 // The cycle starts from the time of day's colour, and passes over any too close to the frame's own.
-const apart = (p, q) => { const [a, b] = [lab(rgb(p)), lab(rgb(q))]; return Math.hypot(...a.map((v, i) => v - b[i])); };
+/** How far apart two colours look. Under about 0.015 nobody can tell them apart. */
+export const apart = (p, q) => { const [a, b] = [lab(rgb(p)), lab(rgb(q))]; return Math.hypot(...a.map((v, i) => v - b[i])); };
 /** The colour after the one on show now, for a frame of this colour. */
 export function next(wall, frame, dark = false) {
   const all = LIST.map((o) => o.walls[dark ? 1 : 0]); const at = all.reduce((m, c, i) => (apart(c, wall) < apart(all[m], wall) ? i : m), 0);
