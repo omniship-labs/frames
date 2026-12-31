@@ -32,6 +32,7 @@ No install and no build step:
 | `src/catalog.js` | The catalog, the limits, and `clean()`, which turns anything into a valid recipe |
 | `src/ornaments.js` | The ornament shapes, as 2D outlines that get raised |
 | `src/mouldings.js`, `src/grain.js` | The shape of the rail, and the grain cut into it |
+| `src/measures.js` | What every detail measures, and where the Measure view draws it |
 | `src/geometry.js` | Recipe in, solid parts out. All the printing and locking decisions are here |
 | `src/export.js` | STL, OBJ, bed layout, print guide, zip |
 | `src/worker.js`, `src/engine.js` | Run the geometry off the main thread |

@@ -31,7 +31,7 @@ const shapeIcon = { rect: '<svg viewBox="0 0 56 40"><path fill-rule="evenodd" d=
 const styleNow = () => STYLES.find((o) => Object.entries(o.set).every(([k, v]) => (k === 'ornaments' ? round() || recipe.ornaments.every((x) => x === v) : ['profile', 'edge', 'rail'].includes(k) || recipe[k] === v)))?.id;
 const PAINTS = { '#f4f1ea': 'Ivory', '#2b2b2f': 'Black', '#c79a62': 'Oak', '#7a5138': 'Walnut', '#c9a24a': 'Gold', '#f24e1e': 'Orange', '#17403a': 'Dark green', '#5b2a4e': 'Plum', '#d9a21b': 'Mustard', '#e7a9b4': 'Pink', '#4f7fa8': 'Blue', '#8a5a36': 'Cherry' };
 
-const CREDIT = '<div class="byline"><a href="https://omniship.dev" target="_blank" rel="noopener"><b>OmniShip <i>Labs</i></b><span>An OmniShip Labs project</span></a><small>Free and open source, AGPL-3.0</small></div>';
+const CREDIT = '<div class="byline"><strong>Print-a-frame</strong><a href="https://omniship.dev" target="_blank" rel="noopener">An <b>OmniShip <i>Labs</i></b> project</a><small>Free and open source, AGPL-3.0</small></div>';
 const STEPS = [
   { name: 'Size', ask: () => {
     const u = unit === 'in' ? 25.4 : 1; const d = unit === 'in' ? 3 : 1;
@@ -68,12 +68,26 @@ const STEPS = [
 function paints() { return `<div class="row" role="group" aria-label="Color in the preview">${Object.entries(PAINTS).map(([c, name]) => `<button type="button" class="swatch" style="--c:${c}" data-set="frameColor" data-v="${c}" aria-label="${name}" aria-pressed="${recipe.frameColor === c}"></button>`).join('')}<input type="color" id="paint" aria-label="Another color" value="${recipe.frameColor}"></div><p class="note" style="margin-top:8px">The printed color is your filament's.</p>`; }
 function kinds() { const m = new Map(); for (const p of result?.parts || []) if (p.print) m.set(p.kind, (m.get(p.kind) || 0) + 1); return [...m]; }
 
+// --- measurements ---
+// Every detail's size, from the frame as built. Press one and the drawing shows it.
+let rule = null; const spec = () => result?.info.measures.find((m) => m.id === rule) || result?.info.measures[0];
+const small = (mm) => (unit === 'in' ? `${n1(mm / 25.4, mm < 25.4 ? 3 : 2)} in` : `${n1(mm, mm < 10 ? 2 : 1)} mm`);
+const both = (list) => { const inch = `${list.map((v) => n1(v / 25.4, v < 25.4 ? 3 : 2)).join(' × ')} in`; const mm = `${list.map((v) => n1(v, v < 10 ? 2 : 1)).join(' × ')} mm`; const [a, b] = unit === 'in' ? [inch, mm] : [mm, inch]; return `<b>${a}</b><small>${b}</small>`; };
+function ruler() {
+  const groups = new Map(); for (const m of result?.info.measures || []) groups.set(m.group, [...(groups.get(m.group) || []), m]); const now = spec()?.id;
+  return `<h2>Measurements</h2><p>Press one to see it on your frame.</p><div class="row" role="group" aria-label="Unit first">${['in', 'mm'].map((k) => `<button type="button" data-unit="${k}" aria-pressed="${unit === k}">${k}</button>`).join('')}</div>${[...groups].map(([g, l]) => `<h3>${g}</h3><div class="sizes" role="group" aria-label="${g}">${l.map((m) => `<button type="button" data-rule="${m.id}" aria-pressed="${m.id === now}"><span>${esc(m.name)}</span><span>${both(m.mm)}</span></button>`).join('')}</div>`).join('')}`;
+}
+function measuring(id) {
+  const was = rule; rule = id; $('measure').setAttribute('aria-pressed', String(!!id)); const m = id && spec(); if (m) view = { side: 'front' }[m.view] || m.view; else if (was) view = STEPS[step].view || 'front';
+  opened = false; stage?.open(false); bar(); $('views').hidden = !!m; if (m) stage?.point(m, m.mm.map(small)); else { stage?.point(null); stage?.look(view); }
+}
+
 // --- drawing the page --------------------------------------------------------
 function ask(focus) {
   const box = $('ask'); const top = focus ? 0 : box.scrollTop; const had = document.activeElement?.id;
-  box.innerHTML = STEPS[step].ask(); box.scrollTop = top;
+  box.innerHTML = rule ? ruler() : STEPS[step].ask(); box.scrollTop = top;
   if (focus) box.focus({ preventScroll: true }); else if (had && had !== document.activeElement?.id) $(had)?.focus({ preventScroll: true });
-  chosen();
+  chosen(); if (rule) { $('prev').hidden = true; $('next').hidden = false; $('next').textContent = 'Done'; return; }
   $('prev').hidden = step === 0; $('next').hidden = step === STEPS.length - 1; if (step < STEPS.length - 1) $('next').textContent = `Next: ${STEPS[near(step + 1, 1)].name.toLowerCase()}`;
 }
 // What has been picked so far, always in view. Each row opens its question.
@@ -88,7 +102,7 @@ const PICKED = {
 };
 function chosen() {
   const box = $('steps'); const at = document.activeElement?.closest?.('#steps') ? document.activeElement.dataset.step : null;
-  box.innerHTML = STEPS.map((s, i) => (s.skip?.() ? '' : `<li><button type="button" data-step="${i}" ${i === step ? 'aria-current="step"' : ''}>${s.name}<b>${esc(PICKED[s.name]())}</b></button></li>`)).join('') + (result ? `<li><div class="out">Outside<b>${pair(result.info.outer[0], result.info.outer[1])}</b></div></li>` : '');
+  box.innerHTML = STEPS.map((s, i) => (s.skip?.() ? '' : `<li><button type="button" data-step="${i}" ${i === step && !rule ? 'aria-current="step"' : ''}>${s.name}<b>${esc(PICKED[s.name]())}</b></button></li>`)).join('') + (result ? `<li><div class="out">Outside<b>${pair(result.info.size[0], result.info.size[1])}</b></div></li>` : '');
   if (at) box.querySelector(`[data-step="${at}"]`)?.focus({ preventScroll: true });
   const now = box.querySelector('[aria-current]'); if (now && box.scrollWidth > box.clientWidth) box.scrollTo({ left: now.parentElement.offsetLeft - 40, behavior: 'smooth' });
 }
@@ -104,14 +118,14 @@ const asked = /^(\d{1,2}):(\d\d)$/.exec(new URLSearchParams(location.search).get
 const dusk = matchMedia('(prefers-color-scheme: dark)'); const night = () => ({ dark: true, light: false })[document.documentElement.dataset.theme] ?? dusk.matches;
 function daylight() {
   const d = day(asked ? +asked[1] + asked[2] / 60 : clock(), night()); const css = document.documentElement.style;
-  for (const [k, v] of [['wall', d.wall], ['shade', d.shade], ['wall-ink', d.ink], ['side', d.side.toFixed(3)], ['bars', d.bars.toFixed(2)]]) css.setProperty(`--${k}`, v); stage?.day(d);
+  for (const [k, v] of [['wall', d.wall], ['wall-ink', d.ink]]) css.setProperty(`--${k}`, v); stage?.day(d);
 }
 daylight(); setInterval(daylight, 20000); dusk.addEventListener('change', daylight); new MutationObserver(daylight).observe(document.documentElement, { attributeFilter: ['data-theme'] }); document.addEventListener('visibilitychange', () => { if (!document.hidden) daylight(); });
 // The two sizes on the drawing. Press one to change it.
 function sizes() { $('dims').innerHTML = `<button type="button" data-dim="w" aria-label="Width, ${len(recipe.w)}. Change it">${len(recipe.w)}</button>${recipe.shape === 'circle' ? '' : `<button type="button" data-dim="h" aria-label="Height, ${len(recipe.h)}. Change it">${len(recipe.h)}</button>`}`; }
-const see = (v) => { view = v; if (v !== 'back') opened = false; bar(); stage?.look(v); stage?.open(opened); };
+const see = (v) => { if (rule) stage?.point(null); view = v; if (v !== 'back') opened = false; bar(); stage?.look(v); stage?.open(opened); };
 const near = (i, way) => (STEPS[i]?.skip?.() ? i + way : i);
-const go = (i) => { step = Math.max(0, Math.min(STEPS.length - 1, near(i, i < step ? -1 : 1))); keep(); ask(true); see(STEPS[step].view || (STEPS[step].name === 'Back' ? 'back' : 'front')); };
+const go = (i) => { if (rule) measuring(null); step = Math.max(0, Math.min(STEPS.length - 1, near(i, i < step ? -1 : 1))); keep(); ask(true); see(STEPS[step].view || (STEPS[step].name === 'Back' ? 'back' : 'front')); };
 const keep = () => draft.set({ step, unit, recipe });
 
 async function rebuild() {
@@ -121,20 +135,20 @@ async function rebuild() {
     again = false;
     try { result = await engine.ask({ do: 'build', recipe }); failed = ''; stage?.show(result); } catch (e) { failed = `This one can't be built: ${e.message}`; }
   } while (again);
-  busy = false; facts(); $('wait').hidden = true; if ($('railnote')) $('railnote').textContent = result?.info.notes.join(' ') || ''; if (STEPS[step].view === 'print') ask();
+  busy = false; facts(); $('wait').hidden = true; if ($('railnote')) $('railnote').textContent = result?.info.notes.join(' ') || ''; if (rule || STEPS[step].view === 'print') ask(); if (rule) measuring(rule);
 }
 function change(patch, redraw = true) { recipe = clean({ ...recipe, ...patch }); keep(); if (redraw) ask(); else chosen(); rebuild(); }
 
 // --- answers -------------------------------------------------------------------
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.step) return go(+d.step); if (b.id === 'next') return go(step + 1); if (b.id === 'prev') return go(step - 1);
+  if (d.step) return go(+d.step); if (b.id === 'measure') { measuring(rule ? null : 'outside'); ask(true); return; } if (b.id === 'next' && rule) { measuring(null); ask(true); return; } if (d.rule) { measuring(d.rule); ask(); return; } if (b.id === 'next') return go(step + 1); if (b.id === 'prev') return go(step - 1);
   if (d.dim) { go(0); const f = $(d.dim); f?.focus(); f?.select(); return; }
   if (d.view) return see(d.view); if (b.id === 'open') { opened = !opened; bar(); stage?.open(opened); return; }
   if (d.holds) return change({ holds: d.holds, ...(d.holds === recipe.holds ? {} : d.holds === 'screen' ? { ...SCREEN, w: 170.2, h: 111.2 } : { ...PICTURE, w: DEFAULTS.w, h: DEFAULTS.h }) });
   if (d.shape) { const c = d.shape === 'circle'; return change({ shape: d.shape, ...(c && recipe.shape !== 'circle' ? { w: Math.min(recipe.w, recipe.h) < 102 ? 101.6 : 152.4 } : !c && recipe.shape === 'circle' ? { w: DEFAULTS.w, h: DEFAULTS.h } : {}) }); }
   if (d.style) { const { ornaments, ...rest } = STYLES.find((o) => o.id === d.style).set; const look = { crest: rest.crest, sides: rest.sides, ...(rest.profile ? { profile: rest.profile } : {}), ...(rest.rail ? { rail: Math.max(rest.rail, recipe.rail) } : {}), ...(d.style !== 'plain' && !EDGES.find((x) => x.id === recipe.edge)?.tint ? { edge: rest.edge } : {}) }; return change({ ...look, ornaments: [0, 1, 2, 3].map(() => ornaments) }); }
-  if (d.unit) { unit = d.unit; keep(); ask(); facts(); return; } if ('turn' in d) return change({ w: recipe.h, h: recipe.w });
+  if (d.unit) { unit = d.unit; keep(); ask(); facts(); if (rule) measuring(rule); return; } if ('turn' in d) return change({ w: recipe.h, h: recipe.w });
   if (d.size) { const s = Object.values(SIZES).flat().find((x) => x.id === d.size); const wide = recipe.w > recipe.h; return change({ w: wide ? Math.max(s.w, s.h) : s.w, h: wide ? Math.min(s.w, s.h) : s.h }); }
   if (d.spot) { spot = d.spot === 'all' ? 'all' : +d.spot; ask(); return; }
   if (d.set === 'format') { format = d.v; ask(); return; }

@@ -1,0 +1,83 @@
+// What every detail of a frame measures, and where on the frame to draw it.
+//
+// Same axes as geometry.js: x runs LEFT, y up, z away from the viewer, in mm.
+// Each entry is { id, group, name, view, mm: [..], lines: [{ a, b, off }] }.
+// A line runs from a to b; `off` moves it clear of the frame, with a thin
+// lead back to the spot it measures.
+import { heightAt } from './mouldings.js';
+import { moved } from './ornaments.js';
+
+const LOBE = { block: 'Corner block', disc: 'Corner disc', diamond: 'Corner diamond', clover: 'Corner clover' };
+const NAMES = ['top left', 'top right', 'bottom right', 'bottom left']; // as seen from the front
+
+/** `k` holds geometry's own constants, `box` the finished frame's [min, max]. */
+export function measures(d, k, box, parts) {
+  const { p, OX, OY, W, H, rail, zc, D, za, pic, round, free } = d; const { KEY, PANEL, HOOK, PAD, TAB } = k; const [lo, hi] = box; const list = [];
+  const far = Math.max(hi[0] - lo[0], hi[1] - lo[1]); const gap = far * 0.05 + 2; const sight = d.sight; const circle = p.shape === 'circle';
+  const line = (a, b, off = [0, 0, 0]) => ({ a, b, off }); const span = ({ a, b }) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const put = (group, id, name, view, ...lines) => list.push({ id, group, name, view, mm: lines.map(span), lines });
+  const over = (x0, x1, y, z, off = 0) => line([x1, y, z], [x0, y, z], [0, off, 0]); const tall = (y0, y1, x, z, off = 0) => line([x, y0, z], [x, y1, z], [off, 0, 0]);
+  const deep = (x, y, z0, z1, off = 0) => line([x, y, z0], [x, y, z1], [0, off, 0]);
+  // Two sizes of a flat outline: along the bottom and up the right side.
+  const flat = (q, z) => { const xs = q.map((v) => v[0]); const ys = q.map((v) => v[1]); const [a, b, c, e] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; const g = Math.max(1.5, (b - a) * 0.06); return [over(a, b, c, z, -g), tall(c, e, a, z, -g)]; };
+
+  const all = 'The whole frame';
+  put(all, 'outside', 'Outside', 'front', over(lo[0], hi[0], lo[1], 0, -gap), ...(circle && hi[1] - lo[1] - (hi[0] - lo[0]) < 0.2 ? [] : [tall(lo[1], hi[1], lo[0], 0, -gap)]));
+  put(all, 'depth', 'Front to back', 'side', deep(-OX, -OY, lo[2], D, -gap * 0.6));
+  put(all, 'picture', p.holds === 'screen' ? 'The screen' : 'The picture', 'front', over(-W, W, -H, pic, H * 0.35), ...(circle ? [] : [tall(-H, H, -W, pic, W * 0.45)]));
+  put(all, 'opening', p.holds === 'screen' ? 'Screen you see' : 'Picture you see', 'front', over(-(W - p.cover), W - p.cover, -(H - p.cover), sight, H * 0.35), ...(circle ? [] : [tall(-(H - p.cover), H - p.cover, -(W - p.cover), sight, W * 0.45)]));
+
+  const edge = 'Edge';
+  put(edge, 'rail', 'Width of the edge', 'front', over(-OX, -OX + rail, 0, 0));
+  put(edge, 'side', 'Thickness at the outside', 'side', deep(-OX, round ? 0 : -OY * 0.5, heightAt(d.shape, 0), D));
+  if (sight - Math.min(...d.shape.map((q) => q[1])) > 0.3) put(edge, 'shape', 'How far the shape drops', 'side', deep(-OX + rail, -OY, 0, sight, -gap * 0.6));
+
+  const kind = p.edge; const f = Math.min(1.5, rail / 20);
+  if (['pearl', 'rope', 'leaf'].includes(kind)) {
+    const u0 = (kind === 'leaf' ? 0.66 : 0.89) * rail; const r = 1.75 * f; const x = -(OX - u0); const z = heightAt(d.shape, u0) - r;
+    const y = round ? 0 : (() => { const len = OY - u0; const n = Math.max(1, Math.round((2 * len) / { pearl: 2 * r + 0.35, rope: 1.5 * r, leaf: 6.4 * f }[kind])); return -len + (2 * len * Math.round(n / 2)) / n; })();
+    if (kind === 'pearl') put('Grain', 'row', 'Each pearl', 'front', over(x - r, x + r, y, z));
+    if (kind === 'leaf') { const h = 0.17 * rail; const w = 6.4 * f * 0.9; put('Grain', 'row', 'Each leaf', 'front', over(x - h, x + h, y - w / 2, z, -1), tall(y - w / 2, y + w / 2, x - h, z, -1)); }
+    if (kind === 'rope') { const b = Math.hypot(1.7 * 0.75, 0.85 * 0.66) * r; put('Grain', 'row', 'Width of the rope', 'front', over(x - b, x + b, y, z)); }
+  }
+
+  const SX = [1, -1, -1, 1]; const SY = [1, 1, -1, -1]; const bite = Math.max(2, free - 2); // from here on, corners as seen from the front
+  const each = (names, draw) => { const seen = new Map(); names.forEach((n, i) => { if (!seen.has(n)) seen.set(n, []); seen.get(n).push(i); }); for (const [n, at] of seen) draw(n, at[0], at.length === names.length ? '' : `, ${at.map((i) => NAMES[i]).join(' and ')}`); };
+  if (!round) each(d.recipe.corners, (n, i, where) => {
+    const [x, y] = [SX[i] * OX, SY[i] * OY]; const mx = x - (SX[i] * rail) / 2; const my = y - (SY[i] * rail) / 2; const e = d.lobes[[1, 0, 3, 2][i]]; const id = `corner-${i}`; const inn = [-SX[i], -SY[i]];
+    if (LOBE[n]) {
+      const a = { block: rail / 2 + e * 0.8, disc: rail / 2 + e * 0.95, diamond: rail / 2 + e, clover: rail / 2 + e }[n]; const b = n === 'clover' ? rail * 0.6 : a; const [x0, x1] = [mx - SX[i] * b, mx + SX[i] * a].sort((q, w) => q - w); const [y0, y1] = [my - SY[i] * b, my + SY[i] * a].sort((q, w) => q - w);
+      put('Corners', id, LOBE[n] + where, 'front', line([x1, SY[i] > 0 ? y1 : y0, -1], [x0, SY[i] > 0 ? y1 : y0, -1], [0, SY[i] * 3, 0]), ...(n === 'disc' ? [] : [line([SX[i] > 0 ? x1 : x0, y0, -1], [SX[i] > 0 ? x1 : x0, y1, -1], [SX[i] * 3, 0, 0])]));
+    }
+    const cutBy = { round: Math.min(rail * 0.9, bite * 1.5), cut: bite, scoop: bite, deco: Math.max(2.4, Math.min(free - 4.2, 11)) }[n];
+    if (cutBy) put('Corners', id, ({ round: 'Curve of the corner', cut: 'Corner cut off', scoop: 'Corner scooped out', deco: 'Corner stepped in' })[n] + where, 'front', line([x, y, 0], [x + inn[0] * cutBy, y, 0], [0, SY[i] * 2, 0]));
+  });
+
+  const art = (g) => g.list.flatMap((e) => (e.cap ? [0, 3].flatMap((o) => { const [x, y, r] = e.cap.slice(o, o + 3); return Array.from({ length: 16 }, (_, j) => [x + r * Math.cos((j * Math.PI) / 8), y + r * Math.sin((j * Math.PI) / 8)]); }) : e.poly)).map((q) => moved(g.move, q));
+  const top = d.groups.find((g) => g.where === 'top'); const side = d.groups.find((g) => g.where === 'side' && art(g)[0][0] < 0) || d.groups.find((g) => g.where === 'side');
+  if (top) put('Ornaments', 'crest', 'Top', 'front', ...flat(art(top), lo[2]));
+  if (side) put('Ornaments', 'sides', 'Sides', 'front', ...flat(art(side), lo[2]));
+  if (!round) each(d.recipe.ornaments, (n, i, where) => { const g = d.groups.find((q) => q.where === [1, 0, 3, 2][i]); if (g) put('Ornaments', `art-${i}`, `Corners${where}`, 'front', ...flat(art(g), lo[2])); });
+  if (lo[2] < -0.3) put('Ornaments', 'proud', 'How far the carving stands out', 'side', deep(-OX, OY, lo[2], 0, gap * 0.4));
+
+  const back = 'Back'; const [E, F] = [d.CW - d.gap, d.CH - d.gap];
+  put(back, 'panel', 'Back panel', 'back', over(-E, E, -F, D, F * 0.45), ...(circle ? [] : [tall(-F, F, E, D, -E * 0.4)]));
+  put(back, 'sheet', 'Thickness of the back', 'side', deep(-OX, -OY * 0.2, zc, D - 0.2));
+  put(back, 'space', p.holds === 'screen' ? 'Room for screen and board' : 'Room for the picture', 'side', deep(-OX, OY * 0.2, pic, zc));
+  const latch = d.latches[0]; if (latch) { const y = -(round ? d.up(Math.abs(latch.c), E, F) : F); put(back, 'tab', 'Finger tab', 'back', over(latch.c - PAD, latch.c + PAD, y + TAB, D, 3), tall(y, y + TAB, latch.c + PAD, D, 3)); }
+  put(back, 'hook', 'How far the catch hooks in', 'side', line([-OX, latch ? -F : 0, zc + HOOK], [-OX, (latch ? -F : 0) - HOOK, zc + HOOK]));
+  if (d.cableAt !== null) put(back, 'cable', 'Cable slot', 'back', over(d.cableAt - k.CABLE, d.cableAt + k.CABLE, -OY, D, -3));
+
+  const x0 = d.hang[0];
+  if (d.hang.length) {
+    const y1 = d.keyY + KEY.drop; const hang = 'Hanging';
+    if (d.hang.length > 1) put(hang, 'apart', 'Between the two screws', 'back', over(d.hang[0], d.hang[1], y1, D, -KEY.drop - 14));
+    put(hang, 'drop', 'Top of the frame to the screw', 'back', tall(y1 + KEY.shank, hi[1], x0, D, KEY.head + 4));
+    put(hang, 'hole', 'Hole for the screw head', 'back', over(x0 - KEY.head, x0 + KEY.head, d.keyY, D, -KEY.head - 3));
+    put(hang, 'slot', 'Slot for the screw', 'back', over(x0 - KEY.shank, x0 + KEY.shank, y1, D, KEY.shank + 4));
+    put(hang, 'keydeep', 'Room for the screw head', 'side', deep(-OX, y1, D - KEY.deep, D));
+  }
+  // Each part as it lies on the bed: long, wide and high.
+  for (const q of parts) if (q.print) list.push({ id: `part-${q.id}`, group: 'On the print bed', name: q.print.count > 1 ? `${q.name}, each` : q.name, view: 'print', part: q.print.count > 1 ? `${q.id}-1` : q.id, mm: q.print.size, lines: [] });
+  return list;
+}

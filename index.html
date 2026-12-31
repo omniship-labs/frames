@@ -18,17 +18,16 @@
 <body>
 <a class="skip" href="#ask">Skip to the choices</a>
 <main>
+  <header>
+    <h1>Print-a-frame</h1>
+    <button id="measure" type="button" aria-pressed="false">Measure</button>
+    <button id="library" type="button">Frames</button>
+  </header>
   <section id="stage" aria-label="Your frame in 3D">
-    <div id="light" aria-hidden="true"></div>
     <div id="pic"><canvas id="view" tabindex="0" role="img" aria-label="Your frame in 3D"></canvas><div id="dims"></div></div>
-    <header>
-      <h1><svg viewBox="0 0 64 64" aria-hidden="true"><mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0H64V64H0Z"/><path d="M8 4H38V9.3A4.4 4.4 0 1 1 38 14.7V20H20V38H14.7A4.4 4.4 0 1 1 9.3 38H4V8A4 4 0 0 1 8 4Z" stroke="#000" stroke-width="3.2"/></mask><path mask="url(#gap)" fill="var(--mark-2)" fill-rule="evenodd" d="M8 4H56A4 4 0 0 1 60 8V56A4 4 0 0 1 56 60H8A4 4 0 0 1 4 56V8A4 4 0 0 1 8 4ZM20 20V44H44V20Z"/><path fill="var(--mark)" d="M8 4H38V9.3A4.4 4.4 0 1 1 38 14.7V20H20V38H14.7A4.4 4.4 0 1 1 9.3 38H4V8A4 4 0 0 1 8 4Z"/></svg>Print-a-frame</h1>
-      <button id="library" type="button">Frames</button>
-    </header>
     <p id="wait" role="status">Getting the workshop ready…</p>
     <p id="facts" role="status"></p>
     <div id="views" role="group" aria-label="View"></div>
-    <a class="credit" href="https://omniship.dev" target="_blank" rel="noopener">An <b>OmniShip <i>Labs</i></b> project</a>
   </section>
   <section id="panel" aria-label="Design your frame">
     <nav aria-label="Your choices"><ol id="steps"></ol></nav>

@@ -12,9 +12,8 @@ export function createStage(canvas, labels) {
   const sky = new THREE.HemisphereLight(0xffffff, 0x8f847b, 1.15); scene.add(sky);
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; scene.add(sun, sun.target);
   const rim = new THREE.DirectionalLight(0xffffff, 0.7); scene.add(rim);
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.3 })); wall.receiveShadow = true; scene.add(wall);
   const built = new THREE.Group(); const beds = new THREE.Group(); scene.add(built, beds);
-  let state = { mode: 'front', open: 0 }; let want = { open: 0, apart: 0 }; let now = { open: 0, apart: 0 }; let model = null; let moved = false; let fly = null; let alive = true; let light = { side: -0.8 };
+  let state = { mode: 'front', open: 0 }; let want = { open: 0, apart: 0 }; let now = { open: 0, apart: 0 }; let model = null; let moved = false; let fly = null; let alive = true; let light = { side: -0.8 }; let item = null; let room = 1;
   // The page's own colours, whichever theme it is in.
   const probe = document.createElement('i'); probe.hidden = true; canvas.parentElement.append(probe);
   const token = (name) => { probe.style.color = `var(--${name})`; return new THREE.Color(getComputedStyle(probe).color); };
@@ -49,8 +48,35 @@ export function createStage(canvas, labels) {
     if (info.recipe.shape !== 'circle') { bar(x, 0, k, h); bar(x, -h / 2, t * 2, k); bar(x, h / 2, t * 2, k); marks.push(new THREE.Vector3(x + t, 0, 0)); }
     dims.userData.low = -y;
   };
+  // One detail's sizes, drawn over the picture: a line for each, with ticks and a thin lead.
+  const sheet = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sheet.setAttribute('aria-hidden', 'true'); const tags = document.createElement('div'); sheet.id = 'rule'; tags.id = 'tags'; tags.setAttribute('aria-hidden', 'true'); canvas.parentElement.append(sheet, tags);
+  const V = (a) => new THREE.Vector3(...a);
+  /** The ends of each line in the scene: [from, to, lead from, lead to]. */
+  const ends = () => {
+    if (!item) return [];
+    if (item.view !== 'print') return item.lines.map(({ a, b, off }) => { const s = (q) => V([-q[0], q[1], -q[2]]); const o = V([-off[0], off[1], -off[2]]); return [s(a).add(o), s(b).add(o), s(a), s(b)]; });
+    let o; beds.updateMatrixWorld(true); beds.traverse((q) => { if (!o && q.userData.name === item.part) o = q; }); if (!o) return [];
+    o.geometry.computeBoundingBox(); const { min, max } = o.geometry.boundingBox; const g = Math.max(max.x - min.x, max.y - min.y) * 0.06; const at = (...q) => o.localToWorld(V(q));
+    return [[at(min.x, min.y - g, 0), at(max.x, min.y - g, 0), at(min.x, min.y, 0), at(max.x, min.y, 0)], [at(max.x + g, min.y, 0), at(max.x + g, max.y, 0), at(max.x, min.y, 0), at(max.x, max.y, 0)], [at(min.x - g, min.y, 0), at(min.x - g, min.y, max.z), at(min.x, min.y, 0), at(min.x, min.y, max.z)]];
+  };
+  const callouts = () => {
+    if (!item || !model) return; const { clientWidth: W, clientHeight: H } = canvas; const px = (v) => { const q = v.clone().project(cam); return [((q.x + 1) / 2) * W, ((1 - q.y) / 2) * H]; };
+    const mid = item.view === 'print' ? [W / 2, H / 2] : px(new THREE.Vector3()); let d = ''; let thin = '';
+    ends().forEach((l, i) => {
+      const [a, b, c, e] = l.map(px); const n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let [ux, uy] = [(b[1] - a[1]) / n, -(b[0] - a[0]) / n]; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const lead = Math.hypot(a[0] - c[0], a[1] - c[1]) > 2 ? [a[0] - c[0], a[1] - c[1]] : [m[0] - mid[0], m[1] - mid[1]];
+      if (ux * lead[0] + uy * lead[1] < 0) { ux = -ux; uy = -uy; }
+      for (const [q, w] of [[a, b]]) d += `M${q}L${w}`; for (const q of [a, b]) d += `M${[q[0] - ux * 5, q[1] - uy * 5]}L${[q[0] + ux * 5, q[1] + uy * 5]}`;
+      for (const [q, w] of [[c, a], [e, b]]) if (Math.hypot(q[0] - w[0], q[1] - w[1]) > 3) thin += `M${q}L${w}`;
+      const t = tags.children[i]; if (!t) return; const [bw, bh] = [t.offsetWidth, t.offsetHeight]; const far = 9 + (Math.abs(ux) * bw + Math.abs(uy) * bh) / 2;
+      t.style.transform = `translate(${Math.min(W - bw - 4, Math.max(4, m[0] + ux * far - bw / 2)).toFixed(1)}px,${Math.min(H - bh - 2, Math.max(2, m[1] + uy * far - bh / 2)).toFixed(1)}px)`;
+    });
+    sheet.innerHTML = `<path class="lead" d="${thin}"/><path class="halo" d="${d}"/><path d="${d}"/>`;
+  };
+  /** Show one detail's sizes (texts, one for each line), or none. */
+  const point = (next, texts = []) => { item = next; tags.innerHTML = item ? texts.map(() => '<span></span>').join('') : ''; texts.forEach((t, i) => { if (tags.children[i]) tags.children[i].textContent = t; }); if (!item) sheet.innerHTML = ''; if (model) look(item ? { side: 'front' }[item.view] || item.view : state.mode); };
   const label = () => {
-    const on = dims.visible && model; labels.style.visibility = on ? '' : 'hidden'; if (!on) return; const { clientWidth: W, clientHeight: H } = canvas;
+    callouts(); const on = dims.visible && model; labels.style.visibility = on ? '' : 'hidden'; if (!on) return; const { clientWidth: W, clientHeight: H } = canvas;
     marks.forEach((m, i) => { const b = labels.children[i]; if (!b) return; const q = m.clone().project(cam); const [x, y] = [((q.x + 1) / 2) * W, ((1 - q.y) / 2) * H]; const [bw, bh] = [b.offsetWidth, b.offsetHeight]; const left = i ? x + 1 : x - bw / 2; const top = i ? y - bh / 2 : y; b.style.transform = `translate(${Math.min(W - bw - 2, Math.max(2, left)).toFixed(1)}px,${Math.min(H - bh, top).toFixed(1)}px)`; });
   };
   const artwork = (w, h, screen) => {
@@ -77,11 +103,11 @@ export function createStage(canvas, labels) {
     const block = disc ? new THREE.CylinderGeometry(0.5, 0.5, thick, 96).rotateX(Math.PI / 2).scale(w, h, 1) : new THREE.BoxGeometry(w, h, thick);
     const slab = new THREE.Mesh(block, paint(info.recipe.holds === 'screen' ? '#2b2d2c' : '#efeae0')); slab.userData = { kind: 'art', c: new THREE.Vector3(), z: z + 0.25 + thick / 2 }; built.add(slab);
     built.rotation.y = Math.PI; // the front faces us
-    const bed = info.recipe.bed; const cols = Math.max(1, Math.round(Math.sqrt(m.beds.length * Math.min(2, Math.max(0.6, cam.aspect))))); const rows = Math.ceil(m.beds.length / cols); const pitch = bed + 26;
+    const bed = info.recipe.bed; const cols = Math.max(1, Math.round(Math.sqrt(m.beds.length * Math.min(2, Math.max(0.6, room))))); const rows = Math.ceil(m.beds.length / cols); const pitch = bed + 26;
     m.beds.forEach((b, i) => {
       const g = new THREE.Group(); const plate = new THREE.Mesh(new THREE.BoxGeometry(bed, bed, 3), new THREE.MeshStandardMaterial({ color: token('bed'), roughness: 0.9 })); plate.position.set(bed / 2, bed / 2, -1.6); plate.receiveShadow = true; g.add(plate);
       const grid = new THREE.GridHelper(bed, Math.round(bed / 20), token('bed-line'), token('bed-line')); grid.rotation.x = Math.PI / 2; grid.position.set(bed / 2, bed / 2, 0.02); g.add(grid);
-      for (const it of b) { const o = solid(it.mesh, it.kind, color); o.position.set(it.x, it.y, 0.05); g.add(o); }
+      for (const it of b) { const o = solid(it.mesh, it.kind, color); o.position.set(it.x, it.y, 0.05); o.userData.name = it.name; g.add(o); }
       g.position.set((i % cols) * pitch - (cols * pitch - 26) / 2, 0, 0); g.position.y = (rows - 1 - Math.floor(i / cols)) * pitch - (rows * pitch - 26) / 2; beds.add(g);
     });
     measure(info); beds.rotation.x = -Math.PI / 2; beds.userData = { size: Math.max(cols, rows) * pitch, w: cols * pitch, h: rows * pitch };
@@ -103,16 +129,18 @@ export function createStage(canvas, labels) {
 
   function look(mode, jump) {
     state.mode = mode; if (!model) return; const { info } = model; const [w, h] = info.outer; const print = mode === 'print';
-    built.visible = !print; beds.visible = print; dims.visible = mode === 'front'; want.apart = mode === 'apart' ? 1 : 0; if (mode !== 'back') want.open = 0;
-    const ask = cam.aspect; const fit = (a, b) => Math.max(b, a / ask) / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    built.visible = !print; beds.visible = print; dims.visible = mode === 'front' && !item; want.apart = mode === 'apart' ? 1 : 0; if (mode !== 'back') want.open = 0;
+    const fit = (a, b) => Math.max(b, a / room) / (2 * Math.tan(Math.PI / 12));
     const dir = { front: [-0.1, 0.06, 1], back: [0.42, 0.2, -1], apart: [0.95, 0.42, -0.85], print: [0, 1.5, 0.8] }[mode];
     const dist = print ? fit(beds.userData.w * 1.16, beds.userData.h * 1.12) : mode === 'front' ? fit(w * 1.12 + Math.max(w, h) * 0.44, h * 1.3 + (dims.userData.low - h / 2) * 1.1) : fit(w * (mode === 'apart' ? 1.8 : 1.4), h * (mode === 'apart' ? 1.7 : 1.42));
-    const target = new THREE.Vector3(mode === 'front' ? Math.max(w, h) * 0.07 : 0, print ? 0 : mode === 'front' ? -(dims.userData.low - h / 2) * 0.55 : -h * 0.05, mode === 'apart' ? -Math.max(w, h) * 0.24 : 0); const to = new THREE.Vector3(...dir).normalize().multiplyScalar(dist).add(target);
-    wall.visible = !print && mode === 'front'; wall.scale.set(5000, 5000, 1); wall.position.z = -info.depth - 0.5;
+    const goal = new THREE.Vector3(mode === 'front' ? Math.max(w, h) * 0.07 : 0, print ? 0 : mode === 'front' ? -(dims.userData.low - h / 2) * 0.55 : -h * 0.05, mode === 'apart' ? -Math.max(w, h) * 0.24 : 0); let target = goal; let away = dist; let from = dir;
+    const pts = ends().flat(); // close in on the detail being measured
+    if (pts.length) { const b = new THREE.Box3().setFromPoints(pts); const q = b.getSize(new THREE.Vector3()); const m = print ? 60 : Math.max(w, h) * (item.view === 'side' ? 0.26 : 0.42); target = b.getCenter(new THREE.Vector3()); from = item.view === 'side' ? [1, 0.12, 0.3] : mode === 'back' ? [0.12, 0.08, -1] : dir; away = fit(Math.max(m, (item.view === 'side' ? q.z : q.x) * 1.5), Math.max(m, (print ? q.z * 1.1 + q.y : q.y) * 1.4)); }
+    const to = new THREE.Vector3(...from).normalize().multiplyScalar(away).add(target);
     const s = print ? beds.userData.size * 0.75 : Math.max(w, h); sun.position.set(-s * 0.7, s * 1.1, s * (mode === 'front' || print ? 1.5 : -1.2)); rim.position.set(s, s * 0.3, mode === 'front' ? -s : s);
     if (mode === 'front') sun.position.set(s * light.side, s * 1.15, s * 0.95);
     const sc = sun.shadow.camera; sc.left = sc.bottom = -s * 1.1; sc.right = sc.top = s * 1.1; sc.near = 1; sc.far = s * 6; sc.updateProjectionMatrix();
-    orbit.minDistance = dist * 0.25; orbit.maxDistance = dist * 2.5;
+    orbit.minDistance = Math.min(dist * 0.25, away * 0.5); orbit.maxDistance = dist * 2.5;
     if (jump === false) return; moved = false;
     if (still.matches || !fly && cam.position.lengthSq() === 0) { cam.position.copy(to); orbit.target.copy(target); fly = null; } else fly = { from: cam.position.clone(), to, t0: performance.now(), a: orbit.target.clone(), b: target };
   }
@@ -122,7 +150,10 @@ export function createStage(canvas, labels) {
     e.preventDefault(); moved = true; fly = null; const s = new THREE.Spherical().setFromVector3(cam.position.clone().sub(orbit.target)); if (turn) { s.theta += turn[0]; s.phi = Math.min(Math.PI - 0.1, Math.max(0.1, s.phi + turn[1])); } else s.radius = Math.min(orbit.maxDistance, Math.max(orbit.minDistance, s.radius * zoom)); cam.position.setFromSpherical(s).add(orbit.target);
   });
   orbit.addEventListener('start', () => { moved = true; fly = null; });
-  const size = () => { const b = canvas.parentElement.getBoundingClientRect(); if (!b.width || !b.height) return; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.updateProjectionMatrix(); if (!moved) look(state.mode); };
+  const size = () => { const b = canvas.parentElement.getBoundingClientRect(); if (!b.width || !b.height) return; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(b.width, b.height, false);
+    // The canvas fills the wall. The frame keeps to the part clear of the buttons above and below it.
+    const css = getComputedStyle(canvas.parentElement); const [top, low] = [parseFloat(css.getPropertyValue('--top')) || 0, parseFloat(css.getPropertyValue('--low')) || 0]; const clear = Math.max(80, b.height - top - low); room = b.width / clear;
+    cam.fov = (Math.atan((Math.tan(Math.PI / 12) * b.height) / clear) * 360) / Math.PI; cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, (low - top) / 2, b.width, b.height); cam.updateProjectionMatrix(); if (!moved) look(state.mode); };
   const watcher = new ResizeObserver(size); watcher.observe(canvas.parentElement); size();
   (function frame() {
     if (!alive) return; requestAnimationFrame(frame);
@@ -133,8 +164,8 @@ export function createStage(canvas, labels) {
   const again = () => { if (model) show(model); }; const night = matchMedia('(prefers-color-scheme: dark)'); night.addEventListener('change', again); const themes = new MutationObserver(again); themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   /** Follow the wall: the sun's colour, strength and side, and ink that reads on it. */
   const day = (d) => {
-    light = d; sun.color.set(d.sun); sun.intensity = d.power; sky.intensity = d.fill; sky.color.set('#ffffff').lerp(new THREE.Color(d.wall), 0.25); wall.material.color.set(d.shade).multiplyScalar(0.35);
+    light = d; sun.color.set(d.sun); sun.intensity = d.power; sky.intensity = d.fill; sky.color.set('#ffffff').lerp(new THREE.Color(d.wall), 0.25);
     for (const o of dims.children) o.material.color.set(d.ink); if (model) look(state.mode, false);
   };
-  return { show, look, day, open: (v) => { want.open = v ? 1 : 0; }, stop: () => { alive = false; watcher.disconnect(); themes.disconnect(); night.removeEventListener('change', again); gl.dispose(); } };
+  return { show, look, day, point, open: (v) => { want.open = v ? 1 : 0; }, stop: () => { alive = false; watcher.disconnect(); themes.disconnect(); night.removeEventListener('change', again); gl.dispose(); } };
 }

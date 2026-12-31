@@ -138,7 +138,7 @@ export function guide(info, parts, beds) {
 
 export function guideText(info, parts, beds) {
   const g = guide(info, parts, beds); const list = (a) => a.map((s, i) => `${i + 1}. ${s}`).join('\n');
-  return `YOUR FRAME\n\nHolds ${mm(info.recipe.w)} × ${mm(info.recipe.h)}. Outside ${info.outer.slice(0, 2).map(mm).join(' × ')}, ${mm(info.depth)} deep.\n\nPRINT\n\n${list(g.print)}\n\nPlates are laid out for a ${g.bed} mm bed:\n${beds.map((b, i) => `- plate-${i + 1}: ${b.map((x) => x.name).join(', ')}`).join('\n')}\n\nPUT IT TOGETHER (no tools, no glue, no screws)\n\n${list(g.steps)}\n\nNOT PRINTED\n\n${g.need.length ? g.need.map((s) => `- ${s}`).join('\n') : 'Nothing. Every part is in this download.'}\n\nTo change this frame later, open my-frame.json in the app.\n`;
+  return `YOUR FRAME\n\nHolds ${mm(info.recipe.w)} × ${mm(info.recipe.h)}. Outside ${info.size.slice(0, 2).map(mm).join(' × ')}, ${mm(info.depth)} deep.\n\nPRINT\n\n${list(g.print)}\n\nPlates are laid out for a ${g.bed} mm bed:\n${beds.map((b, i) => `- plate-${i + 1}: ${b.map((x) => x.name).join(', ')}`).join('\n')}\n\nPUT IT TOGETHER (no tools, no glue, no screws)\n\n${list(g.steps)}\n\nNOT PRINTED\n\n${g.need.length ? g.need.map((s) => `- ${s}`).join('\n') : 'Nothing. Every part is in this download.'}\n\nTo change this frame later, open my-frame.json in the app.\n`;
 }
 
 /** Everything for one frame, ready to zip. test = parts of the fit test. */

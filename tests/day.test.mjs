@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clock, contrast, day, mix } from '../src/day.js';
+import { clock, contrast, day } from '../src/day.js';
 
 const minutes = Array.from({ length: 1440 }, (_, m) => m / 60);
 test('words on the wall stay readable every minute of the day', () => {
-  for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark); assert.ok(contrast(d.ink, d.wall) >= 4.5, `${h.toFixed(2)} ${dark}: ${contrast(d.ink, d.wall).toFixed(2)}`); if (d.bars) assert.ok(contrast(d.ink, mix(d.wall, d.shade, d.bars)) >= 4.5, `${h} bars`); }
+  for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark); assert.ok(contrast(d.ink, d.wall) >= 4.5, `${h.toFixed(2)} ${dark}: ${contrast(d.ink, d.wall).toFixed(2)}`); }
 });
 test('the wall drifts, with no jump from one minute to the next, midnight included', () => {
   const v = (h) => [1, 3, 5].map((i) => parseInt(day(h).wall.slice(i, i + 2), 16));

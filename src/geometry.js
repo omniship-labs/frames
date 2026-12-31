@@ -11,6 +11,7 @@
 
 import { clean, FITS } from './catalog.js';
 import { grain, GRAINS, gutter } from './grain.js';
+import { measures } from './measures.js';
 import { heightAt, moulding } from './mouldings.js';
 import { along, around, circle, CORNER_ART, CREST_ART, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, SIDE_ART } from './ornaments.js';
 
@@ -29,6 +30,7 @@ const BED_EDGE = 4; // rim of the print bed kept for a 3 mm brim
 // A standard keyhole for a #6 or #8 screw: the head goes in the round end and
 // the shank slides up the slot.
 const KEY = { head: 4.5, shank: 2.3, drop: 5, deep: 5.2, roof: 2, wall: 1, tuck: 2.45 };
+const CABLE = 6.5; // half the width of the cable slot
 const KNOB = 6.5; // how far a jigsaw tab reaches
 
 const at = (poly, z) => poly.map(([x, y]) => [x, y, z]);
@@ -314,7 +316,7 @@ export function build(M, input) {
     // A way out for a cable, through the bottom rail.
     if (d.cableAt !== null) {
       const c = d.cableAt; const z0 = zc - Math.min(8, d.stack); const y0 = -OY - 20; const y1 = -H + 2;
-      voids.push(hull([...at(rect(c - 3.5, y0, c + 3.5, y1), z0), ...at(rect(c - 6.5, y0, c + 6.5, y1), z0 + 3), ...at(rect(c - 6.5, y0, c + 6.5, y1), D + 1)]));
+      voids.push(hull([...at(rect(c - 3.5, y0, c + 3.5, y1), z0), ...at(rect(c - CABLE, y0, c + CABLE, y1), z0 + 3), ...at(rect(c - CABLE, y0, c + CABLE, y1), D + 1)]));
     }
 
     /** Grooves for the grain or pattern, following the moulding. */
@@ -529,12 +531,13 @@ export function build(M, input) {
       }
       return { id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: pr, volume: vol, ok: String(q.solid.status()) === 'NoError' && q.solid.volume() > 0 && q.solid.decompose().map(t).length === 1, solid: q.solid };
     });
-    const bb = pieces.reduce((a, m) => { const b = m.boundingBox(); return [Math.max(a[0], b.max[0]), Math.max(a[1], b.max[1]), Math.min(a[2], b.min[2])]; }, [0, 0, 0]);
+    const bb = pieces.reduce((a, m) => { const b = m.boundingBox(); return [Math.max(a[0], b.max[0]), Math.max(a[1], b.max[1]), Math.min(a[2], b.min[2]), Math.min(a[3], b.min[0]), Math.min(a[4], b.min[1])]; }, [0, 0, 0, 0, 0]);
     const info = {
-      recipe: d.recipe, outer: [2 * bb[0], 2 * bb[1], D - bb[2]], depth: D, front: -bb[2], rail, split: d.split, notes: d.notes,
+      recipe: d.recipe, outer: [2 * bb[0], 2 * bb[1], D - bb[2]], size: [bb[0] - bb[3], bb[1] - bb[4], D - bb[2]], depth: D, front: -bb[2], rail, split: d.split, notes: d.notes,
       volume: out.reduce((a, q) => a + q.volume, 0), hang: d.hang.length, key: d.keyY, apart: d.hang.length > 1 ? d.hang[1] - d.hang[0] : 0, cable: d.cableAt !== null,
       foot: d.footAt || 0, tilt: d.tilt || 0, zc, round, pivot: CH, reach: R, gap, latches: d.latches, lugs: d.lugs, snaps: d.snaps, fits: d.fits,
       picture: { w: p.w, h: p.h, z: pic }, usable: d.usable,
+      measures: measures(d, { KEY, PANEL, HOOK, PAD, TAB, CABLE }, [[bb[3], bb[4], bb[2]], [bb[0], bb[1], D]], out),
     };
     return { info, parts: out, free: () => { while (bin.length) { try { bin.pop().delete(); } catch { /* already gone */ } } } };
   } catch (e) {

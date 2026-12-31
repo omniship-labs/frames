@@ -34,9 +34,7 @@ export function day(hour, dark = false) {
   const [wall, shade] = [1, 2].map((k) => mix(p[k], q[k], t)).map(dark ? dim : (c) => c);
   // Words on the wall are dark or white, whichever reads better.
   const ink = [INKS[1], INKS[0]].find((c) => contrast(c, wall) >= 4.5) || INKS[2];
-  // The bars are only as dark as the words crossing them allow.
-  let bars = 0.75; while (bars > 0 && contrast(ink, mix(wall, shade, bars)) < 4.5) bars -= 0.05; bars = Math.max(0, bars);
   // The sun comes in from the left in the morning and from the right in the evening.
-  return { wall, shade, ink, bars, sun: mix(p[3], q[3], t), power: num(4) * (dark ? 0.82 : 1), fill: num(5) * (dark ? 0.8 : 1), side: -Math.sin((h / 24) * 2 * Math.PI) };
+  return { wall, shade, ink, sun: mix(p[3], q[3], t), power: num(4) * (dark ? 0.82 : 1), fill: num(5) * (dark ? 0.8 : 1), side: -Math.sin((h / 24) * 2 * Math.PI) };
 }
 export const clock = (d = new Date()) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
