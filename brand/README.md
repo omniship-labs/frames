@@ -6,4 +6,6 @@ Two frame pieces that click together with jigsaw tabs, the way the prints do.
 - `mark.svg`: the mark alone
 - `icon.svg`: for an app or browser tab
 
+Blueprint blue #1d3fbb and yellow #ffcf1f, the same as the app.
+
 The name is set in Familjen Grotesk Bold, already turned into shapes.

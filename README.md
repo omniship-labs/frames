@@ -39,6 +39,7 @@ No install and no build step:
 | `src/app.js`, `src/icons.js`, `style.css` | The screens. All colours, sizes and fonts are tokens at the top of `style.css` |
 | `src/store.js` | Saved frames (this browser) and the showcase client |
 | `showcase/` | The showcase server: a small Cloudflare Worker and database |
+| `wrangler.toml`, `_headers`, `.assetsignore` | The public site: where it lives, its headers, and which files are served |
 
 A saved or shared frame is only its recipe, a few hundred bytes of JSON. The 3D
 files are rebuilt from it.

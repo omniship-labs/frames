@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frame maker</title>
-<meta name="claude:search" content="A maker for 3D-printable frames. Pick the size and shape (rectangle, oval or circle), then the moulding, wood grain, corners, raised carving in styles such as Regency and Royal, back and stand, and watch the frame change in 3D. Downloads one zip of STL or OBJ files laid out for the print bed, with a print guide. The back clicks shut without tools and standard keyholes hang it. Also: picture frame generator, screen enclosure, parametric STL tool.">
-<meta name="showcase" content="">
+<meta name="claude:search" content="A maker for 3D-printable frames. Pick the size and shape (rectangle, oval or circle), then the moulding, wood grain, corners, raised carving in styles such as Regency and Royal, back and stand, and watch the frame change in 3D. It looks like a blueprint, and every choice stays listed beside the frame. Downloads one zip of STL or OBJ files laid out for the print bed, with a print guide. The back clicks shut without tools and standard keyholes hang it. Also: picture frame generator, screen enclosure, parametric STL tool.">
+<meta name="showcase" content="https://frames.omniship.dev">
+<meta name="description" content="Pick a size, shape and carving, and download a picture frame ready for your 3D printer. The back clicks shut with no tools.">
+<meta property="og:title" content="Frame maker">
+<meta property="og:description" content="Design a picture frame and download it ready for your 3D printer.">
+<meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="brand/icon.svg">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -13,17 +17,18 @@
 <body>
 <main>
   <section id="stage" aria-label="Your frame in 3D">
-    <canvas id="view" aria-label="3D preview. Drag to turn it."></canvas>
+    <div id="pic"><canvas id="view" aria-label="3D preview. Drag to turn it."></canvas><div id="dims"></div></div>
+    <header>
+      <h1><svg viewBox="0 0 64 64" aria-hidden="true"><mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0H64V64H0Z"/><path d="M8 4H38V9.3A4.4 4.4 0 1 1 38 14.7V20H20V38H14.7A4.4 4.4 0 1 1 9.3 38H4V8A4 4 0 0 1 8 4Z" stroke="#000" stroke-width="3.2"/></mask><path mask="url(#gap)" fill="var(--mark-2)" fill-rule="evenodd" d="M8 4H56A4 4 0 0 1 60 8V56A4 4 0 0 1 56 60H8A4 4 0 0 1 4 56V8A4 4 0 0 1 8 4ZM20 20V44H44V20Z"/><path fill="var(--mark)" d="M8 4H38V9.3A4.4 4.4 0 1 1 38 14.7V20H20V38H14.7A4.4 4.4 0 1 1 9.3 38H4V8A4 4 0 0 1 8 4Z"/></svg>Frame maker</h1>
+      <button id="tone" type="button" aria-pressed="false">Color</button>
+      <button id="library" type="button">Frames</button>
+    </header>
     <p id="wait" role="status">Getting the workshop ready…</p>
-    <p id="facts"></p>
+    <p id="facts" role="status"></p>
     <div id="views" role="group" aria-label="View"></div>
   </section>
   <section id="panel">
-    <header>
-      <h1><svg viewBox="0 0 64 64" aria-hidden="true"><mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0H64V64H0Z"/><path d="M8 4H38V9.3A4.4 4.4 0 1 1 38 14.7V20H20V38H14.7A4.4 4.4 0 1 1 9.3 38H4V8A4 4 0 0 1 8 4Z" stroke="#000" stroke-width="3.2"/></mask><path mask="url(#gap)" fill="var(--mark-2)" fill-rule="evenodd" d="M8 4H56A4 4 0 0 1 60 8V56A4 4 0 0 1 56 60H8A4 4 0 0 1 4 56V8A4 4 0 0 1 8 4ZM20 20V44H44V20Z"/><path fill="var(--mark)" d="M8 4H38V9.3A4.4 4.4 0 1 1 38 14.7V20H20V38H14.7A4.4 4.4 0 1 1 9.3 38H4V8A4 4 0 0 1 8 4Z"/></svg>Frame maker</h1>
-      <button id="library" type="button">Frames</button>
-    </header>
-    <ol id="steps" aria-label="Steps"></ol>
+    <nav aria-label="Your choices"><ol id="steps"></ol></nav>
     <div id="ask" tabindex="-1"></div>
     <footer>
       <button id="prev" type="button">Back</button>

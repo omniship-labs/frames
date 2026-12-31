@@ -1,0 +1,17 @@
+name = "frame-maker"
+main = "showcase/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "frames.omniship.dev", custom_domain = true }]
+
+# The site itself. .assetsignore lists what is served.
+[assets]
+directory = "."
+
+[vars]
+SITE = "https://frames.omniship.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "frame-maker"
+database_id = "" # filled in when the database is made
