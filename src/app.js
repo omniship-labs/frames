@@ -147,7 +147,7 @@ const asked = /^(\d{1,2}):(\d\d)$/.exec(new URLSearchParams(location.search).get
 const dusk = matchMedia('(prefers-color-scheme: dark)'); const night = () => ({ dark: true, light: false })[document.documentElement.dataset.theme] ?? dusk.matches;
 function daylight() {
   const hour = asked ? +asked[1] + asked[2] / 60 : clock(); const dark = night(); const d = day(hour, dark, behind); const css = document.documentElement.style;
-  for (const [k, v] of [['backdrop', d.wall], ['backdrop-ink', d.ink]]) css.setProperty(`--${k}`, v); stage?.day(d);
+  for (const [k, v] of [['backdrop', d.wall], ['backdrop-ink', d.ink], ['cast', d.cast]]) css.setProperty(`--${k}`, v); stage?.day(d);
   const c = (id) => day(hour, dark, id).wall; const now = document.activeElement?.dataset?.behind; // the menu shows each colour as it would be now
   $('behind').innerHTML = BACKDROPS.map((o) => `<button type="button" data-behind="${o.id}" aria-pressed="${behind === o.id}"><i style="background:${o.id === 'time' ? `linear-gradient(90deg,${c('coral')} 50%,${c('blue')} 50%)` : c(o.id)}"></i>${o.name}</button>`).join(''); if (now) $('behind').querySelector(`[data-behind=${now}]`)?.focus();
 }
