@@ -9,7 +9,7 @@ const M = await Module(); M.setup(); const { Manifold } = M;
 const touch = (a, b) => { const x = a.intersect(b); const v = x.volume(); x.delete(); return v; };
 const group = (r, ...k) => Manifold.union(r.parts.filter((p) => k.includes(p.kind)).map((p) => p.solid));
 
-const part = process.env.PART; // PART=0..3 runs a quarter, to run them side by side
+const part = process.env.PART; // PART=0..3 runs a quarter; print-1 to print-4 do that side by side
 for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recipe) }].filter((_, i) => part === undefined || i % 4 === +part)) test(c.name, () => {
   const r = build(M, c.recipe); const { info } = r;
   assert.ok(info.fits, 'cuts found');
