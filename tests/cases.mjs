@@ -1,13 +1,27 @@
 // Frames the tests build: every catalog entry at least once, small and large,
 // pictures and screens, one-piece and jigsaw.
-import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS } from '../src/catalog.js';
+import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES } from '../src/catalog.js';
 const four = (x) => [x, x, x, x]; const mk = (name, r) => ({ name, recipe: clean({ ...DEFAULTS, ...r }) });
 export const CASES = [
   ...STARTERS.map((s) => ({ name: s.name.toLowerCase(), recipe: s.recipe })),
-  ...CORNERS.map((c, i) => mk(`corner-${c.id}`, { corners: four(c.id), profile: PROFILES[i % 4].id, edge: EDGES[i % 4].id, fit: FITS[i % 3].id, bed: 256 })),
-  ...ORNAMENTS.slice(1).map((c, i) => mk(`ornament-${c.id}`, { ornaments: four(c.id), profile: PROFILES[(i + 1) % 4].id, bed: 256 })),
-  ...CRESTS.slice(1).map((c, i) => mk(`crest-${c.id}`, { crest: c.id, profile: PROFILES[i % 4].id, bed: 256 })),
-  mk('smallest', { w: 50, h: 50, rail: 16 }),
+  ...CORNERS.map((c, i) => mk(`corner-${c.id}`, { corners: four(c.id), profile: PROFILES[i % 8].id, edge: EDGES[(i * 5) % EDGES.length].id, fit: FITS[i % 3].id, bed: 256 })),
+  ...ORNAMENTS.slice(1).map((c, i) => mk(`ornament-${c.id}`, { ornaments: four(c.id), profile: PROFILES[(i + 1) % 8].id, bed: 256 })),
+  ...CRESTS.slice(1).map((c, i) => mk(`crest-${c.id}`, { crest: c.id, profile: PROFILES[i % 8].id, bed: 256 })),
+  ...SIDES.slice(1).map((c, i) => mk(`side-${c.id}`, { sides: c.id, profile: PROFILES[(i + 2) % 8].id, bed: 256 })),
+  ...STYLES.slice(1).map((c) => mk(`style-${c.id}`, { ...c.set, ornaments: four(c.set.ornaments), w: 203.2, h: 254 })),
+  mk('style-small', { ...STYLES[2].set, ornaments: four('royal'), w: 101.6, h: 152.4 }),
+  ...CRESTS.slice(1).map((c, i) => mk(`oval-${c.id}`, { shape: 'oval', crest: c.id, sides: SIDES[1 + (i % 7)].id, profile: PROFILES[i % 8].id, edge: ['none', 'pearl', 'leaf'][i % 3], bed: 256 })),
+  mk('circle-4in', { shape: 'circle', w: 101.6, edge: 'ridge' }),
+  mk('circle-smallest', { shape: 'circle', w: 80, rail: 16, fit: 'loose' }),
+  mk('circle-10in', { shape: 'circle', w: 254, crest: 'royal', sides: 'royal', edge: 'line', light: true, pane: 2, relief: 6 }),
+  mk('oval-poster', { shape: 'oval', bed: 256, w: 279.4, h: 355.6, crest: 'regency', sides: 'regency', pane: 2 }),
+  mk('oval-wide', { shape: 'oval', w: 200, h: 100, crest: 'shell' }),
+  mk('oval-tall', { shape: 'oval', w: 90, h: 180, sides: 'gem', stand: 'lean' }),
+  mk('circle-screen', { shape: 'circle', holds: 'screen', w: 120, room: 18, thick: 2, cable: true }),
+  ...['oak', 'walnut', 'pine', 'marble', 'reeded', 'diamond'].flatMap((g, i) => [mk(`grain-${g}`, { edge: g, profile: PROFILES[i % 8].id, bed: 256 }), mk(`grain-oval-${g}`, { edge: g, shape: i % 2 ? 'oval' : 'circle', w: 120, h: 160, bed: 256 })]),
+  ...['pearl', 'rope', 'leaf', 'ridge', 'line'].flatMap((g, i) => [mk(`row-${g}`, { edge: g, profile: PROFILES[(i * 3) % 8].id, bed: 256, relief: 2 + i }), mk(`row-round-${g}`, { edge: g, profile: PROFILES[(i * 3 + 1) % 8].id, shape: i % 2 ? 'oval' : 'circle', w: 110, h: 150, bed: 256 })]),
+  mk('grain-regency', { ...STYLES[1].set, ornaments: four('regency'), edge: 'oak', w: 203.2, h: 254, bed: 256 }),
+  mk('smallest', { w: 50, h: 50, rail: 16, stand: 'lean' }),
   mk('small-ornate', { w: 60, h: 60, ornaments: four('bead'), crest: 'heart' }),
   mk('screen-565', { holds: 'screen', w: 138.5, h: 100.5, thick: 1.2, room: 18, cable: true, cover: 5 }),
   mk('screen-75', { holds: 'screen', w: 170.2, h: 111.2, thick: 1.2, room: 25, cable: true, cover: 3, bed: 180, corners: four('round') }),
@@ -15,7 +29,7 @@ export const CASES = [
   mk('glass', { pane: 2, w: 203.2, h: 254, light: true }),
   mk('poster', { w: 279.4, h: 355.6, pane: 2, corners: ['round', 'cut', 'block', 'scoop'], ornaments: ['leaf', 'bloom', 'star', 'heart'], crest: 'moon', light: true, cable: false }),
   mk('wide-screen', { holds: 'screen', w: 540, h: 310, thick: 8, room: 30, cable: true, rail: 28, bed: 256 }),
-  mk('thin-jigsaw', { w: 279.4, h: 355.6, rail: 16, bed: 180 }),
+  mk('thin-jigsaw', { w: 279.4, h: 355.6, rail: 16, bed: 180, stand: 'lean' }),
   mk('hang-only', { stand: 'hang', bed: 180, ornaments: four('fan') }),
   mk('lean-only', { stand: 'lean', extra: 6, rail: 30, cover: 8 }),
 ];

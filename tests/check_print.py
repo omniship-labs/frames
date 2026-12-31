@@ -9,13 +9,14 @@ the slicer says anything floats, breaks or needs supports.
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 import numpy as np, trimesh
 from shapely import Polygon, unary_union
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else 'out'); slicer = shutil.which('prusa-slicer')
 
-SEEN = Path(tempfile.mkdtemp())  # plates already sliced: many frames share a back or a fit test
+SEEN = Path(os.environ.setdefault('SEEN_PLATES', '') or tempfile.mkdtemp())  # plates already sliced: many frames share a back or a fit test
 
 def check(case):
     bad = []; gcode = Path(tempfile.mkdtemp()) / 'plate.gcode'
@@ -50,11 +51,15 @@ def check(case):
         for f in sorted([*(case / 'stl/plates').iterdir(), *(case / 'stl').glob('fit-test*.stl')]):
             key = SEEN / hashlib.sha1(f.read_bytes() + str(bed).encode()).hexdigest(); n += 1
             if key.exists(): continue
-            r = subprocess.run([slicer, '-g', str(f), '-o', str(gcode), '--dont-arrange', '--center', f'{bed/2},{bed/2}', '--bed-shape', f'0x0,{bed}x0,{bed}x{bed},0x{bed}', '--max-print-height', '250',
-                '--nozzle-diameter', '0.4', '--layer-height', '0.2', '--perimeters', '3', '--fill-density', '15%', '--filament-type', 'PLA', '--skirts', '0', '--brim-width', '3'], capture_output=True, text=True)
-            said = r.stdout + r.stderr
-            said = '\n'.join(x for x in said.splitlines() if '=>' not in x)
-            hits = [w for w in ('Low bed adhesion', 'Loose extrusions', 'Floating object part', 'Floating bridge anchors', 'Collapsing overhang', 'Long bridging', 'empty layer', 'outside', 'rror') if w in said]
+            def cut(infill):
+                r = subprocess.run([slicer, '-g', str(f), '-o', str(gcode), '--dont-arrange', '--center', f'{bed/2},{bed/2}', '--bed-shape', f'0x0,{bed}x0,{bed}x{bed},0x{bed}', '--max-print-height', '250',
+                    '--nozzle-diameter', '0.4', '--layer-height', '0.2', '--perimeters', '3', '--fill-density', infill, '--filament-type', 'PLA', '--skirts', '0', '--brim-width', '3'], capture_output=True, text=True, timeout=120)
+                said = '\n'.join(x for x in (r.stdout + r.stderr).splitlines() if '=>' not in x)
+                return r, said, [w for w in ('Low bed adhesion', 'Loose extrusions', 'Floating object part', 'Floating bridge anchors', 'Collapsing overhang', 'Long bridging', 'empty layer', 'outside', 'rror') if w in said]
+            r, said, hits = cut('15%')
+            # The slicer also calls a solid layer laid over its own sparse infill
+            # a long bridge. Only one that is still there with solid infill counts.
+            if hits == ['Long bridging']: r, said, hits = cut('100%')
             g = gcode.read_text() if r.returncode == 0 else ''
             if r.returncode or not g: bad.append(f'{case.name}/{f.name}: slicer failed: {said[-300:]}')
             if hits: bad.append(f'{case.name}/{f.name}: slicer says: ' + ', '.join(hits))
@@ -65,7 +70,8 @@ def check(case):
 
 
 if __name__ == '__main__':
+    os.environ['SEEN_PLATES'] = str(SEEN)
     bad = []
-    with ProcessPoolExecutor(os.cpu_count()) as pool:
+    with ProcessPoolExecutor(os.cpu_count(), mp_context=get_context('spawn')) as pool:
         for line, b in pool.map(check, sorted(p for p in root.iterdir() if p.is_dir())): print(line, flush=True); bad += b
     print('\n'.join(['', *bad]) if bad else '\nAll good'); sys.exit(bool(bad))

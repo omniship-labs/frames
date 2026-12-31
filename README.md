@@ -6,11 +6,14 @@ one zip holds everything as STL or OBJ, laid out for your print bed, with a
 print guide.
 
 - **Size first.** Everything else follows from what goes in the frame.
-- **Locks without tools.** The back slides up from the bottom and two latches
-  click. Squeeze the two tabs to open it. No screws, no glue.
-- **Hang or lean.** Slots for a nail, two printed feet, or both.
-- **Catalog.** 4 edges, 9 corners, 6 corner ornaments, 7 top ornaments and 3
-  patterns. Ornaments are carved into the frame and print with it.
+- **Any shape.** Rectangles, ovals and circles.
+- **Locks without tools.** The back tucks in at the top and clicks shut at the
+  bottom. A fingertip opens it. No screws, no glue.
+- **Hang or lean.** Standard keyholes for a #6 or #8 screw, two printed feet (a
+  curved stand for round frames), or both.
+- **Catalog.** 8 mouldings, 9 corners, 11 corner carvings, 12 for the top and 7
+  for the sides, 6 grains and 5 rows and patterns, and whole styles such as
+  Regency and Royal. Carvings stand out from the frame and print with it.
 - **Big frames** come as jigsaw pieces that press together.
 - **Screens** get a deeper back with a spacer, room for a board and battery,
   and a slot for the cable.
@@ -27,7 +30,8 @@ No install and no build step:
 | File | What it does |
 |---|---|
 | `src/catalog.js` | The catalog, the limits, and `clean()`, which turns anything into a valid recipe |
-| `src/ornaments.js` | The ornament shapes, as 2D outlines |
+| `src/ornaments.js` | The ornament shapes, as 2D outlines that get raised |
+| `src/mouldings.js`, `src/grain.js` | The shape of the rail, and the grain cut into it |
 | `src/geometry.js` | Recipe in, solid parts out. All the printing and locking decisions are here |
 | `src/export.js` | STL, OBJ, bed layout, print guide, zip |
 | `src/worker.js`, `src/engine.js` | Run the geometry off the main thread |
@@ -41,18 +45,21 @@ files are rebuilt from it.
 
 ## How it is made to print
 
-The frame prints face down with supports off and a 3 mm brim. That is why
-ornaments sit level with the face inside a sloped groove instead of standing
-proud of it: raised ones would leave the rest of the frame in the air. Every
-slope is 45 degrees or steeper, and every joint works in the direction the
-layers are strong.
+The frame prints with its back on the bed and its face up, supports off, with a
+3 mm brim. That is what lets the carving stand proud. Everything that would
+hang in the air slopes at 45 degrees instead: the inside of the lip the
+picture rests on, the pockets for the catches, the roof of the keyholes, and
+the underside of anything that reaches past the frame.
 
 `npm test` checks that each part is one closed solid, fits the bed, and that the
-lock holds, slides and releases. `tests/check_print.py` opens the finished files
+lock holds, lets go and tips open. `tests/check_print.py` opens the finished files
 the way a slicer would, then slices every plate in PrusaSlicer and fails on any
-warning:
+warning. (The slicer also calls a solid layer over its own sparse infill a long
+bridge, so that one is checked again with solid infill.)
 
     npm run files && python3 tests/check_print.py out
+
+Or one frame: `node tests/write-files.mjs out throne`.
 
 **Not done yet:** nobody has printed one. Fits (`FITS` in the catalog), latch
 strength, and how firmly jigsaw pieces hold are calculated, not measured.

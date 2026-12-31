@@ -9,18 +9,30 @@ export function createStage(canvas) {
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(30, 1, 1, 8000);
   const orbit = new OrbitControls(cam, canvas); orbit.enableDamping = true; orbit.dampingFactor = 0.12; orbit.enablePan = false;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f86, 1.5));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; scene.add(sun, sun.target);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8f847b, 1.15));
+  const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; scene.add(sun, sun.target);
   const rim = new THREE.DirectionalLight(0xffffff, 0.7); scene.add(rim);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.2 })); wall.receiveShadow = true; scene.add(wall);
   const built = new THREE.Group(); const beds = new THREE.Group(); scene.add(built, beds);
   let state = { mode: 'front', open: 0 }; let want = { open: 0, apart: 0 }; let now = { open: 0, apart: 0 }; let model = null; let moved = false; let fly = null; let alive = true;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
+  // Smooth over gentle bends, so carving looks carved, and keep real edges crisp.
   const geo = ({ pos, idx }) => {
-    const p = new Float32Array(idx.length * 3);
-    for (let i = 0; i < idx.length; i++) { p[i * 3] = pos[idx[i] * 3]; p[i * 3 + 1] = pos[idx[i] * 3 + 1]; p[i * 3 + 2] = pos[idx[i] * 3 + 2]; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
+    const n = idx.length; const p = new Float32Array(n * 3); const out = new Float32Array(n * 3); const face = new Float32Array(n);
+    const start = new Uint32Array(pos.length / 3 + 1); for (let i = 0; i < n; i++) start[idx[i] + 1]++; for (let i = 1; i < start.length; i++) start[i] += start[i - 1];
+    const at = start.slice(); const list = new Uint32Array(n);
+    for (let i = 0; i < n; i += 3) {
+      const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3]; const ux = pos[b] - pos[a]; const uy = pos[b + 1] - pos[a + 1]; const uz = pos[b + 2] - pos[a + 2]; const vx = pos[c] - pos[a]; const vy = pos[c + 1] - pos[a + 1]; const vz = pos[c + 2] - pos[a + 2];
+      face[i] = uy * vz - uz * vy; face[i + 1] = uz * vx - ux * vz; face[i + 2] = ux * vy - uy * vx;
+      for (let k = 0; k < 3; k++) { const v = idx[i + k]; list[at[v]++] = i; p.set(pos.subarray(v * 3, v * 3 + 3), (i + k) * 3); }
+    }
+    for (let i = 0; i < n; i++) {
+      const f = i - (i % 3); const [x, y, z] = [face[f], face[f + 1], face[f + 2]]; const l = Math.hypot(x, y, z) || 1; let [sx, sy, sz] = [0, 0, 0]; const v = idx[i];
+      for (let k = start[v]; k < start[v + 1]; k++) { const g = list[k]; const [a, b, c] = [face[g], face[g + 1], face[g + 2]]; const m = Math.hypot(a, b, c); if (a * x + b * y + c * z >= 0.8 * l * m) { sx += a; sy += b; sz += c; } }
+      const q = Math.hypot(sx, sy, sz) || 1; out[i * 3] = sx / q; out[i * 3 + 1] = sy / q; out[i * 3 + 2] = sz / q;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(out, 3)); return g;
   };
   const wipe = (g) => { for (const c of [...g.children]) { g.remove(c); c.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); } };
   const paint = (hex, k = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(k), roughness: 0.62, metalness: 0 });
@@ -43,9 +55,11 @@ export function createStage(canvas) {
       const o = new THREE.Mesh(geo(p.mesh), paint(color, TONES[p.kind] || 1)); o.castShadow = o.receiveShadow = true;
       o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); o.userData = { kind: p.kind, c }; built.add(o);
     }
-    const { w, h, z } = info.picture; const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds === 'screen'), roughness: 0.8 }));
-    art.rotation.y = Math.PI; art.position.z = z; art.userData = { kind: 'art', c: new THREE.Vector3() }; art.receiveShadow = true; built.add(art);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, h, Math.max(0.3, info.recipe.thick - 0.1)), paint(info.recipe.holds === 'screen' ? '#2b2d2c' : '#efeae0')); slab.position.z = z + 0.05 + Math.max(0.3, info.recipe.thick - 0.1) / 2; slab.userData = { kind: 'art', c: new THREE.Vector3() }; built.add(slab);
+    const { w, h, z } = info.picture; const thick = Math.max(0.3, info.recipe.thick - 0.1); const disc = info.round;
+    const flat = disc ? new THREE.CircleGeometry(0.5, 96).scale(w, h, 1) : new THREE.PlaneGeometry(w, h); const art = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds === 'screen'), roughness: 0.8 }));
+    art.rotation.y = Math.PI; art.position.z = z; art.userData = { kind: 'art', c: new THREE.Vector3(), z }; art.receiveShadow = true; built.add(art);
+    const block = disc ? new THREE.CylinderGeometry(0.5, 0.5, thick, 96).rotateX(Math.PI / 2).scale(w, h, 1) : new THREE.BoxGeometry(w, h, thick);
+    const slab = new THREE.Mesh(block, paint(info.recipe.holds === 'screen' ? '#2b2d2c' : '#efeae0')); slab.userData = { kind: 'art', c: new THREE.Vector3(), z: z + 0.25 + thick / 2 }; built.add(slab);
     built.rotation.y = Math.PI; // the front faces us
     const bed = info.recipe.bed; const cols = Math.max(1, Math.round(Math.sqrt(m.beds.length * Math.min(2, Math.max(0.6, cam.aspect))))); const rows = Math.ceil(m.beds.length / cols); const pitch = bed + 26;
     m.beds.forEach((b, i) => {
@@ -61,10 +75,11 @@ export function createStage(canvas) {
   const pose = () => {
     const { info } = model; const far = Math.max(info.outer[0], info.outer[1]); const a = now.apart; const D = info.depth;
     for (const o of built.children) {
-      const { kind, c } = o.userData; const base = o.geometry.type === 'PlaneGeometry' ? info.picture.z : o.geometry.type === 'BoxGeometry' ? info.picture.z + 0.05 + Math.max(0.3, info.recipe.thick - 0.1) / 2 : 0;
+      const { kind, c, z: base = 0 } = o.userData;
       let x = 0; let y = 0; let z = 0;
       if (kind === 'frame' && info.split) { x = Math.sign(Math.round(c.x / 5)) * a * far * 0.05; y = Math.sign(Math.round(c.y / 5)) * a * far * 0.05; }
-      if (kind === 'art') z = a * far * 0.2; if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { z = a * (far * 0.56 + D); y = -now.open * info.slide * 0.62; }
+      if (kind === 'art') z = a * far * 0.2; if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { // tips out around its top edge
+        const q = now.open * 0.62; o.rotation.x = -q; z = a * (far * 0.56 + D) + info.zc - (info.zc * Math.cos(q) - info.pivot * Math.sin(q)); y = info.pivot - (info.pivot * Math.cos(q) + info.zc * Math.sin(q)); }
       if (kind === 'foot') { y = -a * far * 0.14; o.visible = state.mode !== 'back' || a > 0.01; }
       o.position.set(x, y, base + z);
     }
@@ -79,7 +94,7 @@ export function createStage(canvas) {
     const target = new THREE.Vector3(0, print ? 0 : -h * 0.05, mode === 'apart' ? -Math.max(w, h) * 0.24 : 0); const to = new THREE.Vector3(...dir).normalize().multiplyScalar(dist).add(target);
     wall.visible = !print && mode === 'front'; wall.scale.set(5000, 5000, 1); wall.position.z = -info.depth - 0.5;
     const s = print ? beds.userData.size * 0.75 : Math.max(w, h); sun.position.set(-s * 0.7, s * 1.1, s * (mode === 'front' || print ? 1.5 : -1.2)); rim.position.set(s, s * 0.3, mode === 'front' ? -s : s);
-    if (mode === 'front') sun.position.set(-s * 0.75, s, s * 1.3);
+    if (mode === 'front') sun.position.set(-s * 0.95, s * 1.15, s * 0.95);
     const sc = sun.shadow.camera; sc.left = sc.bottom = -s * 1.1; sc.right = sc.top = s * 1.1; sc.near = 1; sc.far = s * 6; sc.updateProjectionMatrix();
     orbit.minDistance = dist * 0.25; orbit.maxDistance = dist * 2.5;
     if (jump === false) return; moved = false;

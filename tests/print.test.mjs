@@ -9,25 +9,34 @@ const M = await Module(); M.setup(); const { Manifold } = M;
 const touch = (a, b) => { const x = a.intersect(b); const v = x.volume(); x.delete(); return v; };
 const group = (r, ...k) => Manifold.union(r.parts.filter((p) => k.includes(p.kind)).map((p) => p.solid));
 
-for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recipe) }]) test(c.name, () => {
+const part = process.env.PART; // PART=0..3 runs a quarter, to run them side by side
+for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recipe) }].filter((_, i) => part === undefined || i % 4 === +part)) test(c.name, () => {
   const r = build(M, c.recipe); const { info } = r;
   assert.ok(info.fits, 'cuts found');
   for (const p of r.parts) {
+    assert.ok(p.volume > 700, `${p.id} is not a crumb`);
     assert.ok(p.ok, `${p.id} is one closed solid`);
     if (p.print) { assert.ok(p.print.size[0] <= info.usable + 0.01 && p.print.size[1] <= info.usable + 0.01, `${p.id} fits the bed: ${p.print.size}`); }
   }
   const frame = group(r, 'frame'); const back = group(r, 'back'); const at = (m, v) => m.translate(v);
+  const D = info.depth; const g = info.reach - info.gap; const [EX, EY] = [info.recipe.w / 2 + g, info.recipe.h / 2 + g];
   assert.ok(touch(frame, back) < 0.01, 'closed back clears the frame');
-  assert.ok(touch(frame, at(back, [0, -1, 0])) > 0.5, 'latches stop it sliding out');
-  assert.ok(touch(frame, at(back, [0, 0, 1])) > 5, 'it cannot be pulled off backwards');
-  assert.ok(touch(frame, at(back, [0, 1.5, 0])) > 5, 'it stops at the top');
-  // With the latch zone taken off (what squeezing does) it slides freely.
-  const bb = back.boundingBox(); const slim = back.intersect(Manifold.cube([bb.max[0] * 2 - 38, 1e3, 1e3], true)).add(back.trimByPlane([0, 1, 0], bb.min[1] + 45));
-  for (const y of [-2, -9, -30, -80]) assert.ok(touch(frame, at(slim, [0, y, 0])) < 0.01, `slides at ${y}`);
-  // The pushed-in tab itself clears the channel on the way.
-  const tab = back.trimByPlane([0, -1, 0], -(bb.min[1] + 17.9)).trimByPlane([1, 0, 0], bb.max[0] - 1.61 - 17);
-  for (const y of [0, -3, -12]) assert.ok(touch(frame, at(tab, [-1.75, y, 0])) < 0.01, `squeezed tab clears at ${y}`);
-  const pic = Manifold.cube([info.recipe.w, info.recipe.h, info.recipe.pane + info.recipe.thick]).translate([-info.recipe.w / 2, -info.recipe.h / 2, info.lip]);
+  assert.ok(info.latches.length && info.lugs.length, 'it has a latch and a tongue');
+  assert.ok(touch(frame, at(back, [0, 0, 1])) > 2, 'it cannot be pulled off');
+  assert.ok(touch(frame, at(back, [0, 0, -1])) > 2, 'or pushed in');
+  for (const v of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]) assert.ok(touch(frame, at(back, v)) > 1, `or moved by ${v}`);
+  // With the latches pulled in it tips out around its top edge.
+  const plate = (info.round ? Manifold.cylinder(99, 1, 1, 180, true).scale([EX + 0.05, EY + 0.05, 1]) : Manifold.cube([2 * EX + 0.1, 2 * EY + 0.1, 99], true)).add(Manifold.cube([2 * EX - 1, EY, 99], true).translate([0, EY, 0]));
+  const loose = back.intersect(plate.translate([0, 0, D]));
+  for (const a of [1, 3, 8, 20]) assert.ok([0, -0.3, -0.6, -1, -1.5, -2, -2.5].some((dy) => [0, 0.2, 0.4, 0.8].some((dz) => touch(frame, loose.translate([0, -EY, -D + 1.5]).rotate([-a, 0, 0]).translate([0, EY + dy, D - 1.5 + dz])) < 0.01)), `tips out at ${a} degrees`);
+  // A tab can move far enough to let go, without touching the rest of the back.
+  for (const l of info.latches) {
+    const y = info.round ? EY * Math.sqrt(1 - (l.c / EX) ** 2) : EY; const zone = Manifold.cube([16.02, 13.52 + 4, 99], true).translate([l.c, -y + 13.52 / 2 - 2, D]);
+    const tab = back.intersect(zone); const rest = back.subtract(zone.add(Manifold.cube([l.long + 9, 60, 99], true).translate([l.c - l.dir * (l.long + 9) / 2, -y, D])));
+    const up = at(tab, [0, 1.85, 0]); assert.ok(touch(up, rest) < 0.01, 'the tab has room to move'); assert.ok(touch(frame, at(up, [0, 0, 2.5])) < 0.01, 'and lets go');
+  }
+  const deep = info.recipe.pane + info.recipe.thick;
+  const pic = (info.round ? Manifold.cylinder(deep, 1, 1, 128).scale([info.recipe.w / 2, info.recipe.h / 2, 1]) : Manifold.cube([info.recipe.w, info.recipe.h, deep]).translate([-info.recipe.w / 2, -info.recipe.h / 2, 0])).translate([0, 0, info.picture.z]);
   assert.ok(touch(frame, pic) < 0.01 && touch(back, pic) < 0.01, 'the picture fits');
   if (info.recipe.holds === 'screen') { const s = group(r, 'spacer'); assert.ok(touch(s, pic) < 0.01 && touch(s, frame) < 0.01 && touch(s, back) < 0.01, 'the spacer fits'); }
   const fr = r.parts.filter((p) => p.kind === 'frame' || p.kind === 'back');
@@ -36,6 +45,13 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     const a = fr[0].solid; const rest = Manifold.union(fr.slice(1).filter((p) => p.kind === 'frame').map((p) => p.solid));
     const b = a.boundingBox(); const cy = (b.min[1] + b.max[1]) / 2; const cx = (b.min[0] + b.max[0]) / 2;
     assert.ok(touch(rest, at(a, [Math.abs(cx) > 5 ? Math.sign(cx) * 1.5 : 0, cy > 5 ? 1.5 : 0, 0])) > 1, 'pieces cannot be pulled apart flat');
+  }
+  if (info.hang) { // a #8 screw: 8.3 mm head, 4.2 mm shank, head 3 mm out from the wall
+    const y = info.key; const xs = info.apart ? [-info.apart / 2, info.apart / 2] : [0];
+    for (const x of xs) {
+      const head = (dy) => Manifold.cylinder(1.9, 4.15, 4.15, 32).add(Manifold.cylinder(8, 2.1, 2.1, 32)).translate([x, y + dy, D - 5]);
+      assert.ok(touch(frame, head(0)) < 0.01, 'the head goes in'); assert.ok(touch(frame, head(4.9)) < 0.01, 'the frame drops onto it'); assert.ok(touch(frame, head(4.9).translate([0, 0, 3])) > 5, 'and cannot fall off the wall');
+    }
   }
   const feet = r.parts.filter((p) => p.kind === 'foot');
   if (feet.length) { assert.ok(touch(frame, Manifold.union(feet.map((f) => f.solid))) < 0.01, 'feet clear the frame'); }

@@ -4,7 +4,7 @@ on:
   pull_request:
 permissions: { contents: read }
 jobs:
-  frames:
+  parts:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -12,9 +12,19 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm test
+  slice: # every plate, in four parts side by side
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { lane: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - name: Slice every plate
         run: |
           sudo apt-get update -qq && sudo apt-get install -yqq prusa-slicer
           python3 -m venv /tmp/py && /tmp/py/bin/pip -q install trimesh numpy scipy networkx shapely
-          npm run files
+          node tests/write-files.mjs out ${{ matrix.lane }}/4
           /tmp/py/bin/python tests/check_print.py out

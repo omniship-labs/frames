@@ -105,8 +105,8 @@ const mm = (v) => `${Math.round(v * 10) / 10} mm`;
 
 /** Which way up each kind of part prints best. The files are already turned this way. */
 export const LAY = {
-  frame: { up: 'Face down', why: 'The front lies on the bed, so carvings come out crisp and nothing hangs in the air.' },
-  back: { up: 'Outside down', why: 'The latch springs lie flat, so each layer runs along them and they bend instead of snapping.' },
+  frame: { up: 'Face up', why: 'The carving stands proud on top, and everything under it slopes, so nothing hangs in the air.' },
+  back: { up: 'Inside down', why: 'The latch springs lie flat, so each layer runs along them and they bend instead of snapping.' },
   spacer: { up: 'Back edge down', why: 'The posts grow straight up from a flat ring, with no overhangs.' },
   foot: { up: 'On its side', why: 'Layers follow the shape of the foot, so it will not split at the slot.' },
 };
@@ -119,20 +119,20 @@ export function guide(info, parts, beds) {
   if (n('back') > 1) steps.push(`Press the ${n('back')} back pieces together the same way.`);
   steps.push(p.holds === 'screen' ? 'Put the screen in from behind, facing out.' : p.pane ? 'Put the clear sheet in from behind, then the picture, facing out.' : 'Put the picture in from behind, facing out.');
   if (n('spacer')) steps.push(`Set the spacer behind it, open side towards the screen. The board and battery go inside it${info.cable ? ', and the cable leaves through the slot at the bottom' : ''}.`);
-  steps.push('Slide the back up from the bottom edge until both latches click.');
-  steps.push('To open it, put a fingertip in each round hole, pull the two tabs towards each other and slide the back out.');
-  if (info.hang) steps.push('To hang it, hook the slot at the top over a nail or screw head up to 6 mm wide. Leave the head about 3 mm out from the wall.');
-  if (n('foot')) steps.push('To lean it, drop the bottom edge into the two feet.');
+  steps.push(`Tuck the tongues at the top of the back into the frame, then press the bottom in until ${info.latches.length > 1 ? 'the latches click' : 'the latch clicks'}${info.snaps.length ? ', and press along the sides' : ''}.`);
+  steps.push(`To open it, put a fingertip in ${info.latches.length > 1 ? 'each round hole, pull the tabs' : 'the round hole, pull the tab'} up and tip the back out.`);
+  if (info.hang) steps.push(`To hang it, put ${info.apart ? `two #6 or #8 screws in the wall, level and ${Math.round(info.apart / 25.4)} in (${mm(info.apart)}) apart centre to centre` : 'one #6 or #8 screw in the wall'}, with the head about 3 mm out. The head goes in the round part of the keyhole, then the frame drops onto it.`);
+  if (n('foot')) steps.push(info.round ? 'To lean it, set the bottom of the frame in the curved stand.' : 'To lean it, drop the bottom edge into the two feet.');
   const print = [
     'Every part is already turned the best way up. Leave it as it lies in the file, with supports off:',
     ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', back: 'Back', spacer: 'Spacer', foot: 'Feet' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
     '0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill, and a 3 mm brim to hold the edges down. PLA or PETG both work.',
-    'The face of the frame prints against the bed, so a textured plate gives a textured face.',
+    'For a smoother carving, print the frame with 0.12 mm layers. It takes longer.',
     'Print fit-test first. If the back is too tight or too loose, change Fit in the app and try again.',
   ];
   const need = [];
   if (p.pane) need.push(`a clear sheet, ${mm(p.w)} × ${mm(p.h)} × ${mm(p.pane)}`);
-  if (info.hang) need.push('a nail or screw in the wall');
+  if (info.hang) need.push(info.apart ? 'two #6 or #8 screws for the wall' : 'a #6 or #8 screw for the wall');
   return { steps, print, need, beds: beds.length, bed: p.bed };
 }
 

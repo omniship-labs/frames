@@ -2,37 +2,40 @@
 //
 // Axes, looking at the frame from the front: x runs LEFT, y up, z away from
 // the viewer (that is what a right-handed space looks like from this side).
-// The front face is at z = 0 and the wall side at z = depth. All numbers are
-// millimetres.
+// The highest part of the moulding is at z = 0, carvings rise in front of it
+// (z below 0) and the wall side is at z = depth. All numbers are millimetres.
 //
-// Everything is shaped to print without supports: the frame prints face down,
-// so every surface that faces the bed is flat on it, slopes at 45 degrees or
-// steeper, or is a short bridge.
+// Everything is shaped to print without supports. The frame prints with its
+// back on the bed and its face up, so carvings can stand proud, and every
+// surface that looks down slopes at 45 degrees or is a short bridge.
 
 import { clean, FITS } from './catalog.js';
-import { circle, hullPoly, rect, placeArt } from './ornaments.js';
+import { grain, GRAINS, gutter } from './grain.js';
+import { heightAt, moulding } from './mouldings.js';
+import { along, around, circle, CORNER_ART, CREST_ART, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, SIDE_ART } from './ornaments.js';
 
-const PIC_GAP = 0.5; // space around the picture, each side
-const SHELF = 2.6; // how far the back panel reaches past the picture
-const PANEL = 3.2; // space the back panel takes
-const BEV = 1.6; // the 45 degree edge that holds the panel in
-const LIP = 3.2; // thinnest front lip
-const HOOK = 1.6; // how far each latch sticks out
-const LATCH = 44; // length of the latch springs
-const PAD = 16; // width of the finger tabs
+const EDGE = 1.4; // how thick the frame is right at the picture
+const SHELF = 1.2; // how far the back reaches past the picture
+const PANEL = 4; // space the back takes
+const LEDGE = 1.3; // what the catches hook behind
+const HOOK = 1.6; // how far a latch sticks out
+const SNAP = 1.1; // the same for the side snaps on big backs
+const LUG = 1.8; // and for the fixed tongues at the top
+const BEAM = 2.6; // how thick a latch spring is
+const LATCH = 36; // and how long
+const PAD = 8; // half the width of a finger tab
+const TAB = 13.5; // and its height
 const BED_EDGE = 4; // rim of the print bed kept for a 3 mm brim
-const CARVE = 1.3; // how deep the groove around an ornament goes
+// A standard keyhole for a #6 or #8 screw: the head goes in the round end and
+// the shank slides up the slot.
+const KEY = { head: 4.5, shank: 2.3, drop: 5, deep: 5.2, roof: 2, wall: 1, tuck: 2.45 };
 const KNOB = 6.5; // how far a jigsaw tab reaches
 
 const at = (poly, z) => poly.map(([x, y]) => [x, y, z]);
-
-/** Inset of a profile (list of [z, inset]) at height z. */
-const insetAt = (pts, z) => {
-  for (let i = 1; i < pts.length; i++) {
-    const [z0, a] = pts[i - 1]; const [z1, b] = pts[i];
-    if (z <= z1) return a + ((b - a) * (z - z0)) / (z1 - z0);
-  }
-  return 0;
+/** The spot nearest to `want` between lo and hi that keeps clear of [spot, distance] pairs. */
+const near = (want, lo, hi, avoid) => {
+  for (let k = 0; k <= hi - lo; k += 0.5) for (const v of [want + k, want - k]) if (v >= lo && v <= hi && avoid.every(([a, r]) => Math.abs(v - a) >= r)) return v;
+  return null;
 };
 
 /** Sizes that follow from a recipe, before anything is built. */
@@ -40,60 +43,107 @@ export function plan(input) {
   const recipe = clean(input);
   const seen = ([a, b, c, e]) => [b, a, e, c]; // recipes name corners as seen from the front
   const p = { ...recipe, corners: seen(recipe.corners), ornaments: seen(recipe.ornaments) };
+  const round = p.shape !== 'rect';
+  if (round) { p.corners = ['square', 'square', 'square', 'square']; p.ornaments = ['none', 'none', 'none', 'none']; }
   const notes = [];
   const gap = FITS.find((f) => f.id === p.fit).gap;
   const usable = p.bed - 2 * BED_EDGE;
   const W = p.w / 2; const H = p.h / 2;
-  const pocket = p.pane + p.thick + p.room + 0.3;
+  const stack = p.pane + p.thick + p.room; // what goes between the front and the back
+  const R = Math.min(SHELF, Math.max(0.6, stack + 0.28)); // how far the back's recess reaches past the picture
+  const up = (x, a, b) => (x >= a ? 0 : b * Math.sqrt(1 - (x / a) ** 2));
   let rail = p.rail;
   let d;
   // Jigsaw tabs need some width, so widen a thin rail until they fit.
   for (;; rail += 0.5) {
     const OX = W - p.cover + rail; const OY = H - p.cover + rail;
     const lobes = p.corners.map((c) => (LOBED.includes(c) ? lobeReach(rail) : 0));
-    const solid = rail - p.cover - PIC_GAP; // rail width beside the picture
-    const free = solid - SHELF; // rail width beside the back panel
-    const s = Math.min(1.5, Math.max(0.8, rail / 20), (OX - 2) / 41); // ornament scale
-    const art = placeArt({ corners: p.ornaments, crest: p.crest, OX, OY, mid: rail / 2, s });
+    const free = rail - p.cover - R; // rail width beside the back
+    // Ornament scale: as wide as the rail likes, as long as the sides allow.
+    const long = Math.max(0, ...p.ornaments.map((o) => (CORNER_ART[o] ? reachOf(CORNER_ART[o]()) + 2 : 0)));
+    const topL = CREST_ART[p.crest] ? reachOf(CREST_ART[p.crest]()) + 2 : 0; const sideL = SIDE_ART[p.sides] ? reachOf(SIDE_ART[p.sides]()) + 2 : 0;
+    const roomX = round ? 1.1 * (OX - rail / 2) : OX - rail / 2; const roomY = round ? 1.1 * (OY - rail / 2) : OY - rail / 2;
+    const s = Math.max(0.6, Math.min(1.5, rail / 20, roomX / (long + topL || 1), roomY / (long + sideL || 1)));
+    const groups = placeArt({ corners: p.ornaments, crest: p.crest, sides: p.sides, OX, OY, mid: rail / 2, s, round });
+    const art = groups.flatMap((g) => g.list.map((e) => ({ poly: outline(e).map((q) => moved(g.move, q)), where: g.where })));
     // how far anything sticks out past each edge: left, right, bottom, top
     const over = [Math.max(lobes[0], lobes[3]), Math.max(lobes[1], lobes[2]), Math.max(lobes[2], lobes[3]), Math.max(lobes[0], lobes[1])];
     for (const { poly } of art) for (const [x, y] of poly) { over[0] = Math.max(over[0], -OX - x); over[1] = Math.max(over[1], x - OX); over[2] = Math.max(over[2], -OY - y); over[3] = Math.max(over[3], y - OY); }
-    const split = 2 * OX + over[0] + over[1] > usable || 2 * OY + over[2] + over[3] > usable;
-    let lip = LIP + p.extra;
-    if (split) lip = Math.max(lip, 5 - pocket);
-    const zc = lip + pocket; const D = zc + PANEL;
-    const outer = outerProfile(p.profile, rail, D);
-    const inner = innerProfile(p.profile);
+    const wide = 2 * OX + over[0] + over[1] > usable; const split = wide || 2 * OY + over[2] + over[3] > usable;
     const knob = Math.min(9, free - 3.4); // width of a jigsaw tab's head
-    d = { recipe, p, gap, usable, W, H, OX, OY, lobes, over, art, s, split, lip, zc, D, outer, inner, solid, free, knob, rail, pocket };
-    if (!split || knob >= 6 || rail > 60) break;
-  }
-  if (rail > p.rail) notes.push(`The rail is ${rail} mm wide here, so the jigsaw tabs have room.`);
-  d.CW = W + PIC_GAP + SHELF; d.CH = H + PIC_GAP + SHELF;
 
-  // Where to cut, keeping clear of corners, carvings, hanging slots and cable.
-  const busyX = []; const busyY = []; const { OX, OY, art } = d;
-  const reach = [0, 1, 2, 3].map(() => [rail + 10, rail + 10]);
-  for (const { poly, where } of art) {
-    const xs = poly.map((q) => q[0]); const ys = poly.map((q) => q[1]);
-    if (where === 'top') busyX.push([Math.min(...xs) - 9, Math.max(...xs) + 9]);
-    else { reach[where][0] = Math.max(reach[where][0], OX - Math.min(...xs.map(Math.abs)) + 9); reach[where][1] = Math.max(reach[where][1], OY - Math.min(...ys.map(Math.abs)) + 9); }
+    // From the front: moulding, a thin edge at the picture, a 45 degree slope
+    // the picture's rim rests on, then the recess for the back.
+    const shape = moulding(p.profile, rail, p.relief); const sight = shape.at(-1)[1];
+    const keyFace = Math.max(...shape.filter(([u]) => u < free).map((q) => q[1])); // lowest face over a keyhole
+    const thin = sight + EDGE + p.extra + p.cover + stack + 0.28 + PANEL; // depth if nothing else asks for more
+    const extra = p.extra + Math.max(0, p.stand === 'lean' ? 0 : keyFace + 1.5 + KEY.deep + KEY.roof - thin);
+    const za = sight + EDGE + extra; const pic = za + p.cover + 0.08; const zc = Math.max(pic + stack + 0.2, za + p.cover + R); const D = zc + PANEL;
+
+    const CW = W + R; const CH = H + R; // half the recess
+    const fall = round ? OY - up(wide ? 25.4 + KEY.head : KEY.head, OX, OY) : 0; // how much a round top drops beside the keyhole
+    const tuck = Math.max(0, 2 * KEY.head + KEY.drop + 2 * KEY.wall - (free - fall)); // on a slim rail the round end reaches a little into the back's edge, which gets a matching notch
+    const keyed = p.stand === 'lean' || tuck <= KEY.tuck; const keyY = CH + KEY.wall + KEY.head - tuck;
+    d = { round, groups, CW, CH, R, up, keyed, keyY, tuck, recipe, p, gap, usable, W, H, OX, OY, lobes, over, art, s, split, stack, shape, sight, za, pic, zc, D, free, knob, rail };
+    if (((!split || knob >= 6) && keyed) || rail > 60) break;
   }
-  busyX.push([-1e3, -OX + Math.max(reach[0][0], reach[3][0])], [OX - Math.max(reach[1][0], reach[2][0]), 1e3]);
-  busyY.push([-1e3, -OY + Math.max(reach[2][1], reach[3][1], LATCH + 8)], [OY - Math.max(reach[0][1], reach[1][1]), 1e3]);
-  d.hang = [];
-  d.slot = Math.min(7, d.free - 5.6); // height of the hanging slot
-  if (p.stand !== 'lean') {
-    if (d.slot < 4.5) notes.push('The rail is too narrow for a hanging slot. Make it wider, or lean the frame.');
-    else { d.hang = 2 * OX > 230 ? [-0.5 * OX, 0.5 * OX] : [0]; for (const x of d.hang) busyX.push([x - 18, x + 18]); }
-  }
-  d.cableAt = p.cable && d.pocket >= 3 ? 0 : null;
-  if (d.cableAt !== null) busyX.push([-17, 17]);
-  const x = cuts(OX, d.over[0], d.over[1], usable, busyX); const y = cuts(OY, d.over[2], d.over[3], usable, busyY);
-  d.cutsX = x.at; d.cutsY = y.at;
-  if (!x.ok || !y.ok) notes.push('Some pieces are bigger than your print bed. Pick a bigger bed or a plainer frame.');
-  d.fits = x.ok && y.ok;
+  if (rail > p.rail) notes.push(`The rail is ${rail} mm wide here, to hold ${p.stand === 'lean' ? 'the joints' : 'the keyhole for the screw'}.`);
   d.notes = notes;
+
+  // Where to cut, keeping clear of corners, carvings, keyholes and cable.
+  const { OX, OY, art, CW, CH } = d;
+  d.cableAt = p.cable && d.stack >= 3 ? 0 : null;
+  if (round) {
+    // Cut through the middle, where the rim runs straight.
+    const wide = 2 * OX + d.over[0] + d.over[1] > usable; const tall = 2 * OY + d.over[2] + d.over[3] > usable;
+    d.cutsX = wide ? [0] : []; d.cutsY = tall ? [0] : [];
+    d.fits = (!wide || OX + Math.max(d.over[0], d.over[1]) + KNOB <= usable) && (!tall || OY + Math.max(d.over[2], d.over[3]) + KNOB <= usable);
+    d.hang = p.stand === 'lean' || !d.keyed ? [] : wide ? [-25.4, 25.4] : [0];
+    if (d.cableAt !== null && wide) d.cableAt = 30;
+  } else {
+    const busyX = []; const busyY = []; const softX = []; const softY = [];
+    const reach = [0, 1, 2, 3].map(() => [rail + 10, rail + 10]);
+    for (const { poly, where } of art) {
+      const xs = poly.map((q) => q[0]); const ys = poly.map((q) => q[1]);
+      if (where === 'side') softY.push([Math.min(...ys) - 9, Math.max(...ys) + 9]);
+      else if (where === 'top') softX.push([Math.min(...xs) - 9, Math.max(...xs) + 9]);
+      else { reach[where][0] = Math.max(reach[where][0], OX - Math.min(...xs.map(Math.abs)) + 9); reach[where][1] = Math.max(reach[where][1], OY - Math.min(...ys.map(Math.abs)) + 9); }
+    }
+    busyX.push([-1e3, -OX + Math.max(reach[0][0], reach[3][0])], [OX - Math.max(reach[1][0], reach[2][0]), 1e3]);
+    busyY.push([-1e3, -OY + Math.max(reach[2][1], reach[3][1])], [OY - Math.max(reach[0][1], reach[1][1]), 1e3]);
+    d.hang = [];
+    if (p.stand !== 'lean') {
+      // Two for a wide frame, a round number of inches apart (16 in is a stud).
+      const pairs = [16, 12, 10, 8, 6, 4].map((n) => n * 25.4).filter((g) => g <= 1.3 * OX);
+      d.hang = 2 * OX > 230 && pairs.length ? [-pairs[0] / 2, pairs[0] / 2] : [0]; for (const x of d.hang) busyX.push([x - 15, x + 15]);
+    }
+    if (d.cableAt !== null) busyX.push([-17, 17]);
+    // Miss the top and side carvings too if there is any way to.
+    const best = (O, lo, hi, busy, soft) => { const a = cuts(O, lo, hi, usable, [...busy, ...soft]); return a.ok ? a : cuts(O, lo, hi, usable, busy); };
+    const x = best(OX, d.over[0], d.over[1], busyX, softX); const y = best(OY, d.over[2], d.over[3], busyY, softY);
+    d.cutsX = x.at; d.cutsY = y.at; d.fits = x.ok && y.ok;
+  }
+  if (!d.fits) notes.push(`Some pieces are bigger than your print bed. Pick a bigger bed or a ${round ? 'smaller' : 'plainer'} frame.`);
+
+  // The back: tongues at the top, latches at the bottom, and snaps down the
+  // sides when it comes in pieces. Each column of pieces gets its own.
+  const E = CW - gap; const F = CH - gap; const room = usable - KNOB - 2 * HOOK;
+  const px = 2 * E + 2 * SNAP <= usable ? 1 : Math.ceil((2 * E) / room); const py = 2 * F + HOOK + LUG <= usable ? 1 : Math.ceil((2 * F) / room);
+  const split = (O, n) => Array.from({ length: n - 1 }, (_, i) => -O + (2 * O * (i + 1)) / n);
+  d.backX = split(E, px); d.backY = split(F, py); d.lugs = []; d.latches = []; d.snaps = [];
+  const cols = [-E, ...d.backX, E].slice(0, -1).map((v, i) => [v, [...d.backX, E][i]]);
+  d.lugHalf = round ? 5 : 7; // on a round frame they sit close together, so the back can tip on them
+  const noLug = [...d.hang.map((v) => [v, KEY.head + d.lugHalf + 3]), ...d.cutsX.map((v) => [v, 11])]; const noLatch = [...d.cutsX.map((v) => [v, 13]), ...(d.cableAt === null ? [] : [[d.cableAt, 13.5]])];
+  for (const [a, b] of cols) {
+    const mid = (a + b) / 2; const q = b - a; const one = px > 1 && q < 150;
+    for (const w of round ? (px > 1 ? [mid > 0 ? 12.5 : -12.5] : d.hang.length > 1 ? [0] : [-12.5, 12.5]) : one ? [mid] : [mid - q * 0.275, mid + q * 0.275]) { const v = near(w, a + 10, b - 10, noLug); if (v !== null && d.lugs.every((l) => Math.abs(l - v) > 14)) d.lugs.push(v); }
+    for (const w of round ? [px > 1 ? mid * 0.8 : mid] : q < 190 ? [mid] : [mid - q / 4, mid + q / 4]) {
+      const v = near(w, a + 11, b - 11, noLatch); if (v === null) continue;
+      const left = v - a; const right = b - v; const dir = Math.abs(left - right) < 1 ? 1 : left > right ? 1 : -1; const most = Math.max(left, right) - (round ? 0.3 * E : 5);
+      d.latches.push({ c: v, dir, long: Math.min(LATCH, most) }); // the spring runs from c to c - dir * long
+    }
+  }
+  if (py > 1 && !round) { const rows = [-F, ...d.backY, F]; for (let i = 0; i < py; i++) { const v = near((rows[i] + rows[i + 1]) / 2, rows[i] + 46, rows[i + 1] - 12, d.cutsY.map((c) => [c, 13])); if (v !== null) d.snaps.push({ c: v, dir: 1, long: LATCH }); } }
   return d;
 }
 
@@ -117,32 +167,54 @@ function cuts(O, lo, hi, usable, busy) {
 
 const LOBED = ['block', 'disc', 'clover', 'diamond'];
 const lobeReach = (rail) => Math.max(5, rail * 0.27);
+const PROUD = 1; // how far corner blocks stand in front of the moulding
 
-function outerProfile(id, rail, D) {
-  const k = rail / 20;
-  if (id === 'bevel') { const b = Math.min(5 * Math.min(k, 1.5), D - 1.5); return [[0, b], [b, 0], [D, 0]]; }
-  if (id === 'round') {
-    const r = Math.min(9 * Math.min(k, 1.4), (D - 1) / 0.708); const out = [];
-    for (let i = 0; i <= 6; i++) { const a = Math.PI / 4 + (i / 6) * (Math.PI / 4); out.push([r * (Math.SQRT1_2 - Math.cos(a)), r * (1 - Math.sin(a))]); }
-    out[6][1] = 0; out.push([D, 0]); return out;
-  }
-  if (id === 'step') {
-    const f = Math.min(Math.min(k, 1.5), (D - 0.8) / 6.3);
-    return [[0, 4.5], [1, 4.5], [3, 2.5], [3.8, 2.5], [6.3, 0]].map(([z, i]) => [z * f, i * f]).concat([[D, 0]]);
-  }
-  return [[0, 0.5], [0.5, 0], [D, 0]];
+/** The outline of the rail u in from the outside, corner by corner. */
+function inset(d, u, n = 191) { // a round frame's own number of sides, so its edges miss those of the opening
+  const { p, OX, OY, rail, free, round } = d;
+  if (round) return [ellipse(OX - u, OY - u, n)];
+  const SX = [-1, 1, 1, -1]; const SY = [1, 1, -1, -1]; const bite = Math.max(2, free - 2);
+  return [3, 2, 1, 0].map((i) => { // counter-clockwise from bottom left; one point where a corner has run out
+    const x = SX[i] * (OX - u); const y = SY[i] * (OY - u); const kind = p.corners[i];
+    if (kind === 'round') {
+      const r = Math.min(rail * 0.9, bite * 1.5) - u; if (r <= 1e-6) return [[x, y]];
+      const from = { 3: Math.PI, 2: 1.5 * Math.PI, 1: 0, 0: 0.5 * Math.PI }[i];
+      return Array.from({ length: 13 }, (_, k) => { const a = from + (k / 12) * (Math.PI / 2); return [x - SX[i] * r + r * Math.cos(a), y - SY[i] * r + r * Math.sin(a)]; });
+    }
+    if (kind === 'cut') {
+      const c = bite - u * (2 - Math.SQRT2); if (c <= 1e-6) return [[x, y]];
+      const onX = [x - SX[i] * c, y]; const onY = [x, y - SY[i] * c]; return SX[i] === SY[i] ? [onY, onX] : [onX, onY];
+    }
+    return [[x, y]];
+  });
 }
-function innerProfile(id) {
-  if (id === 'bevel') return [[0, 2], [2, 0]];
-  if (id === 'round') return [[0, 1.5], [1, 0.6], [1.8, 0.2], [2.4, 0]];
-  if (id === 'step') return [[0, 1.8], [0.8, 1.8], [2.6, 0]];
-  return [[0, 0.4], [0.4, 0]];
+
+/** The rail all the way round as one closed mesh: the moulding on top, flat below. */
+function sweep(d) {
+  const { shape, rail, D, sight, p, free, round } = d; const pos = []; const tri = [];
+  const bite = Math.max(2, free - 2); const ends = round ? [] : [...(p.corners.includes('round') ? [Math.min(rail * 0.9, bite * 1.5)] : []), ...(p.corners.includes('cut') ? [bite / (2 - Math.SQRT2)] : [])].filter((u) => u < rail);
+  const us = [...new Set([...shape.map((q) => q[0]), ...ends])].sort((a, b) => a - b).filter((u, i, l) => !i || u - l[i - 1] > 0.02);
+  const levels = [...us.map((u) => [u, heightAt(shape, u)]), [rail + 1.5, sight], [rail + 1.5, D], [0, D]];
+  const most = inset(d, 0).map((c) => c.length);
+  const rings = levels.map(([u, z]) => inset(d, u).flatMap((pts, c) => { const first = pos.length / 3; for (const [x, y] of pts) pos.push(x, y, z); return Array.from({ length: most[c] }, (_, k) => first + (pts.length > 1 ? k : 0)); }));
+  const n = rings[0].length; const add = (a, b, c) => { if (a !== b && b !== c && a !== c) tri.push(a, b, c); };
+  rings.forEach((a, k) => { const b = rings[(k + 1) % rings.length]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; add(a[i], b[i], b[j]); add(a[i], b[j], a[j]); } });
+  let vol = 0; for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = [tri[i] * 3, tri[i + 1] * 3, tri[i + 2] * 3]; vol += pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c]); }
+  if (vol < 0) for (let i = 0; i < tri.length; i += 3) [tri[i + 1], tri[i + 2]] = [tri[i + 2], tri[i + 1]];
+  return { numProp: 3, vertProperties: new Float32Array(pos), triVerts: new Uint32Array(tri) };
+}
+
+/** Height of the frame's face at a spot, before carving. */
+function face(d, x, y) {
+  let u;
+  if (d.round) { let lo = -40; let hi = d.rail; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if ((x / (d.OX - m)) ** 2 + (y / (d.OY - m)) ** 2 > 1) hi = m; else lo = m; } u = lo; } else u = Math.min(d.OX - Math.abs(x), d.OY - Math.abs(y));
+  return heightAt(d.shape, u) + 0.017; // a touch lower, so no edge lies exactly on another
 }
 
 export function build(M, input) {
   const { Manifold, CrossSection } = M;
   const d = plan(input);
-  const { p, gap, W, H, OX, OY, zc, D, CW, CH, rail, free, solid } = d;
+  const { p, gap, W, H, OX, OY, za, pic, zc, D, CW, CH, R, rail, free, round, sight } = d;
   const bin = [];
   const t = (m) => { bin.push(m); return m; };
   const hull = (pts) => t(Manifold.hull(pts));
@@ -156,34 +228,17 @@ export function build(M, input) {
     if (Math.abs(by) < 1e-6) return poly;
     return t(t(new CrossSection([poly], 'Positive')).offset(by, 'Miter', 4)).toPolygons()[0];
   };
-  // A convex outline whose edge follows a profile: sign -1 insets, +1 grows.
-  const loft = (poly, pts, sign) => {
-    const list = [];
-    for (let i = 1; i < pts.length; i++) {
-      const a = grow(poly, sign * pts[i - 1][1]); const b = grow(poly, sign * pts[i][1]);
-      list.push(hull([...at(a, pts[i - 1][0]), ...at(b, pts[i][0])]));
-    }
-    return list.length > 1 ? union(list) : list[0];
-  };
+  const meet = (a, b) => t(t(new CrossSection([a], 'Positive')).intersect(t(new CrossSection([b], 'Positive')))).toPolygons()[0];
+  // The picture's own outline, grown by g.
+  const around0 = (g, n = 180) => (round ? ellipse(W + g, H + g, n) : rect(-W - g, -H - g, W + g, H + g));
   const parts = [];
 
   try {
     // --- the frame, as one piece ---------------------------------------------
     const SX = [-1, 1, 1, -1]; const SY = [1, 1, -1, -1]; // tl, tr, br, bl
     const bite = Math.max(2, free - 2); // how much a corner can lose
-    const base = [];
-    for (const i of [3, 2, 1, 0]) { // counter-clockwise from bottom left
-      const x = SX[i] * OX; const y = SY[i] * OY; const kind = p.corners[i];
-      if (kind === 'round') {
-        const r = Math.min(rail * 0.9, bite * 1.5); const cx = x - SX[i] * r; const cy = y - SY[i] * r;
-        const from = { 3: Math.PI, 2: 1.5 * Math.PI, 1: 0, 0: 0.5 * Math.PI }[i];
-        for (let k = 0; k <= 12; k++) { const a = from + (k / 12) * (Math.PI / 2); base.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
-      } else if (kind === 'cut') {
-        const c = bite; const onX = [x - SX[i] * c, y]; const onY = [x, y - SY[i] * c];
-        base.push(...(SX[i] === SY[i] ? [onY, onX] : [onX, onY]));
-      } else base.push([x, y]);
-    }
-    // bottom left and top right meet their edges in the other order
+    const base = inset(d, 0).flat();
+    let frame = t(new Manifold(new M.Mesh(sweep(d))));
     const add = []; const cut = [];
     [0, 1, 2, 3].forEach((i) => {
       const x = SX[i] * OX; const y = SY[i] * OY; const mx = x - (SX[i] * rail) / 2; const my = y - (SY[i] * rail) / 2;
@@ -205,93 +260,109 @@ export function build(M, input) {
         default:
       }
     });
-    let frame = loft(base, d.outer, -1);
-    if (add.length) frame = union([frame, ...add.map((a) => loft(a, d.outer, -1))]);
-    const voids = cut.map((c) => loft(c, [[-1, d.outer[0][1]], ...d.outer, [D + 1, 0]], 1));
-    const open = rect(-W + p.cover, -H + p.cover, W - p.cover, H - p.cover);
-    voids.push(loft(open, [[-1, d.inner[0][1]], ...d.inner, [D + 1, 0]], 1));
-    voids.push(box(-W - PIC_GAP, -H - PIC_GAP, d.lip, W + PIC_GAP, H + PIC_GAP, D + 1));
+    const grooves = [...cut.map((c) => prism(c, -30, D + 1)), ...pattern()];
+    if (grooves.length) frame = t(frame.subtract(union(grooves)));
+    if (add.length) { // corner blocks, each with a raised rim and a sunk middle
+      const sunk = (q) => { const a = grow(q, -2.1); const b = grow(q, -2.9); return hull([...at(a, -PROUD - 0.02), ...at(b, -PROUD + 1.1)]); };
+      frame = union([frame, ...add.map((q) => hull([...at(grow(q, -0.9), -PROUD), ...at(q, -PROUD + 0.9), ...at(q, D)]))]);
+      if (!p.corners.includes('clover')) frame = t(frame.subtract(union(add.map(sunk))));
+    }
 
-    // The channel the back slides into: open at the bottom edge, and narrower
-    // at the wall side so the panel can't fall out.
-    const channel = (c, y0, z0, z1) => { // c: clearance taken off
-      const wide = rect(-CW + c, y0, CW - c, CH - c); const slim = rect(-CW + c + BEV, y0, CW - c - BEV, CH - c - BEV);
-      return union([
-        hull([...at(wide, z0), ...at(wide, zc + 0.8)]),
-        hull([...at(wide, zc + 0.8), ...at(slim, zc + 0.8 + BEV)]),
-        hull([...at(slim, zc + 0.8 + BEV), ...at(slim, z1)]),
-      ]);
+    // Carvings stand on the moulding. Whatever reaches past the frame's edge
+    // slopes back to it at 45 degrees, so it grows out of the frame as it prints.
+    const extra = [...beads()];
+    if (d.groups.length) {
+      const seat = (g) => (x, y) => { const q = moved(g.move, [x, y]); const lobed = typeof g.where === 'number' && LOBED.includes(p.corners[g.where]); return lobed && Math.hypot(Math.abs(q[0]) - OX + rail / 2, Math.abs(q[1]) - OY + rail / 2) < rail * 0.62 ? -PROUD + (p.corners[g.where] === 'clover' ? 0 : 1) : face(d, ...q); };
+      const same = [p.profile, rail, p.relief, D.toFixed(3)].join();
+      const all = d.groups.map((g) => { const [a, b, e, f, x, y] = g.move; const lobed = typeof g.where === 'number' ? p.corners[g.where] : ''; return t(carve(M, g, seat(g), p.relief, D, `${same},${LOBED.includes(lobed) ? lobed === 'clover' ? 2 : 1 : 0}`).transform([a, b, 0, 0, e, f, 0, 0, 0, 0, 1, 0, x, y, 0, 1])); });
+      const out = Math.max(1.5, Math.max(...d.over) - D + 5);
+      extra.push(t(union(all).intersect(hull([...at(grow(base, out), D), ...at(grow(base, out + D + 30), -30)]))));
+    }
+    if (extra.length) frame = union([frame, ...extra]);
+
+    // The opening, the slope behind it and the recess for the back. Carvings
+    // may lean in over the picture a little, also at 45 degrees.
+    const lean = 6; const wall = Math.min(zc, za + p.cover + 0.5);
+    const voids = [hull([...at(around0(-p.cover - lean, 157), -40), ...at(around0(-p.cover - lean, 157), sight - lean - 0.03), ...at(around0(-p.cover + 0.02, 157), sight - 0.03), ...at(around0(-p.cover + 0.02, 157), D + 1)])];
+    // Each one starts just inside the last, so no two share an edge.
+    const slope = (a, z0, b, z1, n) => voids.push(hull([...at(around0(a - 0.05, n), z0 - 0.05), ...at(around0(b, n), z1), ...at(around0(b, n), D + 1)]));
+    if (d.stack + 0.28 <= SHELF) slope(-p.cover, za, R, za + p.cover + R, 163); else { slope(-p.cover, za, 0.5, wall, 163); slope(0.5, zc - R + 0.5, R, zc, 173); }
+
+    // Where the catches of the back click home. `far` is a strip across the
+    // outline at c, on the side `way`: bottom, top, left or right.
+    const far = (way, c, half, g, deep = 3) => {
+      const k = way === 'top' ? 1 : -1;
+      if (round && way !== 'left' && way !== 'right') return hullPoly([...Array.from({ length: 9 }, (_, i) => { const x = c - half + (half * i) / 4; return [x, k * d.up(Math.abs(x), CW + g, CH + g)]; }), ...[-half, 0, half].map((q) => [c + q, k * d.up(Math.abs(c + q), CW - deep, CH - deep)])]);
+      const strip = way === 'left' ? rect(-CW - 9, c - half, -CW + deep, c + half) : way === 'right' ? rect(CW - deep, c - half, CW + 9, c + half) : k > 0 ? rect(c - half, CH - deep, c + half, CH + 9) : rect(c - half, -CH - 9, c + half, -CH + deep);
+      return meet(around0(R + g), strip);
     };
-    voids.push(channel(0, -OY - 40, zc, D + 1));
+    const pocket = (way, c, half, g) => voids.push(hull([...at(far(way, c, half, 0, 0.3), zc - g), ...at(far(way, c, half, g), zc), ...at(far(way, c, half, g), D - LEDGE)]));
+    for (const l of d.latches) pocket('bottom', l.c, 5.4, HOOK + 0.35);
+    for (const c of d.lugs) pocket('top', c, d.lugHalf + 0.4, LUG + 0.3);
+    for (const l of d.snaps) for (const way of ['left', 'right']) voids.push(hull([...at(far(way, l.c, 5.4, 0, 0.3), zc - SNAP), ...at(far(way, l.c, 5.4, SNAP + 0.3), zc), ...at(far(way, l.c, 5.4, SNAP + 0.3), D - LEDGE - SNAP), ...at(far(way, l.c, 5.4, 0), D - LEDGE + 0.2)]));
 
-    // Where each latch hook clicks home.
-    const yb = -OY + 0.3; const hookY = yb + 7;
-    for (const k of [-1, 1]) {
-      const a = k * (CW - 3); const b = k * (CW + HOOK + 0.35);
-      voids.push(box(Math.min(a, b), hookY - 0.25, zc, Math.max(a, b), hookY + 5.6, D + 1));
+    // Hanging: standard keyholes in the back of the top rail, with a sloped
+    // roof so there is only a narrow strip to bridge.
+    for (const x of d.hang) {
+      const y0 = d.keyY; const y1 = y0 + KEY.drop; const c = (y, r, z) => at(circle(x, y, r, 32), z); const z0 = D - KEY.deep; const z1 = D - 0.8 - (KEY.head - KEY.shank); const z2 = D - 0.8; const zr = z0 - KEY.roof; const low = KEY.head - KEY.roof;
+      voids.push(hull([...c(y0, low, zr), ...c(y0, KEY.head, z0), ...c(y0, KEY.head, D + 1)]));
+      voids.push(hull([...c(y0, low, zr), ...c(y1, low, zr), ...c(y0, KEY.head, z0), ...c(y0, KEY.head, z1), ...c(y1, KEY.head, z0), ...c(y1, KEY.head, z1)]));
+      voids.push(hull([...c(y0, KEY.head, z1), ...c(y1, KEY.head, z1), ...c(y0, KEY.shank, z2), ...c(y1, KEY.shank, z2)]));
+      voids.push(hull([...c(y0, KEY.shank, z2 - 0.01), ...c(y1, KEY.shank, z2 - 0.01), ...c(y0, KEY.shank, D + 1), ...c(y1, KEY.shank, D + 1)]));
     }
 
-    // Hanging: a slot at the back of the top rail that hooks over a nail or
-    // screw head. The undercut slopes, so it needs no support.
-    if (d.hang.length) {
-      const y0 = CH + 1.6; const y1 = y0 + d.slot;
-      const side = [[y0, D + 1], [y1, D + 1], [y1, D - 1.2], [y1 + 2.4, D - 3.6], [y1 + 2.4, D - 4.4], [y0, D - 4.4]];
-      for (const x of d.hang) {
-        const a = side.map(([y, z]) => [x - 7, y, z]); const b = side.map(([y, z]) => [x + 7, y, z]);
-        voids.push(hull([a[0], a[1], a[2], [x - 7, y0, D - 1.2], b[0], b[1], b[2], [x + 7, y0, D - 1.2]]));
-        voids.push(hull([[x - 7, y0, D - 1.2], a[2], a[3], a[4], a[5], [x + 7, y0, D - 1.2], b[2], b[3], b[4], b[5]]));
-      }
+    // A way out for a cable, through the bottom rail.
+    if (d.cableAt !== null) {
+      const c = d.cableAt; const z0 = zc - Math.min(8, d.stack); const y0 = -OY - 20; const y1 = -H + 2;
+      voids.push(hull([...at(rect(c - 3.5, y0, c + 3.5, y1), z0), ...at(rect(c - 6.5, y0, c + 6.5, y1), z0 + 3), ...at(rect(c - 6.5, y0, c + 6.5, y1), D + 1)]));
     }
 
-    // A way out for a cable, under the back panel at the bottom.
-    if (d.cableAt !== null) voids.push(box(d.cableAt - 6.5, -OY - 20, zc - Math.min(8, d.pocket), d.cableAt + 6.5, -H + 2, zc + 0.5));
-
-    voids.push(...pattern());
-
+    /** Grooves for the grain or pattern, following the moulding. */
     function pattern() {
-      const a = d.outer[0][1]; const b = rail - d.inner[0][1]; // flat part of the face
-      const u = (a + b) / 2; const half = (b - a) / 2 - 1.2;
-      if (p.edge === 'none' || half < 1.2) return [];
-      if (p.edge === 'line') {
-        const c = (g) => rect(-OX + u - g, -OY + u - g, OX - u + g, OY - u + g);
-        const out = hull([...at(c(1.02), -0.02), ...at(c(0.2), 0.8)]); const inn = hull([...at(c(-1.02), -0.02), ...at(c(-0.2), 0.8)]);
-        return [t(out.subtract(inn))];
+      const lift = (u, w = 0) => Math.min(heightAt(d.shape, u - w), heightAt(d.shape, u), heightAt(d.shape, u + w));
+      const gouge = (line, to, deep) => t(new Manifold(new M.Mesh(gutter(line, (x, v) => { const [q, r, u] = to(x, v); return [q, r, lift(u, 0.3)]; }, deep))));
+      if (p.edge === 'line') { // two fine lines, inside and outside
+        return [0.22, 0.78].map((f) => { const u = f * rail; const z = heightAt(d.shape, u); const c = (g) => inset(d, u - g, 113).flat(); const top = Math.min(lift(u, 1), z) - 0.5; const out = hull([...at(c(1.1), top), ...at(c(1), z), ...at(c(0.2), z + 1)]); const inn = hull([...at(c(-1.1), top - 0.1), ...at(c(-1), z), ...at(c(-0.2), z + 1.1)]); return t(out.subtract(inn)); });
       }
-      const list = []; const step = p.edge === 'dot' ? 6 : 5;
-      const run = (len, place) => {
-        const n = Math.max(1, Math.floor((len - 4) / step));
-        for (let k = 0; k <= n; k++) place(-(n * step) / 2 + k * step);
-      };
-      const mark = (x, y, up) => {
-        if (p.edge === 'dot') return hull([...at(circle(x, y, 1.62, 14), -0.02), ...at(circle(x, y, 0.4, 14), 1.2)]);
-        const g = (q) => (up ? rect(x - half, y - q, x + half, y + q) : rect(x - q, y - half, x + q, y + half));
-        return hull([...at(g(1.12), -0.02), ...at(g(0.1), 1)]);
-      };
-            run(2 * (OX - rail), (x) => list.push(mark(x, OY - u, false), mark(x, -OY + u, false)));
-      run(2 * (OY - rail), (y) => list.push(mark(OX - u, y, true), mark(-OX + u, y, true)));
+      const flute = p.edge === 'ridge';
+      if (!flute && !GRAINS.includes(p.edge)) return [];
+      const list = []; const u0 = rail / 2; const half = rail / 2 - 1.1; const rows = [[0, 1, OX, OY], [0, -1, OX, OY], [1, 0, OY, OX], [-1, 0, OY, OX]];
+      if (flute) { // hollows across the rail
+        const a = 0.3 * rail; const b = 0.8 * rail; const step = 5.2; const across = (to) => gouge([a, a + 1.6, (a + b) / 2, b - 1.6, b].map((u, i) => [u, 0, i % 4 ? 1.35 : 0.4]), to, 1);
+        if (round) for (const { p: q, n } of around(OX - u0, OY - u0, step)) list.push(across((u) => [q[0] + n[0] * (u0 - u), q[1] + n[1] * (u0 - u), u]));
+        else for (const [nx, ny, Lx, O] of rows) { const len = Lx - rail - 1; const k = Math.floor(len / step); for (let i = -k; i <= k; i++) list.push(across((u) => (nx ? [nx * (O - u), i * step, u] : [i * step, ny * (O - u), u]))); }
+        return list;
+      }
+      const deep = p.edge === 'reeded' || p.edge === 'diamond' ? 0.9 : 0.7;
+      if (round) { const ride = along(OX - u0, OY - u0); return grain(p.edge, ride.length, half, 1).map((l) => gouge(l, (x, v) => [...ride.to(x, v), u0 - v], deep)); }
+      // Each rail has its own grain, trimmed to the mitre, with the joint cut in.
+      rows.forEach(([nx, ny, Lx, O], i) => {
+        const to = (x, v) => (nx ? [nx * (O - u0 + v), x, u0 - v] : [x, ny * (O - u0 + v), u0 - v]); const lines = grain(p.edge, 2 * (Lx - u0) + 2 * half, half, i + 1); const inner = Lx - u0 - 1;
+        for (const l of lines) { let cur = []; const end = () => { if (cur.length > 1) list.push(gouge(cur, to, deep)); cur = []; }; for (const q of l) if (Math.abs(q[0]) < inner + q[1]) cur.push(q); else end(); end(); }
+      });
+      [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sy], i) => { if (LOBED.includes(p.corners[SX.findIndex((v, k) => v === sx && SY[k] === sy)])) return; const n = 14; list.push(gouge(Array.from({ length: n + 1 }, (_, k) => [0.8 + ((rail - 1.6) * k) / n, 0, 0.5]), (u) => [sx * (OX - u), sy * (OY - u), u], 0.7)); });
       return list;
     }
-
-    frame = t(frame.subtract(union(voids)));
-
-    // Carve the ornaments: a 45 degree groove around each shape, and a small
-    // slope on the shape itself. The tops stay level with the face, so the
-    // frame still prints flat on the bed.
-    if (d.art.length) {
-      // Not quite 45 degrees, so these never lie exactly on a frame edge.
-      const deep = Math.min(CARVE, d.lip - 1.2); const b = 0.7; const g0 = deep * 0.93; const z0 = b * 1.08;
-      const groove = d.art.map(({ poly, bite }) => {
-        const g = loft(poly, [[-1, g0], [0, g0], [deep, 0]], 1);
-        return bite ? t(g.subtract(loft(bite, [[-2, g0 + b], [0, g0 + b], [deep, b]], -1))) : g;
-      });
-      const raised = d.art.map(({ poly, bite }) => {
-        const r = loft(poly, [[0, b], [z0, 0], [d.lip, 0]], -1);
-        return bite ? t(r.subtract(loft(bite, [[-1, b], [0, b], [z0, 0], [d.lip + 1, 0]], 1))) : r;
-      });
-      frame = union([t(frame.subtract(union(groove))), ...raised]);
-      // carvings may hang over the picture, never into its pocket
-      frame = t(frame.subtract(box(-W - PIC_GAP, -H - PIC_GAP, d.lip, W + PIC_GAP, H + PIC_GAP, D + 1)));
+    /** Raised rows that run round the picture: pearls, rope or leaves. */
+    function beads() {
+      const kind = p.edge; if (!['pearl', 'rope', 'leaf'].includes(kind)) return [];
+      const k = rail / 20; const u0 = (kind === 'leaf' ? 0.66 : 0.89) * rail; const r = 1.75 * Math.min(1.5, k); const step = { pearl: 2 * r + 0.35, rope: 1.5 * r, leaf: 6.4 * Math.min(1.5, k) }[kind]; const list = [];
+      const one = (x, y, nx, ny) => { // n points outwards, m along the rail
+        const mx = -ny; const my = nx; const q = (a, b) => [x + mx * a + nx * b, y + my * a + ny * b]; const z = heightAt(d.shape, u0) + 0.2; const low = 0.8 + Math.max(...[-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((f) => heightAt(d.shape, Math.min(rail, u0 + f * r))));
+        if (kind === 'pearl') return dome(circle(x, y, r, 14), z, r, low);
+        if (kind === 'rope') return dome(circle(0, 0, 1, 14).map(([a, b]) => { const [e, f] = [a * r * 1.7, b * r * 0.85]; return q(e * 0.66 - f * 0.75, e * 0.75 + f * 0.66); }), z, r * 0.95, low);
+        const h = 0.17 * rail; const zl = heightAt(d.shape, u0 - h * 0.5); return dome([[0, -h], [step * 0.3, -h * 0.55], [step * 0.45, 0], [step * 0.4, h * 0.7], [step * 0.2, h], [-step * 0.2, h], [-step * 0.4, h * 0.7], [-step * 0.45, 0], [-step * 0.3, -h * 0.55]].map(([a, b]) => q(a, b)), zl, 0.6 + p.relief * 0.35, Math.max(heightAt(d.shape, u0 - h), heightAt(d.shape, u0 + h)) + 0.8);
+      };
+      const dome = (poly, z, h, low) => hull(heap(poly, z, h, Math.max(low, z + 0.5)));
+      if (round) { for (const { p: q, n } of around(OX - u0, OY - u0, step)) list.push(one(...q, ...n)); return list; }
+      for (const [nx, ny, Lx, O] of [[0, 1, OX, OY], [0, -1, OX, OY], [1, 0, OY, OX], [-1, 0, OY, OX]]) {
+        const len = Lx - u0; const n = Math.max(1, Math.round((2 * len) / step)); // the first one sits on the mitre
+        for (let i = nx ? 1 : 0; i <= (nx ? n - 1 : n); i++) { const v = -len + (2 * len * i) / n; if (kind === 'leaf' && (i === 0 || i === n)) continue; list.push(nx ? one(nx * (O - u0), v, nx, 0) : one(v, ny * (O - u0), 0, ny)); }
+      }
+      return list;
     }
+    frame = t(frame.subtract(union(voids)));
+    const bits = frame.decompose().map(t); if (bits.length > 1) frame = bits.reduce((a, b) => (b.volume() > a.volume() ? b : a)); // chips cut free by the grain
 
     // --- jigsaw cuts ----------------------------------------------------------
     // A cut is a straight line with a round tab wherever it crosses material.
@@ -299,7 +370,7 @@ export function build(M, input) {
     const knobAt = (c, v, up, w, grown) => { // tab pointing to the + side
       const r = w / 2 + grown; const n = w * 0.3 + grown; const mid = KNOB - w / 2;
       const put = (poly) => poly.map(([a, q]) => (up ? [v - q, c + a] : [c + a, v + q]));
-      return union([prism(put(circle(mid, 0, r, 36)), -1, D + 2), prism(put(rect(-1, -n, mid, n)), -1, D + 2)]);
+      return union([prism(put(circle(mid, 0, r, 36)), -30, D + 2), prism(put(rect(-1, -n, mid, n)), -30, D + 2)]);
     };
     const jigsaw = (list, cutsAt, up, knobs, w, slack) => {
       let rest = list; const out = []; const n = up ? [0, 1, 0] : [1, 0, 0]; const back = n.map((v) => -v);
@@ -307,7 +378,13 @@ export function build(M, input) {
         const male = union(knobs.map((v) => knobAt(c, v, up, w, 0))); const female = union(knobs.map((v) => knobAt(c, v, up, w, slack)));
         const next = [];
         for (const m of rest) {
-          const lo = t(m.trimByPlane(back, -(c - slack / 2))); const hi = t(t(m.trimByPlane(n, c + slack / 2)).subtract(female));
+          let lo = t(m.trimByPlane(back, -(c - slack / 2))); let hi = t(t(m.trimByPlane(n, c + slack / 2)).subtract(female));
+          // A cut through a carving can leave a crumb on the wrong side. Keep
+          // it on the piece it still touches across the cut.
+          const crumbs = (q) => q.decompose().map(t).filter((x) => x.volume() < 700);
+          const a = crumbs(hi); const b = crumbs(lo);
+          if (a.length) { lo = union([lo, ...crumbs(t(t(m.trimByPlane(n, c - 1)).subtract(female)))]); hi = t(hi.subtract(union(a))); }
+          if (b.length) { hi = union([hi, ...crumbs(t(m.trimByPlane(back, -(c + 1))))]); lo = t(lo.subtract(union(b))); }
           if (!lo.isEmpty()) out.push(t(union([lo, t(male.intersect(m))]))); if (!hi.isEmpty()) next.push(hi);
         }
         rest = next;
@@ -318,65 +395,59 @@ export function build(M, input) {
     let pieces = [frame];
     if (d.split) {
       const slack = gap * 0.6;
-      pieces = jigsaw(pieces, d.cutsX, false, [CH + free / 2, -OY + solid / 2], d.knob, slack);
+      pieces = jigsaw(pieces, d.cutsX, false, [CH + free / 2, -CH - free / 2], d.knob, slack);
       pieces = jigsaw(pieces, d.cutsY, true, [CW + free / 2, -CW - free / 2], d.knob, slack);
       const mid2 = (m) => { const b = m.boundingBox(); return [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2]; };
       pieces = apart(pieces).map((m) => [m, mid2(m)]).sort((a, b) => (Math.abs(b[1][1] - a[1][1]) > 30 ? b[1][1] - a[1][1] : b[1][0] - a[1][0])).map((x) => x[0]);
     }
-    const clear = 14 + (p.ornaments.some((o) => o !== 'none') || p.crest !== 'none' ? 32 * d.s : 0); // room inside an uncut frame for small parts
-    const hole = [p.w - 2 * p.cover - clear, p.h - 2 * p.cover - clear];
-    pieces.forEach((m, i) => parts.push({ id: pieces.length > 1 ? `frame-${i + 1}` : 'frame', name: pieces.length > 1 ? `Frame piece ${i + 1} of ${pieces.length}` : 'Frame', kind: 'frame', solid: m, flip: null, hole: pieces.length > 1 ? null : hole }));
+    const clear = 14 + (d.art.length ? 32 * d.s : 0); // room inside an uncut frame for small parts
+    const hole = [p.w - 2 * p.cover, p.h - 2 * p.cover].map((v) => v * (round ? 0.7 : 1) - clear);
+    pieces.forEach((m, i) => parts.push({ id: pieces.length > 1 ? `frame-${i + 1}` : 'frame', name: pieces.length > 1 ? `Frame piece ${i + 1} of ${pieces.length}` : 'Frame', kind: 'frame', solid: m, flip: 'y', hole: pieces.length > 1 ? null : hole }));
 
     // --- the back ------------------------------------------------------------
-    const top = D - 0.2; const xe = CW - gap;
-    const blank = channel(gap, yb, zc, top);
-    let back = blank;
-    const adds = []; const cuts = [];
-    for (const k of [-1, 1]) {
-      const m = (poly) => (k > 0 ? poly : poly.map(([x, y]) => [-x, y]).reverse());
-      const spring = [xe - 5, xe - 2.4]; const root = yb + LATCH; const pad = yb + 18;
-      cuts.push(prism(m(rect(xe - PAD - 2.6, yb - 1, xe + 1, root)), zc - 1, D + 1));
-      const tongue = union([
-        prism(m(rect(xe - PAD, yb, xe + 1, pad)), zc - 1, D + 1),
-        prism(m(rect(spring[0], pad - 1, spring[1], root + 1)), zc - 1, D + 1),
-        prism(m([[spring[0] - 2.2, root + 0.5], [spring[0] + 0.1, root - 2.4], [spring[1] - 0.1, root - 2.4], [spring[1] + 2.2, root + 0.5]]), zc - 1, D + 1),
-        prism(m([[spring[0] - 2.2, pad - 0.5], [spring[1] + 2.2, pad - 0.5], [spring[1] - 0.1, pad + 2.2], [spring[0] + 0.1, pad + 2.2]]), zc - 1, D + 1),
-      ]);
-      adds.push(t(tongue.intersect(blank)));
-      const hook = prism(m([[xe - 2, hookY], [xe + HOOK, hookY], [xe + HOOK, hookY + 1.6], [xe - 0.4, hookY + 5], [xe - 2, hookY + 5]]), zc, D);
-      adds.push(t(hook.intersect(channel(gap - HOOK, yb, zc, top))));
-      cuts.push(null); // finger hole goes in after the tab is added
-    }
-    back = union([t(back.subtract(union(cuts.filter(Boolean)))), ...adds]);
+    // A plate that drops into the recess. Tongues on top go in first, then the
+    // bottom presses in until the latches click. A fingertip pulls them open.
+    const top = D - 0.2; const E = CW - gap; const F = CH - gap; const flat = (list) => t(new CrossSection(list, 'Positive')); const solid = (cs, z0 = zc, z1 = top) => t(t(cs.extrude(z1 - z0)).translate([0, 0, z0]));
+    const plate = flat([around0(R - gap)]); const ring = (a, b) => t(flat([around0(R - gap - a)]).subtract(flat([around0(R - gap - b)])));
+    let sheet = plate; const hooks = []; const keepOff = [];
+    const latch = (way, { c, dir, long }, snap) => {
+      const edge = way !== 'bottom' ? E : round ? d.up(Math.abs(c), E, F) : F; const half = snap ? 6 : PAD; const tall = snap ? 5 : TAB; const reach = snap ? SNAP : HOOK;
+      // s runs along the edge, r inwards from it
+      const area = (s0, s1, r0, r1) => { const [a, b] = [Math.min(s0, s1), Math.max(s0, s1)]; return flat([way === 'bottom' ? rect(a, -edge + r0, b, -edge + r1) : way === 'left' ? rect(-E + r0, a, -E + r1, b) : rect(E - r1, a, E - r0, b)]); };
+      const root = c - dir * long; const travel = reach + 0.6; const lots = 60;
+      const beam = t(ring(0, BEAM).intersect(area(root - dir * 3, c, -lots, round ? lots * 0.6 : 20))); const slot = t(ring(BEAM, BEAM + travel).intersect(area(root, c, -lots, round ? lots * 0.6 : 20)));
+      const pad = t(area(c - half, c + half, -9, tall).intersect(plate)); const room = area(c - half - 1, c + half + 1, -9, tall + travel);
+      sheet = t(sheet.subtract(t(room.add(slot))));
+      let tongue = t(pad.add(beam)); if (!snap) tongue = t(tongue.subtract(flat([circle(c, -edge + tall - 6.3, 4.4, 32)])));
+      sheet = t(sheet.add(tongue));
+      const nose = (g) => far(way, c, 5, (g || -0.1) - gap, 2.5);
+      hooks.push(hull(snap ? [...at(nose(0), zc), ...at(nose(reach), zc + reach), ...at(nose(reach), D - LEDGE - reach - 0.25), ...at(nose(0), D - LEDGE - 0.25)] : [...at(nose(0), zc), ...at(nose(reach), zc + reach), ...at(nose(reach), D - LEDGE - 0.25)]));
+      keepOff.push(way === 'bottom' ? [Math.min(root, c - half) - 8, -F - 1, Math.max(root, c + half) + 8, -edge + tall + 5] : way === 'left' ? [-E - 1, Math.min(root, c) - 9, -E + 10, c + 12] : [E - 10, Math.min(root, c) - 9, E + 1, c + 12]);
+    };
+    for (const l of d.latches) latch('bottom', l); for (const l of d.snaps) { latch('left', l, true); latch('right', l, true); }
+    for (const c of d.lugs) hooks.push(hull([...at(far('top', c, d.lugHalf, LUG - gap - 0.7, 2.5), zc), ...at(far('top', c, d.lugHalf, LUG - gap, 2.5), zc + 0.7), ...at(far('top', c, d.lugHalf, LUG - gap, 2.5), D - LEDGE - 0.25)]));
+    let back = union([solid(sheet), ...hooks]);
     const holes = [];
-    for (const k of [-1, 1]) {
-      const cx = k * (xe - PAD / 2 - 0.6);
-      holes.push(hull([...at(circle(cx, yb + 7.5, 4.6, 32), zc - 1), ...at(circle(cx, yb + 10.5, 4.6, 32), zc - 1), ...at(circle(cx, yb + 7.5, 4.6, 32), D + 1), ...at(circle(cx, yb + 10.5, 4.6, 32), D + 1)]));
-    }
-    // Big backs are jigsaw pieces too.
-    const PW = 2 * xe; const PH = CH - gap - yb; const room = d.usable - KNOB - HOOK;
-    const px = PW + 2 * HOOK <= d.usable ? 1 : Math.ceil(PW / room); const py = PH <= d.usable ? 1 : Math.ceil(PH / room);
-    const pcx = Array.from({ length: px - 1 }, (_, i) => -xe + (PW * (i + 1)) / px);
-    const pcy = Array.from({ length: py - 1 }, (_, i) => yb + (PH * (i + 1)) / py);
     if (p.light) {
-      const R = 7.5; const pitch = R * 2 + 4; let row = 0;
+      const r = 7.5; const pitch = r * 2 + 4; let row = 0;
       for (let y = -H + 12; y <= H - 11; y += pitch * 0.866, row++) for (let x = -Math.floor(W / pitch) * pitch + (row % 2 ? pitch / 2 : 0); x <= W - 11; x += pitch) {
-        if (x < -W + 11 || (y < yb + LATCH + R + 6 && Math.abs(x) > xe - PAD - R - 8) || y - R < -H + 4) continue;
-        if (pcx.some((c) => Math.abs(c - x) < R + 13) || pcy.some((c) => Math.abs(c - y) < R + 13)) continue;
-        holes.push(prism(circle(x, y, R, 6).map(([a, b]) => [x + (b - y), y + (a - x)]).reverse(), zc - 1, D + 1));
+        if (x < -W + 11 || (round && (x / (W - r - 3)) ** 2 + (y / (H - r - 3)) ** 2 > 1) || keepOff.some(([a, b, c, e]) => x > a - r && x < c + r && y > b - r && y < e + r)) continue;
+        if (d.backX.some((c) => Math.abs(c - x) < r + 13) || d.backY.some((c) => Math.abs(c - y) < r + 13) || d.lugs.some((c) => Math.abs(c - x) < 16 && y > H - 22)) continue;
+        holes.push(prism(circle(x, y, r, 6).map(([a, b]) => [x + (b - y), y + (a - x)]).reverse(), zc - 1, D + 1));
       }
     }
-    back = t(back.subtract(union(holes)));
+    if (d.tuck > KEY.wall - 0.4) for (const x of d.hang) holes.push(prism(circle(x, d.keyY, KEY.head + 0.4, 32), zc - 1, D + 1));
+    if (holes.length) back = t(back.subtract(union(holes)));
     let backs = [back];
-    if (pcx.length || pcy.length) {
-      const spots = (lo, len, n) => { // tabs centred on each strip, never on a crossing
+    if (d.backX.length || d.backY.length) {
+      const spots = (lo, len, n, busy) => { // tabs centred on each strip, never on a crossing or a latch
         const out = []; const h = len / n; const k = Math.max(1, Math.round(h / 90));
-        for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) out.push(lo + h * (i + (j + 0.5) / k)); return out;
+        for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) out.push(lo + h * (i + (j + 0.5) / k)); return out.filter((v) => !busy.some(([a, b]) => v > a - 8 && v < b + 8));
       };
-      backs = jigsaw(backs, pcy, true, spots(-xe, PW, px), 9, gap * 0.6);
-      backs = apart(jigsaw(backs, pcx, false, spots(yb, PH, py), 9, gap * 0.6));
+      backs = jigsaw(backs, d.backY, true, spots(-E, 2 * E, d.backX.length + 1, []), 9, gap * 0.6);
+      backs = apart(jigsaw(backs, d.backX, false, spots(-F, 2 * F, d.backY.length + 1, []), 9, gap * 0.6));
     }
-    backs.forEach((m, i) => parts.push({ id: backs.length > 1 ? `back-${i + 1}` : 'back', name: backs.length > 1 ? `Back piece ${i + 1} of ${backs.length}` : 'Back', kind: 'back', solid: m, flip: 'y' }));
+    backs.forEach((m, i) => parts.push({ id: backs.length > 1 ? `back-${i + 1}` : 'back', name: backs.length > 1 ? `Back piece ${i + 1} of ${backs.length}` : 'Back', kind: 'back', solid: m, flip: null }));
 
     // --- spacer and feet --------------------------------------------------------
     const many = (id, name, kind, solids, one, count) => solids.forEach((m, i) => parts.push({ id, name, kind, solid: m, flip: null, copyOf: i ? id : null, print: i ? null : one, count }));
@@ -394,15 +465,15 @@ export function build(M, input) {
     };
 
     // A screen needs holding forward, with room for its board behind it. The
-    // spacer stands on the back panel and only touches the screen's edges.
+    // spacer stands on the back and only touches the screen's edges.
     if (p.room >= 3) {
-      const g = 0.3; const x = W + PIC_GAP - g; const y = H + PIC_GAP - g; const z0 = zc - p.room; const z1 = zc - 0.15; const wall = 3;
-      let ring = t(box(-x, -y, z0, x, y, z1).subtract(box(-x + wall, -y + wall, z0 - 1, x - wall, y - wall, z1 + 1)));
+      const g = 0.3; const x = W + 0.5 - g; const y = H + 0.5 - g; const z0 = zc - p.room; const z1 = zc - 0.15; const wall = 3;
+      let ring = round ? t(prism(ellipse(x, y), z0, z1).subtract(prism(ellipse(x - wall, y - wall), z0 - 1, z1 + 1))) : t(box(-x, -y, z0, x, y, z1).subtract(box(-x + wall, -y + wall, z0 - 1, x - wall, y - wall, z1 + 1)));
       if (p.room > 7) { // gaps so ribbon cables can get past, on every side
-        const gapX = Math.max(10, x - 16); const gapY = Math.max(10, y - 16);
+        const gapX = round ? x * 0.5 : Math.max(10, x - 16); const gapY = round ? y * 0.5 : Math.max(10, y - 16);
         ring = t(ring.subtract(union([box(-gapX, -y - 1, z0 - 1, gapX, y + 1, z1 - 3.4), box(-x - 1, -gapY, z0 - 1, x + 1, gapY, z1 - 3.4)])));
       }
-      if (d.cableAt !== null) ring = t(ring.subtract(box(d.cableAt - 7.5, -y - 1, z0 - 1, d.cableAt + 7.5, -y + wall + 1, z1 + 1)));
+      if (d.cableAt !== null) ring = t(ring.subtract(box(d.cableAt - 7.5, -y - 1, z0 - 1, d.cableAt + 7.5, -y + wall + (round ? 6 : 1), z1 + 1)));
       const rx = Math.ceil((2 * x) / d.usable); const ry = Math.ceil((2 * y) / d.usable);
       const cx = Array.from({ length: rx - 1 }, (_, i) => -x + (2 * x * (i + 1)) / rx); const cy = Array.from({ length: ry - 1 }, (_, i) => -y + (2 * y * (i + 1)) / ry);
       const rings = apart(slice(slice([ring], cx, [1, 0, 0]), cy, [0, 1, 0]));
@@ -411,17 +482,20 @@ export function build(M, input) {
 
     // Leaning: two feet the bottom rail drops into, tipped back a little.
     if (p.stand !== 'hang') {
-      const tilt = (10 * Math.PI) / 180; const slot = D + 0.5; const drop = Math.max(0, d.over[2]);
-      const floor = 5 + drop; const reach = D + 24 + 2 * OY * 0.5 * Math.tan(tilt); const thick = 14;
+      const tilt = (10 * Math.PI) / 180; const slot = D + 0.5; // A round frame sits in one wide foot, hollowed out to its own curve.
+      const wideFoot = round ? Math.min(90, OX * 0.62) : 0; const lift = round ? OY - d.up(wideFoot / 2, OX, OY) : 0;
+      const drop = Math.max(0, d.over[2]) + lift;
+      const floor = 5 + drop; const reach = D + 24 + 2 * OY * 0.5 * Math.tan(tilt); const thick = round ? wideFoot : 14;
       const cos = Math.cos(tilt); const sin = Math.sin(tilt);
       const tip = (z, y) => [z * cos + y * sin, floor + sin * D - z * sin + y * cos]; // frame (z back, y up) to foot
       const rise = Math.min(60, 26 + OY * 0.12);
       // two convex halves around the slot, on a shared floor
-      const front = [[-7, 0], [2, 0], tip(0, 0), tip(0, 8), tip(-3.5, 8), [-7, 3]];
+      const zf = round && ['pearl', 'rope', 'leaf'].includes(p.edge) ? 1 + p.relief * 0.45 : 0; // rows may stand in front of the moulding
+      const front = [[-7 - zf, 0], [2, 0], tip(-zf, 0), tip(-zf, 8), tip(-zf - 3.5, 8), [-7 - zf, 3]];
       const rear = [tip(slot, -0.01), [slot * 0.9, 0], [reach, 0], [reach, 4], tip(slot + 5, rise), tip(slot, rise)];
-      const under = [[-7, 0], [reach, 0], [reach, 3], tip(slot, 0), tip(0, 0), [-7, 3]];
+      const under = [[-7 - zf, 0], [reach, 0], [reach, 3], tip(slot, 0), tip(-zf, 0), [-7 - zf, 3]];
       const shape = [front, rear, under].map((q) => t(new CrossSection([hullPoly(q)], 'Positive'))).reduce((x, y) => t(x.add(y)));
-      const foot = t(t(shape.subtract(t(new CrossSection([[tip(0, 0), tip(slot, 0), tip(slot, 200), tip(0, 200)]], 'EvenOdd')))).simplify(0.02).extrude(thick));
+      let foot = t(t(shape.subtract(t(new CrossSection([[tip(-zf, 0), tip(slot, 0), tip(slot, 200), tip(-zf, 200)]], 'EvenOdd')))).simplify(0.02).extrude(thick));
       const wide = Math.max(p.ornaments[2] !== 'none' || p.ornaments[3] !== 'none' ? rail / 2 + 40 * d.s : 0, drop ? rail + drop : 0, rail * 0.6) + 4 + thick / 2;
       let fx = Math.max(thick, OX - wide);
       if (d.cableAt !== null) fx = Math.max(fx, Math.abs(d.cableAt) + 8 + thick / 2);
@@ -431,9 +505,15 @@ export function build(M, input) {
         const c = cos; const q = sin; const y0 = floor + sin * D;
         // foot x -> depth u, foot y -> height v, foot z -> across
         // z = (u*c - (v-y0)*q), y = (u*q + (v-y0)*c)
-        return [0, q, c, 0, 0, c, -q, 0, 1, 0, 0, 0, cx - thick / 2, -y0 * c - OY, y0 * q, 1];
+        return [0, q, c, 0, 0, c, -q, 0, 1, 0, 0, 0, cx - thick / 2, -y0 * c - OY + lift, y0 * q, 1];
       };
-      many('foot', 'Foot', 'foot', [-fx, fx].map((x) => t(foot.transform(place(x)))), foot, 2);
+      if (round) {
+        const seat = t(t(foot.transform(place(0))).subtract(prism(ellipse(OX + 0.3, OY + 0.3), -zf, D + 0.5)));
+        // back to its own space, to print on its side
+        const m = place(0); const inv = [m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0, 0, 0, 0, 1];
+        for (let i = 0; i < 3; i++) inv[12 + i] = -(inv[i] * m[12] + inv[4 + i] * m[13] + inv[8 + i] * m[14]);
+        foot = t(seat.transform(inv)); d.footAt = 0; many('stand', 'Stand', 'foot', [seat], foot, 1);
+      } else many('foot', 'Foot', 'foot', [-fx, fx].map((x) => t(foot.transform(place(x)))), foot, 2);
     }
 
     // --- hand over plain arrays ------------------------------------------------
@@ -442,19 +522,19 @@ export function build(M, input) {
       if (!q.copyOf) {
         let m = q.print || q.solid;
         if (q.flip === 'y') m = t(m.rotate([0, 180, 0]));
-        m = t(m.simplify(0.004));
+        m = t(m.simplify(0.004)); const bits = m.decompose().map(t); if (bits.length > 1) m = bits.reduce((a, b) => (b.volume() > a.volume() ? b : a)); // slivers, far below what a nozzle can lay
         const b = m.boundingBox(); m = t(m.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]]));
         const size = [0, 1, 2].map((k) => b.max[k] - b.min[k]);
-        pr = { mesh: meshOf(m), size, count: q.count || 1, hole: q.hole || null };
+        pr = { mesh: apartPoints(meshOf(m)), size, count: q.count || 1, hole: q.hole || null };
       }
       return { id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: pr, volume: vol, ok: String(q.solid.status()) === 'NoError' && q.solid.volume() > 0 && q.solid.decompose().map(t).length === 1, solid: q.solid };
     });
-    const bb = pieces.reduce((a, m) => { const b = m.boundingBox(); return [Math.max(a[0], b.max[0]), Math.max(a[1], b.max[1])]; }, [0, 0]);
+    const bb = pieces.reduce((a, m) => { const b = m.boundingBox(); return [Math.max(a[0], b.max[0]), Math.max(a[1], b.max[1]), Math.min(a[2], b.min[2])]; }, [0, 0, 0]);
     const info = {
-      recipe: d.recipe, outer: [2 * bb[0], 2 * bb[1], D], depth: D, rail, split: d.split, notes: d.notes,
-      volume: out.reduce((a, q) => a + q.volume, 0), hang: d.hang.length, cable: d.cableAt !== null,
-      foot: d.footAt || 0, tilt: d.tilt || 0, lip: d.lip, slide: 2 * OY, zc, fits: d.fits,
-      picture: { w: p.w, h: p.h, z: d.lip + p.pane }, usable: d.usable,
+      recipe: d.recipe, outer: [2 * bb[0], 2 * bb[1], D - bb[2]], depth: D, front: -bb[2], rail, split: d.split, notes: d.notes,
+      volume: out.reduce((a, q) => a + q.volume, 0), hang: d.hang.length, key: d.keyY, apart: d.hang.length > 1 ? d.hang[1] - d.hang[0] : 0, cable: d.cableAt !== null,
+      foot: d.footAt || 0, tilt: d.tilt || 0, zc, round, pivot: CH, reach: R, gap, latches: d.latches, lugs: d.lugs, snaps: d.snaps, fits: d.fits,
+      picture: { w: p.w, h: p.h, z: pic }, usable: d.usable,
     };
     return { info, parts: out, free: () => { while (bin.length) { try { bin.pop().delete(); } catch { /* already gone */ } } } };
   } catch (e) {
@@ -463,13 +543,62 @@ export function build(M, input) {
   }
 }
 
+/** Points for a rounded heap on an outline: `h` high above z, straight sides down to `low`. */
+const STEPS = [[1, 0], [0.955, 0.3], [0.85, 0.53], [0.68, 0.735], [0.45, 0.893], [0.2, 0.98]];
+function heap(poly, z, h, low, top) {
+  const n = poly.length; const c = poly.reduce((a, q) => [a[0] + q[0] / n, a[1] + q[1] / n], [0, 0]);
+  return [...at(poly, low), ...(top === 'sharp' ? [[1, 0], [0.12, 1]] : STEPS).flatMap(([k, v]) => at(poly.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]), z - h * v))];
+}
+
+// Carved shapes are the slow part, so finished ones are kept and reused: the
+// four corners share one, and changing the size of a frame keeps them all.
+const KEPT = new Map(); const KEEP = 24;
+function carve(M, group, seat, relief, D, same) {
+  const key = `${group.key}|${group.list.length}|${outline(group.list[0])[0].map((v) => v.toFixed(3))}|${same}`; const had = KEPT.get(key);
+  if (had && had.M === M) { KEPT.delete(key); KEPT.set(key, had); return had.solid; }
+  const { Manifold } = M; const bin = []; const t = (m) => { bin.push(m); return m; };
+  const size = (q) => { let a = 0; let l = 0; q.forEach(([x, y], i) => { const [u, v] = q[(i + 1) % q.length]; a += x * v - u * y; l += Math.hypot(u - x, v - y); }); return Math.abs(a) / l; }; // about the radius of the widest part
+  const tall = (r) => Math.min(relief, 0.35 + r * (0.55 + relief * 0.09));
+  const bump = (e) => {
+    const rise = (e.on || 0) * relief * 0.38;
+    if (e.cap) { const [x0, y0, r0, x1, y1, r1] = e.cap; return t(Manifold.hull([[x0, y0, r0], [x1, y1, r1]].flatMap(([x, y, r]) => heap(circle(x, y, r, 14), seat(x, y) - rise, tall(r), D)))); }
+    const n = e.poly.length; const c = e.poly.reduce((a, q) => [a[0] + q[0] / n, a[1] + q[1] / n], [0, 0]);
+    if (e.top === 'flat') { const h = tall(size(e.poly)) * 0.45; const z = seat(...c) - rise; const q = t(t(new M.CrossSection([e.poly], 'Positive')).offset(-0.8, 'Miter', 4)).toPolygons()[0]; return t(Manifold.hull([...at(e.poly, D), ...at(e.poly, z - h + 0.8), ...at(q, z - h)])); }
+    const m = t(Manifold.hull(heap(e.poly, seat(...c) - rise, tall(size(e.poly)), D, e.top)));
+    if (!e.bite) return m; const z = seat(...c); const b = e.bite; const q = b.reduce((a, v) => [a[0] + v[0] / b.length, a[1] + v[1] / b.length], [0, 0]);
+    return t(m.subtract(t(Manifold.hull([...at(b, D + 1), ...at(b, z), ...at(b.map(([x, y]) => [q[0] + (x - q[0]) * 1.2, q[1] + (y - q[1]) * 1.2]), z - relief - 2)]))));
+  };
+  const solid = Manifold.union(group.list.map(bump)); for (const m of bin) m.delete();
+  KEPT.set(key, { M, solid });
+  if (KEPT.size > KEEP) { const [old, v] = KEPT.entries().next().value; KEPT.delete(old); if (v.M === M) v.solid.delete(); }
+  return solid;
+}
 
 /** A tiny frame with the same rail, depth and lock, to try the fit first. */
 export function testRecipe(input) {
   const p = clean(input);
-  return clean({ ...p, w: 60, h: 50, corners: DEF4('square'), ornaments: DEF4('none'), crest: 'none', edge: 'none', stand: 'hang', light: false, cable: false, room: Math.min(p.room, 6), extra: 0, bed: Math.max(p.bed, 180) });
+  return clean({ ...p, shape: 'rect', w: 60, h: 50, corners: DEF4('square'), ornaments: DEF4('none'), crest: 'none', sides: 'none', edge: 'none', stand: 'hang', light: false, cable: false, room: Math.min(p.room, 6), extra: 0, bed: Math.max(p.bed, 180) });
 }
 const DEF4 = (x) => [x, x, x, x];
+
+/**
+ * STL has no shared points, so where two surfaces touch in a point a reader
+ * would weld them. Pull such points 5 microns into the solid.
+ */
+function apartPoints(mesh) {
+  const { pos, idx } = mesh; const n = pos.length / 3; const seen = new Map(); const twins = new Map(); const near = new Map();
+  for (let i = 0; i < n; i++) { const key = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}`; if (seen.has(key)) twins.set(i, [0, 0, 0]); else seen.set(key, i); }
+  if (!twins.size) return mesh;
+  for (let i = 0; i < idx.length; i += 3) {
+    const f = [idx[i], idx[i + 1], idx[i + 2]]; if (!f.some((v) => twins.has(v))) continue;
+    const [a, b, c] = f.map((v) => v * 3); const u = [0, 1, 2].map((k) => pos[b + k] - pos[a + k]); const w = [0, 1, 2].map((k) => pos[c + k] - pos[a + k]); const l = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const q = Math.hypot(...l) || 1;
+    for (const v of f) { const m = twins.get(v); if (!m) continue; for (let k = 0; k < 3; k++) m[k] += l[k] / q; near.set(v, [a, b, c]); }
+  }
+  for (const [v, m] of twins) { if (pos[v * 3 + 2] < 0.01) m[2] = 0;
+    if (Math.hypot(...m) < 1e-3) { const f = near.get(v) || []; for (let k = 0; k < 2; k++) m[k] = f.reduce((q, w) => q - (pos[w + k] - pos[v * 3 + k]), 0); } // flat all round: go towards a face beside it
+    const q = Math.hypot(...m) || 1; for (let k = 0; k < 3; k++) pos[v * 3 + k] -= (m[k] / q) * 0.005; } // never up off the bed
+  return mesh;
+}
 
 function meshOf(m) {
   const g = m.getMesh(); const n = g.numProp;
