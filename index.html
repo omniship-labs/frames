@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Print-a-frame</title>
+<title>frames</title>
 <meta name="claude:search" content="A maker for 3D-printable frames. Pick the size and shape (rectangle, oval or circle), then the moulding, wood grain, corners, raised carving in styles such as Regency and Royal, back and stand, and watch the frame change in 3D. The backdrop changes with the time of day or stays blue, coral or pitch black, and every choice stays listed. Downloads one zip of STL or OBJ files laid out for the print bed, with a print guide. The back clicks shut without tools and standard keyholes hang it. Also: picture frame generator, screen enclosure, parametric STL tool.">
 <meta name="showcase" content="https://frames.omniship.dev">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Pick a size, shape and carving, and download a picture frame ready for your 3D printer. The back clicks shut with no tools. Free and open source, from OmniShip Labs.">
-<meta property="og:title" content="Print-a-frame">
+<meta property="og:title" content="frames">
 <meta property="og:description" content="Design a picture frame and download it ready for your 3D printer.">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="brand/icon.svg">
@@ -19,10 +19,10 @@
 <a class="skip" href="#ask">Skip to the choices</a>
 <main>
   <header>
-    <h1>Print-a-frame</h1>
+    <h1>frames</h1>
     <button id="back-drop" type="button" popovertarget="behind"><span>Backdrop</span></button>
     <button id="measure" type="button" aria-pressed="false">Measure</button>
-    <button id="library" type="button">Frames</button>
+    <button id="library" type="button">Library</button>
   </header>
   <div id="behind" popover role="group" aria-label="Backdrop"></div>
   <section id="stage" aria-label="Your frame in 3D">
@@ -40,7 +40,7 @@
     </footer>
   </section>
 </main>
-<dialog id="shelf" aria-label="Frames"></dialog>
+<dialog id="shelf" aria-label="Library"></dialog>
 <script type="module" src="src/app.js"></script>
 </body>
 </html>

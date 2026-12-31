@@ -1,6 +1,6 @@
 {
   "repo": "frame-maker",
-  "name": "Print-a-frame",
+  "name": "frames",
   "category": "3D printing",
   "description": "Design a picture frame, any size, and download it ready for your 3D printer. The back clicks shut with no tools.",
   "language": "JavaScript",

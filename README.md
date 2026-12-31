@@ -1,4 +1,4 @@
-# Print-a-frame
+# frames
 
 Pick a size, style it, and download a 3D-printable frame for a picture, a cloth
 or a screen. It all runs in the browser: the parts are built on your own device, and

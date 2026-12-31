@@ -3,7 +3,6 @@ import { createEngine } from './engine.js';
 import { LAY } from './export.js';
 import { cornerIcon, ornamentIcon, crestIcon, sideIcon, profileIcon, edgeIcon, framePicture } from './icons.js';
 import { BACKDROPS, clock, day } from './day.js';
-import { film } from './film.js';
 import { backdrop, draft, mine, showcase } from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -37,7 +36,7 @@ const looks = () => Object.fromEntries(STYLES.map((o) => [o.id, framePicture(cle
 const MATS = { '#fbf8f0': 'White', '#e9dfc8': 'Cream', '#b9b8b2': 'Gray', '#2b2b2f': 'Black', '#5f7a68': 'Sage', '#34495e': 'Navy' };
 const PAINTS = { '#f4f1ea': 'Ivory', '#2b2b2f': 'Black', '#c79a62': 'Oak', '#7a5138': 'Walnut', '#c9a24a': 'Gold', '#b4b8bd': 'Silver', '#8a6a3c': 'Bronze', '#b8714a': 'Copper', '#8d8b86': 'Gray', '#f24e1e': 'Orange', '#17403a': 'Dark green', '#5b2a4e': 'Plum', '#d9a21b': 'Mustard', '#e7a9b4': 'Pink', '#4f7fa8': 'Blue', '#8a5a36': 'Cherry' };
 
-const CREDIT = '<div class="byline"><strong>Print-a-frame</strong><a href="https://omniship.dev" target="_blank" rel="noopener">An <b>OmniShip <i>Labs</i></b> project</a><small>Free and open source, AGPL-3.0</small></div>';
+const CREDIT = '<div class="byline"><strong>frames</strong><a href="https://omniship.dev" target="_blank" rel="noopener">An <b>OmniShip <i>Labs</i></b> project</a><small>Free and open source, AGPL-3.0</small></div>';
 const STEPS = [
   { name: 'Size', ask: () => {
     const u = unit === 'in' ? 25.4 : 1; const d = unit === 'in' ? 3 : 1;
@@ -120,17 +119,9 @@ function chosen() {
 function bar() {
   const list = [['front', 'Front'], ['back', 'Back'], ['apart', 'Parts'], ['print', 'On the bed']];
   const tray = $('views'); const had = tray.contains(document.activeElement) && (document.activeElement.dataset.view || document.activeElement.id);
-  tray.innerHTML = list.map(([k, n]) => `<button type="button" data-view="${k}" aria-pressed="${view === k}">${n}</button>`).join('') + (view === 'back' ? `<button type="button" id="open" aria-pressed="${opened}">${opened ? 'Close' : 'Open'}</button>` : ''); stretch();
+  tray.innerHTML = list.map(([k, n]) => `<button type="button" data-view="${k}" aria-pressed="${view === k}">${n}</button>`).join('') + (view === 'back' ? `<button type="button" id="open" aria-pressed="${opened}">${opened ? 'Close' : 'Open'}</button>` : '');
   if (had) (tray.querySelector(`[data-view=${had}]`) || $(had))?.focus({ preventScroll: true });
 }
-// The backdrop is film stretched over the buttons. Drawn again when they change, move or the backdrop turns light or dark.
-let shine = 0.6; const wrap = Object.assign(document.createElement('canvas'), { id: 'film' }); wrap.setAttribute('aria-hidden', 'true');
-function stretch() {
-  const tray = $('views'); const W = tray.offsetWidth; const H = tray.offsetHeight; if (!W) return; const out = 30; const k = 1.5; const [w, h] = [W + 2 * out, H + 2 * out].map((v) => Math.ceil(v * k));
-  const boxes = [...tray.querySelectorAll('button')].map((b) => ({ x: (b.offsetLeft + out) * k, y: (b.offsetTop + out) * k, w: b.offsetWidth * k, h: b.offsetHeight * k, r: 15 * k, up: b.getAttribute('aria-pressed') === 'true' ? -0.55 : 1 }));
-  wrap.width = w; wrap.height = h; wrap.style.cssText = `left:${-out}px;top:${-out}px;width:${w / k}px;height:${h / k}px`; wrap.getContext('2d').putImageData(new ImageData(film(w, h, boxes, { gloss: shine, scale: k }), w, h), 0, 0); tray.prepend(wrap);
-}
-new ResizeObserver(stretch).observe($('views')); document.fonts?.ready.then(stretch);
 function facts() {
   $('facts').textContent = failed || (result && !result.info.fits ? result.info.notes.at(-1) : ''); chosen(); sizes(); $('view').setAttribute('aria-label', `Your frame in 3D: ${STEPS.filter((s) => s.name !== 'Download' && !s.skip?.()).map((s) => `${s.name} ${PICKED[s.name]()}`).join(', ')}. Use the arrow keys to turn it, plus and minus to zoom.`);
 }
@@ -140,7 +131,7 @@ const asked = /^(\d{1,2}):(\d\d)$/.exec(new URLSearchParams(location.search).get
 const dusk = matchMedia('(prefers-color-scheme: dark)'); const night = () => ({ dark: true, light: false })[document.documentElement.dataset.theme] ?? dusk.matches;
 function daylight() {
   const hour = asked ? +asked[1] + asked[2] / 60 : clock(); const dark = night(); const d = day(hour, dark, behind); const css = document.documentElement.style;
-  for (const [k, v] of [['backdrop', d.wall], ['backdrop-ink', d.ink]]) css.setProperty(`--${k}`, v); stage?.day(d); if (Math.abs(shine - d.gloss) > 0.02) { shine = d.gloss; stretch(); }
+  for (const [k, v] of [['backdrop', d.wall], ['backdrop-ink', d.ink]]) css.setProperty(`--${k}`, v); stage?.day(d);
   const c = (id) => day(hour, dark, id).wall; const now = document.activeElement?.dataset?.behind; // the menu shows each colour as it would be now
   $('behind').innerHTML = BACKDROPS.map((o) => `<button type="button" data-behind="${o.id}" aria-pressed="${behind === o.id}"><i style="background:${o.id === 'time' ? `linear-gradient(90deg,${c('coral')} 50%,${c('blue')} 50%)` : c(o.id)}"></i>${o.name}</button>`).join(''); if (now) $('behind').querySelector(`[data-behind=${now}]`)?.focus();
 }
@@ -216,7 +207,7 @@ let found = [];
 const card = (f) => { found.push(f); const i = found.length - 1; return `<li><button type="button" class="pick" data-load="${i}"><i>${framePicture(f.recipe)}</i>${esc(f.name)}<small>${f.by ? `by ${esc(f.by)}` : pair(f.recipe.w, f.recipe.h)}</small></button>${f.id && !f.by && f.mine ? `<button type="button" class="drop" data-drop="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">✕</button>` : ''}</li>`; };
 function shelf(saving) {
   found = []; const box = $('shelf'); const list = mine.list();
-  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2>Frames</h2><button type="button" id="shut">Close</button></div>
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2>Library</h2><button type="button" id="shut">Close</button></div>
     ${saving ? `<label for="fname">Name<input type="text" id="fname" maxlength="40" value="My frame"></label><div class="row" style="margin:10px 0"><button type="button" class="go" id="save">Save on this device</button></div>${showcase.on ? `<label for="by">Your name, if you want it shown<input type="text" id="by" maxlength="30"></label><div class="row" style="margin:10px 0"><button type="button" id="send">Share in the showcase</button></div><p class="note">Sharing sends the design, never your picture. It shows up once it has been looked at.</p>` : ''}` : ''}
     <p class="note" id="shelfsaid" role="status"></p>
     ${list.length ? `<h3>Yours</h3><ul class="frames">${list.map((f) => card({ ...f, mine: true })).join('')}</ul>` : ''}

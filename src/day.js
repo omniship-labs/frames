@@ -36,6 +36,6 @@ export function day(hour, dark = false, pick = 'time') {
   // The sun comes in from the left in the morning and from the right in the evening.
   soft = Math.max(0, soft);
   const lit = contrast('#000000', wall) / 20 - 0.05; // how light the backdrop is, 0 to 1
-  return { wall, ink, cast, soft, fallen: under(soft), high, gloss: Math.min(0.85, 0.3 + lit), rim: lit < 0.02 ? 1 : 0, sun: stay ? LIGHT[stay.at][0] : mix(LIGHT[i][0], LIGHT[i + 1][0], t), power: num(1) * (dark ? 0.82 : 1), fill: num(2) * (dark ? 0.8 : 1), side: -Math.sin((h / 24) * 2 * Math.PI) };
+  return { wall, ink, cast, soft, fallen: under(soft), high, rim: lit < 0.02 ? 1 : 0, sun: stay ? LIGHT[stay.at][0] : mix(LIGHT[i][0], LIGHT[i + 1][0], t), power: num(1) * (dark ? 0.82 : 1), fill: num(2) * (dark ? 0.8 : 1), side: -Math.sin((h / 24) * 2 * Math.PI) };
 }
 export const clock = (d = new Date()) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
