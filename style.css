@@ -3,7 +3,7 @@
    Every colour, size and font is a token here. The backdrop's own colours come from
    the time of day (src/day.js); the ones below only hold until it has run. */
 :root{color-scheme:light dark;
-  --backdrop:light-dark(#93c6e6,#2c4c66);--backdrop-ink:light-dark(#0b1220,#fff);--glow:var(--backdrop);--edge:var(--backdrop);--from:40%;
+  --backdrop:light-dark(#93c6e6,#2c4c66);--backdrop-ink:light-dark(#0b1220,#fff);
   --panel:light-dark(#fff,#111925);--ink:light-dark(#0e1726,#f1f5fa);--soft:light-dark(#4b596b,#b4c0cf);
   --line:light-dark(#76869a,#7d8ca0);--hair:light-dark(#dde5ee,#2a3646);--tint:light-dark(#edf3f9,#1e2a3a);
   --sel:light-dark(#0e1726,#f1f5fa);--on-sel:light-dark(#fff,#0e1726);
@@ -20,7 +20,7 @@ button:hover{background:var(--tint)}
 #stage :focus-visible{outline-color:var(--backdrop-ink);box-shadow:none}
 [hidden]{display:none!important}
 .skip{position:absolute;left:12px;top:-80px;z-index:9;padding:12px 18px;border-radius:var(--r);background:var(--sel);color:var(--on-sel);font-weight:600}.skip:focus{top:12px}
-main{height:100%;display:grid;grid-template-rows:minmax(0,46%) minmax(0,1fr);position:relative;background:radial-gradient(130% 105% at var(--from) 24%,var(--glow),var(--backdrop) 52%,var(--edge) 100%)}
+main{height:100%;display:grid;grid-template-rows:minmax(0,46%) minmax(0,1fr);position:relative;background:var(--backdrop)}
 #stage{position:relative;overflow:hidden;color:var(--backdrop-ink)}
 #pic{position:absolute;inset:0;--top:42px;--low:72px}
 #view{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}

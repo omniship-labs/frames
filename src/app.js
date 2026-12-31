@@ -117,8 +117,8 @@ function facts() {
 const asked = /^(\d{1,2}):(\d\d)$/.exec(new URLSearchParams(location.search).get('time') || '');
 const dusk = matchMedia('(prefers-color-scheme: dark)'); const night = () => ({ dark: true, light: false })[document.documentElement.dataset.theme] ?? dusk.matches;
 function daylight() {
-  const d = day(asked ? +asked[1] + asked[2] / 60 : clock(), night(), new URLSearchParams(location.search).get('set') || undefined); const css = document.documentElement.style;
-  for (const [k, v] of [['backdrop', d.wall], ['glow', d.glow], ['edge', d.edge], ['backdrop-ink', d.ink], ['from', `${(50 + d.side * 24).toFixed(1)}%`]]) css.setProperty(`--${k}`, v); stage?.day(d);
+  const d = day(asked ? +asked[1] + asked[2] / 60 : clock(), night()); const css = document.documentElement.style;
+  for (const [k, v] of [['backdrop', d.wall], ['backdrop-ink', d.ink]]) css.setProperty(`--${k}`, v); stage?.day(d);
 }
 daylight(); setInterval(daylight, 20000); dusk.addEventListener('change', daylight); new MutationObserver(daylight).observe(document.documentElement, { attributeFilter: ['data-theme'] }); document.addEventListener('visibilitychange', () => { if (!document.hidden) daylight(); });
 // The two sizes on the drawing. Press one to change it.
