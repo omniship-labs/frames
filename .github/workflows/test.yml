@@ -3,6 +3,7 @@ on:
   push: { branches: [main] }
   pull_request:
 permissions: { contents: read }
+concurrency: { group: 'test-${{ github.ref }}', cancel-in-progress: true } # a newer push makes the older run pointless
 jobs:
   parts:
     runs-on: ubuntu-24.04

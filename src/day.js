@@ -20,7 +20,7 @@ export const contrast = (p, q) => { const l = (h) => { const [r, g, b] = rgb(h);
 
 // Or one colour that stays, under light that suits it. The frame's shadow still follows the sun.
 // The same colour, only as deep as white words need in dark mode, and pale ones a little stronger so they don't turn to mud.
-export const deeper = (c) => { const [L, a, b] = lab(rgb(c)); const k = Math.max(1, Math.min(1.7, 0.13 / (Math.hypot(a, b) || 1))); for (let l = L; l > 0; l -= 0.005) { const v = hex(back([l, a * k, b * k])); if (contrast('#ffffff', v) >= 5.2) return v; } return '#000000'; };
+export const deeper = (c) => { const [L, a, b] = lab(rgb(c)); const k = Math.max(1, Math.min(1.7, 0.1 / (Math.hypot(a, b) || 1))); for (let l = L; l > 0; l -= 0.005) { const v = hex(back([l, a * k, b * k])); if (contrast('#ffffff', v) >= 5.2) return v; } return '#000000'; };
 const LIST = COLORS.map(([name, light, dark]) => { const c = light.toLowerCase(); return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, walls: [c, dark || deeper(c)], at: name === 'Coral' ? 9 : 6 }; });
 export const BACKDROPS = [{ id: 'cycle', name: 'Color cycle' }, { id: 'time', name: 'Time of day' }, ...LIST.map(({ id, name }) => ({ id, name })), { id: 'black', name: 'Pitch black' }];
 const STAY = { ...Object.fromEntries(LIST.map((o) => [o.id, o])), black: { walls: ['#000000', '#000000'], at: 6 } };

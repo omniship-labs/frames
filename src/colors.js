@@ -3,11 +3,8 @@
 export const COLORS = [
   ['Blue', '#93c6e6', '#2a6fa8'],
   ['Aqua', '#69d2e7'],
-  ['Green', '#7fda87'],
-  ['Cream', '#fff7bd'],
+  ['Cream', '#fff7bd', '#8a6420'],
   ['Coral', '#ef927b', '#bf4f3a'],
-  ['Watermelon', '#fe4365'],
   ['Pink', '#fc9d9a'],
-  ['Vanilla', '#f8ecc2'],
-  ['Sky', '#47b7ff'],
+  ['Vanilla', '#f8ecc2', '#7a624a'],
 ];
