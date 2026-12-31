@@ -38,7 +38,7 @@ No install and no build step:
 | `src/worker.js`, `src/engine.js` | Run the geometry off the main thread |
 | `src/view.js` | The 3D preview |
 | `src/app.js`, `src/icons.js`, `style.css` | The screens. All colours, sizes and fonts are tokens at the top of `style.css` |
-| `src/day.js` | The colour of the wall and the light on it, from the time of day |
+| `src/day.js` | The colours of the backdrop and the light on the frame, from the time of day |
 | `src/store.js` | Saved frames (this browser) and the showcase client |
 | `showcase/` | The showcase server: a small Cloudflare Worker and database |
 | `wrangler.toml`, `_headers`, `.assetsignore` | The public site: where it lives, its headers, and which files are served |

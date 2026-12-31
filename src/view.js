@@ -12,8 +12,23 @@ export function createStage(canvas, labels) {
   const sky = new THREE.HemisphereLight(0xffffff, 0x8f847b, 1.15); scene.add(sky);
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; scene.add(sun, sun.target);
   const rim = new THREE.DirectionalLight(0xffffff, 0.7); scene.add(rim);
+  // The shadow on the backdrop: the frame's own outline, blurred once, then slid about as the light moves.
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); veil.renderOrder = -1; scene.add(veil);
+  const film = [0, 1].map(() => new THREE.WebGLRenderTarget(256, 256, { depthBuffer: false })); veil.material.alphaMap = film[0].texture;
+  const eye = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000); const white = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false });
+  const smear = new THREE.ShaderMaterial({ depthTest: false, uniforms: { tex: { value: null }, by: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }',
+    fragmentShader: 'varying vec2 v; uniform sampler2D tex; uniform vec2 by; void main(){ float a = 0.0; float n = 0.0; for (int i = -8; i <= 8; i++) { float w = exp(-float(i * i) / 24.0); a += w * texture2D(tex, v + by * float(i)).g; n += w; } gl_FragColor = vec4(vec3(a / n), 1.0); }' });
+  const sheetOf = new THREE.Scene().add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), smear)); sheetOf.children[0].frustumCulled = false;
+  const outline = (info) => {
+    const R = Math.max(info.outer[0], info.outer[1]) * 0.8; const flat = new THREE.Scene(); const g = new THREE.Group(); g.rotation.y = Math.PI; flat.add(g);
+    for (const o of built.children) if (['frame', 'back', 'foot'].includes(o.userData.kind)) g.add(new THREE.Mesh(o.geometry, white));
+    eye.left = eye.bottom = -R; eye.right = eye.top = R; eye.updateProjectionMatrix(); const auto = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.setClearColor(0x000000, 1);
+    gl.setRenderTarget(film[0]); gl.clear(); gl.render(flat, eye);
+    for (const k of [1, 1.9]) for (const [a, b, x, y] of [[0, 1, k, 0], [1, 0, 0, k]]) { smear.uniforms.tex.value = film[a].texture; smear.uniforms.by.value.set(x / 256, y / 256); gl.setRenderTarget(film[b]); gl.render(sheetOf, eye); }
+    gl.setRenderTarget(null); gl.setClearColor(0x000000, 0); gl.shadowMap.autoUpdate = auto; veil.scale.set(2 * R, 2 * R, 1);
+  };
   const built = new THREE.Group(); const beds = new THREE.Group(); scene.add(built, beds);
-  let state = { mode: 'front', open: 0 }; let want = { open: 0, apart: 0 }; let now = { open: 0, apart: 0 }; let model = null; let moved = false; let fly = null; let alive = true; let light = { side: -0.8 }; let item = null; let room = 1;
+  let state = { mode: 'front', open: 0 }; let want = { open: 0, apart: 0 }; let now = { open: 0, apart: 0 }; let model = null; let moved = false; let fly = null; let alive = true; let light = { side: -0.8, high: 0.6 }; let item = null; let room = 1; let base = 1; let close = null;
   // The page's own colours, whichever theme it is in.
   const probe = document.createElement('i'); probe.hidden = true; canvas.parentElement.append(probe);
   const token = (name) => { probe.style.color = `var(--${name})`; return new THREE.Color(getComputedStyle(probe).color); };
@@ -42,7 +57,7 @@ export function createStage(canvas, labels) {
   /** The two sizes, drawn beside the picture, with room for their labels. */
   const dims = new THREE.Group(); scene.add(dims); let marks = [];
   const measure = (info) => {
-    wipe(dims); const { w, h } = info.picture; const far = Math.max(info.outer[0], info.outer[1]); const [X, Y] = [info.outer[0] / 2, info.outer[1] / 2]; const gap = far * 0.07; const t = far * 0.022; const k = far * 0.0042; const ink = token('wall-ink');
+    wipe(dims); const { w, h } = info.picture; const far = Math.max(info.outer[0], info.outer[1]); const [X, Y] = [info.outer[0] / 2, info.outer[1] / 2]; const gap = far * 0.07; const t = far * 0.022; const k = far * 0.0042; const ink = token('backdrop-ink');
     const y = -Y - gap - (info.recipe.stand === 'hang' ? 0 : info.round ? 30 : 18); const x = X + gap; const bar = (cx, cy, a, b) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(a, b), new THREE.MeshBasicMaterial({ color: ink })); o.position.set(cx, cy, 0); dims.add(o); };
     bar(0, y, w, k); bar(-w / 2, y, k, t * 2); bar(w / 2, y, k, t * 2); marks = [new THREE.Vector3(0, y - t, 0)];
     if (info.recipe.shape !== 'circle') { bar(x, 0, k, h); bar(x, -h / 2, t * 2, k); bar(x, h / 2, t * 2, k); marks.push(new THREE.Vector3(x + t, 0, 0)); }
@@ -110,7 +125,7 @@ export function createStage(canvas, labels) {
       for (const it of b) { const o = solid(it.mesh, it.kind, color); o.position.set(it.x, it.y, 0.05); o.userData.name = it.name; g.add(o); }
       g.position.set((i % cols) * pitch - (cols * pitch - 26) / 2, 0, 0); g.position.y = (rows - 1 - Math.floor(i / cols)) * pitch - (rows * pitch - 26) / 2; beds.add(g);
     });
-    measure(info); beds.rotation.x = -Math.PI / 2; beds.userData = { size: Math.max(cols, rows) * pitch, w: cols * pitch, h: rows * pitch };
+    outline(info); measure(info); beds.rotation.x = -Math.PI / 2; beds.userData = { size: Math.max(cols, rows) * pitch, w: cols * pitch, h: rows * pitch };
     look(state.mode, first || !moved || was !== [info.outer, bed].join());
   }
 
@@ -138,7 +153,8 @@ export function createStage(canvas, labels) {
     if (pts.length) { const b = new THREE.Box3().setFromPoints(pts); const q = b.getSize(new THREE.Vector3()); const m = print ? 60 : Math.max(w, h) * (item.view === 'side' ? 0.26 : 0.42); target = b.getCenter(new THREE.Vector3()); from = item.view === 'side' ? [1, 0.12, 0.3] : mode === 'back' ? [0.12, 0.08, -1] : dir; away = fit(Math.max(m, (item.view === 'side' ? q.z : q.x) * 1.5), Math.max(m, (print ? q.z * 1.1 + q.y : q.y) * 1.4)); }
     const to = new THREE.Vector3(...from).normalize().multiplyScalar(away).add(target);
     const s = print ? beds.userData.size * 0.75 : Math.max(w, h); sun.position.set(-s * 0.7, s * 1.1, s * (mode === 'front' || print ? 1.5 : -1.2)); rim.position.set(s, s * 0.3, mode === 'front' ? -s : s);
-    if (mode === 'front') sun.position.set(s * light.side, s * 1.15, s * 0.95);
+    if (mode === 'front') sun.position.set(s * light.side * 0.66, s * (0.28 + 0.62 * light.high), s * 0.9); // side to side and up and down with the hour
+    const S = Math.max(w, h); veil.visible = mode === 'front' && item?.view !== 'side'; veil.position.set(-light.side * S * 0.1, -S * (0.025 + 0.075 * light.high), -info.depth - S * 0.1); base = dist;
     const sc = sun.shadow.camera; sc.left = sc.bottom = -s * 1.1; sc.right = sc.top = s * 1.1; sc.near = 1; sc.far = s * 6; sc.updateProjectionMatrix();
     orbit.minDistance = Math.min(dist * 0.25, away * 0.5); orbit.maxDistance = dist * 2.5;
     if (jump === false) return; moved = false;
@@ -151,7 +167,7 @@ export function createStage(canvas, labels) {
   });
   orbit.addEventListener('start', () => { moved = true; fly = null; });
   const size = () => { const b = canvas.parentElement.getBoundingClientRect(); if (!b.width || !b.height) return; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(b.width, b.height, false);
-    // The canvas fills the wall. The frame keeps to the part clear of the buttons above and below it.
+    // The canvas fills the backdrop. The frame keeps to the part clear of the buttons above and below it.
     const css = getComputedStyle(canvas.parentElement); const [top, low] = [parseFloat(css.getPropertyValue('--top')) || 0, parseFloat(css.getPropertyValue('--low')) || 0]; const clear = Math.max(80, b.height - top - low); room = b.width / clear;
     cam.fov = (Math.atan((Math.tan(Math.PI / 12) * b.height) / clear) * 360) / Math.PI; cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, (low - top) / 2, b.width, b.height); cam.updateProjectionMatrix(); if (!moved) look(state.mode); };
   const watcher = new ResizeObserver(size); watcher.observe(canvas.parentElement); size();
@@ -159,13 +175,16 @@ export function createStage(canvas, labels) {
     if (!alive) return; requestAnimationFrame(frame);
     if (fly) { const t = Math.min(1, (performance.now() - fly.t0) / 650); const e = 1 - (1 - t) ** 3; const r0 = fly.from.clone().sub(fly.a); const r1 = fly.to.clone().sub(fly.b); const len = r0.length() * (1 - e) + r1.length() * e; const s0 = new THREE.Spherical().setFromVector3(r0); const s1 = new THREE.Spherical().setFromVector3(r1); let dt = s1.theta - s0.theta; dt = Math.atan2(Math.sin(dt), Math.cos(dt)); orbit.target.lerpVectors(fly.a, fly.b, e); cam.position.setFromSpherical(new THREE.Spherical(len, s0.phi + (s1.phi - s0.phi) * e, s0.theta + dt * e)).add(orbit.target); if (t === 1) fly = null; }
     if (model) { for (const k of ['open', 'apart']) now[k] = still.matches || Math.abs(want[k] - now[k]) < 0.002 ? want[k] : now[k] + (want[k] - now[k]) * 0.12; pose(); }
-    orbit.update(); gl.render(scene, cam); label();
+    orbit.update();
+    const from = cam.position.clone().sub(orbit.target); const near = from.length() < base * 0.93; if (near !== close) { close = near; canvas.closest('main')?.toggleAttribute('data-close', near); }
+    veil.material.opacity = (light.soft ?? 0.3) * Math.min(1, Math.max(0, (from.z / (from.length() || 1) - 0.35) * 2.2)); // fades as you turn the frame away
+    gl.render(scene, cam); label();
   })();
   const again = () => { if (model) show(model); }; const night = matchMedia('(prefers-color-scheme: dark)'); night.addEventListener('change', again); const themes = new MutationObserver(again); themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  /** Follow the wall: the sun's colour, strength and side, and ink that reads on it. */
+  /** Follow the backdrop: the sun's colour, strength and side, and ink that reads on it. */
   const day = (d) => {
-    light = d; sun.color.set(d.sun); sun.intensity = d.power; sky.intensity = d.fill; sky.color.set('#ffffff').lerp(new THREE.Color(d.wall), 0.25);
+    light = d; sun.color.set(d.sun); sun.intensity = d.power; sky.intensity = d.fill; sky.color.set('#ffffff').lerp(new THREE.Color(d.wall), 0.25); veil.material.color.set(d.cast);
     for (const o of dims.children) o.material.color.set(d.ink); if (model) look(state.mode, false);
   };
-  return { show, look, day, point, open: (v) => { want.open = v ? 1 : 0; }, stop: () => { alive = false; watcher.disconnect(); themes.disconnect(); night.removeEventListener('change', again); gl.dispose(); } };
+  return { show, look, day, point, open: (v) => { want.open = v ? 1 : 0; }, stop: () => { alive = false; watcher.disconnect(); themes.disconnect(); night.removeEventListener('change', again); for (const f of film) f.dispose(); gl.dispose(); } };
 }

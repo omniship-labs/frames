@@ -113,12 +113,12 @@ function bar() {
 function facts() {
   $('facts').textContent = failed || (result && !result.info.fits ? result.info.notes.at(-1) : ''); chosen(); sizes(); $('view').setAttribute('aria-label', `Your frame in 3D: ${STEPS.filter((s) => s.name !== 'Download' && !s.skip?.()).map((s) => `${s.name} ${PICKED[s.name]()}`).join(', ')}. Use the arrow keys to turn it, plus and minus to zoom.`);
 }
-// The wall behind the frame follows the time of day. `?time=18:30` shows another hour.
+// The backdrop follows the time of day. `?time=18:30` shows another hour.
 const asked = /^(\d{1,2}):(\d\d)$/.exec(new URLSearchParams(location.search).get('time') || '');
 const dusk = matchMedia('(prefers-color-scheme: dark)'); const night = () => ({ dark: true, light: false })[document.documentElement.dataset.theme] ?? dusk.matches;
 function daylight() {
-  const d = day(asked ? +asked[1] + asked[2] / 60 : clock(), night()); const css = document.documentElement.style;
-  for (const [k, v] of [['wall', d.wall], ['wall-ink', d.ink]]) css.setProperty(`--${k}`, v); stage?.day(d);
+  const d = day(asked ? +asked[1] + asked[2] / 60 : clock(), night(), new URLSearchParams(location.search).get('set') || undefined); const css = document.documentElement.style;
+  for (const [k, v] of [['backdrop', d.wall], ['glow', d.glow], ['edge', d.edge], ['backdrop-ink', d.ink], ['from', `${(50 + d.side * 24).toFixed(1)}%`]]) css.setProperty(`--${k}`, v); stage?.day(d);
 }
 daylight(); setInterval(daylight, 20000); dusk.addEventListener('change', daylight); new MutationObserver(daylight).observe(document.documentElement, { attributeFilter: ['data-theme'] }); document.addEventListener('visibilitychange', () => { if (!document.hidden) daylight(); });
 // The two sizes on the drawing. Press one to change it.
