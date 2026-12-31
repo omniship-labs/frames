@@ -238,4 +238,4 @@ import('./view.js').then((v) => { stage = v.createStage($('view'), $('dims')); d
   $('stage').dataset.flat = ''; const box = document.createElement('div'); box.id = 'flat'; $('pic').append(box); const none = () => {};
   stage = { day: none, look: none, open: none, point: none, show: () => { box.innerHTML = `${framePicture(recipe)}<p>This browser can't show 3D, so here is a flat drawing. The download is the same.</p>`; } }; if (result) stage.show();
 });
-createEngine().then((e) => { engine = e; window.frameMaker = { mode: e.mode }; return rebuild(); }).catch((e) => { $('wait').textContent = `The frame builder can't start here: ${e.message}`; });
+createEngine().then((e) => { engine = e; window.framesApp = { mode: e.mode }; return rebuild(); }).catch((e) => { $('wait').textContent = `The frame builder can't start here: ${e.message}`; });

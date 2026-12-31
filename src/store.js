@@ -4,10 +4,12 @@
 // while that is empty the app offers no sharing.
 import { clean } from './catalog.js';
 
-// The app's first name: changing it would lose the frames people saved.
-const KEY = 'frame-maker'; const mem = {};
+const KEY = 'frames'; const mem = {};
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return mem; } };
 const write = (v) => { Object.assign(mem, v); try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch { return false; } };
+// Frames saved under the app's first name move over once. The old copy goes only when the new one is in place.
+const FIRST = 'frame-maker';
+try { const old = localStorage.getItem(FIRST); if (old && localStorage.getItem(KEY) === null) localStorage.setItem(KEY, old); if (old && localStorage.getItem(KEY) === old) localStorage.removeItem(FIRST); } catch { /* storage is off or full: nothing to move */ }
 
 export const draft = { get: () => { const d = read().draft; return d ? { step: d.step || 0, unit: d.unit === 'mm' ? 'mm' : 'in', recipe: clean(d.recipe), old: !d.recipe?.relief } : null; }, set: (d) => write({ ...read(), draft: d }) };
 export const backdrop = { get: () => read().backdrop, set: (id) => write({ ...read(), backdrop: id }) };
