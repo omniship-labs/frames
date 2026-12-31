@@ -18,8 +18,12 @@ export const mix = (p, q, t) => { const [a, b] = [lab(rgb(p)), lab(rgb(q))]; ret
 export const contrast = (p, q) => { const l = (h) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const [a, b] = [l(p), l(q)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
 
 // Or one colour that stays, under light that suits it. The frame's shadow still follows the sun.
-export const BACKDROPS = [{ id: 'time', name: 'Time of day' }, { id: 'blue', name: 'Blue' }, { id: 'coral', name: 'Coral' }, { id: 'black', name: 'Pitch black' }];
-const STAY = { blue: { walls: BLUE, at: 6 }, coral: { walls: CORAL, at: 9 }, black: { walls: ['#000000', '#000000'], at: 6 } };
+export const BACKDROPS = [{ id: 'time', name: 'Time of day' }, { id: 'blue', name: 'Blue' }, { id: 'sky', name: 'Sky' }, { id: 'aqua', name: 'Aqua' }, { id: 'green', name: 'Green' }, { id: 'cream', name: 'Cream' }, { id: 'pink', name: 'Pink' }, { id: 'coral', name: 'Coral' }, { id: 'melon', name: 'Watermelon' }, { id: 'black', name: 'Pitch black' }];
+const flat = (light, dark) => ({ walls: [light, dark], at: 6 }); // the second is the same colour, deep enough for white words in dark mode
+const STAY = {
+  sky: flat('#47b7ff', '#0f6cb3'), aqua: flat('#69d2e7', '#1b7589'), green: flat('#7fda87', '#237a35'), cream: flat('#fff7bd', '#7a6a1f'), pink: flat('#fc9d9a', '#b34c4c'), melon: flat('#fe4365', '#cc1f45'),
+  blue: { walls: BLUE, at: 6 }, coral: { walls: CORAL, at: 9 }, black: flat('#000000', '#000000'),
+};
 
 /** The backdrop and its light at an hour of the day, 0 to 24. `dark` turns it down for dark mode. */
 export function day(hour, dark = false, pick = 'time') {

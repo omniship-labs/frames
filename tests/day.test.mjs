@@ -28,3 +28,7 @@ test('a colour that is picked stays all day, and words on it stay readable', () 
   for (const { id } of BACKDROPS.slice(1)) for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark, id); assert.equal(d.wall, day(12, dark, id).wall); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${id} ${h}`); }
   assert.equal(day(3, false, 'black').wall, '#000000'); assert.equal(day(12, false, 'blue').wall, day(12).wall); assert.deepEqual(day(9, false, 'nonsense'), day(9));
 });
+test('the picked colours are the ones that were asked for', () => {
+  const asked = { sky: '#47b7ff', aqua: '#69d2e7', green: '#7fda87', cream: '#fff7bd', pink: '#fc9d9a', melon: '#fe4365' };
+  for (const [id, wall] of Object.entries(asked)) { assert.equal(day(12, false, id).wall, wall); assert.equal(day(22, true, id).ink, '#ffffff'); }
+});
