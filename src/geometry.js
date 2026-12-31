@@ -30,6 +30,7 @@ const PAD = 8; // half the width of a finger tab
 const MAT = 1.6; // how thick the face of a mat is
 const LAP = 3; // how far it covers the picture's edge
 const BEVEL = 1.2; // and how much of that is its sloped edge
+const BOX = { wall: 2.4, floor: 2, gap: 0.2 }; // the open box in a shadow box
 const BOARD = 8; // how deep the board under a cloth is
 const FACE = 2; // and its flat front
 const RIM = 2.4; // and the wall round it
@@ -66,9 +67,9 @@ export function plan(input) {
   const gap = FITS.find((f) => f.id === p.fit).gap;
   const usable = p.bed - 2 * BED_EDGE;
   // A mat goes round the picture, and the frame round the mat.
-  const wider = p.mat ? p.mat + p.cover - LAP + BEVEL : 0; const cloth = p.holds === 'cloth'; const body = cloth ? BOARD + 2 * p.thick : p.thick; const rim = cloth ? 3 : Math.max(0.4, p.thick);
+  const boxed = p.holds === 'object'; const wider = p.mat ? p.mat + p.cover - LAP + BEVEL : boxed ? BOX.wall + BOX.gap : 0; const cloth = p.holds === 'cloth'; const body = cloth ? BOARD + 2 * p.thick : boxed ? p.room + BOX.floor : p.thick; const rim = cloth ? 3 : Math.max(0.4, p.thick);
   const set = cells(p); const W = set.w / 2 + wider; const H = set.h / 2 + wider;
-  const stack = p.pane + (p.mat ? MAT + Math.max(0.4, body) : body) + p.room; // what goes between the front and the back
+  const stack = p.pane + (p.mat ? MAT + Math.max(0.4, body) : body) + (boxed ? 0 : p.room); // what goes between the front and the back
   const R = Math.min(SHELF, Math.max(0.6, stack + 0.28)); // how far the back's recess reaches past the picture
   const up = (x, a, b) => (x >= a ? 0 : b * Math.sqrt(1 - (x / a) ** 2));
   let rail = p.rail;
@@ -596,12 +597,30 @@ export function build(M, input) {
       grips.forEach((m, i) => parts.push({ id: grips.length > 1 ? `clamp-${i + 1}` : 'clamp', name: grips.length > 1 ? `Cloth clamp ${i + 1} of ${grips.length}` : 'Cloth clamp', kind: 'clamp', solid: m, flip: null }));
     }
 
+    // --- the box inside a shadow box ------------------------------------------------
+    // Open to the front, so things stand, lie or hang in it. It prints on its
+    // floor, and slides in from behind after the clear sheet.
+    if (p.holds === 'object') {
+      const z0 = pic + p.pane + 0.04; const z1 = zc - 0.15; const zf = z1 - BOX.floor; const [A, B] = [W - BOX.gap, H - BOX.gap]; const shape = (g, n) => (round ? ellipse(A - g, B - g, n) : rect(g - A, g - B, A - g, B - g)); const [IA, IB] = [A - BOX.wall, B - BOX.wall];
+      const cutUp = (half) => { const n = 2 * half <= d.usable ? 1 : Math.ceil((2 * half + KNOB) / (d.usable - KNOB)); return Array.from({ length: n - 1 }, (_, i) => -half + (2 * half * (i + 1)) / n); }; const cx = cutUp(A); const cy = cutUp(B); const far0 = (v, list, by) => list.every((c) => Math.abs(c - v) > by);
+      let tray = t(prism(shape(0, 160), z0, z1).subtract(prism(shape(BOX.wall, 152), z0 - 1, zf))); const deep = zf - z0; d.pegs = [];
+      if (p.inside === 'shelf') { const y = near(-2, -IB * 0.5, IB * 0.5, cy.map((c) => [c, 14])) ?? 0; const half = round ? d.up(Math.abs(y), IB, IA) : IA; d.shelf = y; tray = union([tray, t(prism(rect(-half - 1, y - 1.2, half + 1, y + 1.2), z0 + 2, zf + 0.5).intersect(prism(shape(0.6, 160), z0, z1)))]); }
+      if (p.inside === 'pegs') { // a cone at the end keeps a ribbon on
+        const y = IB * (round ? 0.45 : 0.62); const half = (round ? d.up(y, IB, IA) : IA) - 12; const n = Math.max(1, Math.min(8, Math.floor((2 * half) / 34) + 1)); const long = Math.min(16, deep - 2); const c = (x, r, z) => at(circle(x, y, r, 28), z); const top = zf - long;
+        for (let i = 0; i < n; i++) { const x = near(n === 1 ? 0 : -half + (2 * half * i) / (n - 1), -half, half, cx.map((v) => [v, 13])) ?? 0; d.pegs.push([x, y, top]); tray = union([tray, hull([...c(x, 2.4, zf + 0.5), ...c(x, 2.4, top)]), hull([...c(x, 2.4, top + 3), ...c(x, 4, top + 1.4), ...c(x, 4, top + 0.6), ...c(x, 3.4, top)])]); }
+      }
+      if (p.inside === 'holes') { const pitch = 12; const list = []; const nx = Math.floor((IA - 5) / pitch); const ny = Math.floor((IB - 5) / pitch); for (let i = -nx; i <= nx; i++) for (let j = -ny; j <= ny; j++) { const [x, y] = [i * pitch, j * pitch]; if (round && (x / (IA - 5)) ** 2 + (y / (IB - 5)) ** 2 > 1) continue; if (far0(x, cx, 11) && far0(y, cy, 11)) list.push(prism(circle(x, y, 1.1, 12), zf - 1, z1 + 1)); } if (list.length) tray = t(tray.subtract(union(list))); }
+      let trays = [tray]; const ways = (v, n) => (n ? [-0.7, -0.28, 0.28, 0.7] : [-0.5, 0.5]).map((f) => f * v);
+      if (cx.length || cy.length) { trays = jigsaw(trays, cy, true, ways(A * (round ? 0.8 : 1), cx.length), 9, 0.16); trays = apart(jigsaw(trays, cx, false, ways(B * (round ? 0.8 : 1), cy.length), 9, 0.16)); }
+      trays.forEach((m, i) => parts.push({ id: trays.length > 1 ? `box-${i + 1}` : 'box', name: trays.length > 1 ? `Inner box ${i + 1} of ${trays.length}` : 'Inner box', kind: 'tray', solid: m, flip: 'y' }));
+    }
+
     // --- spacer and feet --------------------------------------------------------
     const many = (id, name, kind, solids, one, count) => solids.forEach((m, i) => parts.push({ id, name, kind, solid: m, flip: null, copyOf: i ? id : null, print: i ? null : one, count }));
 
     // A screen needs holding forward, with room for its board behind it. The
     // spacer stands on the back and only touches the screen's edges.
-    if (p.room >= 3) {
+    if (p.holds === 'screen' && p.room >= 3) {
       const g = 0.3; const x = W + 0.5 - g; const y = H + 0.5 - g; const z0 = zc - p.room; const z1 = zc - 0.15; const wall = 3;
       let ring = round ? t(prism(ellipse(x, y), z0, z1).subtract(prism(ellipse(x - wall, y - wall), z0 - 1, z1 + 1))) : t(box(-x, -y, z0, x, y, z1).subtract(box(-x + wall, -y + wall, z0 - 1, x - wall, y - wall, z1 + 1)));
       if (p.room > 7) { // gaps so ribbon cables can get past, on every side
@@ -643,7 +662,7 @@ export function build(M, input) {
       recipe: d.recipe, outer: [2 * bb[0], 2 * bb[1], D - bb[2]], size: [bb[0] - bb[3], bb[1] - bb[4], D - bb[2]], depth: D, front: -bb[2], rail, split: d.split, notes: d.notes,
       volume: out.reduce((a, q) => a + q.volume, 0), hang: d.hang.length || (d.hook === 'strips' ? d.strips.length : 0), hook: d.hook, at: d.hang, strips: d.strips || [], barY: d.barY, cordY: d.cordY, low: d.lowest, half: d.reachX, screws: d.screws || 0, key: d.keyY, apart: d.hang.length > 1 ? d.hang[1] - d.hang[0] : 0, cable: d.cableAt !== null,
       foot: d.footAt || 0, tilt: d.tilt || 0, zc, round, pivot: CH, reach: R, gap, latches: d.latches, lugs: d.lugs, snaps: d.snaps, fits: d.fits,
-      picture: { w: p.w, h: p.h, at: d.set.at, z: p.mat ? pic + p.pane + MAT + 0.05 : pic }, deep: d.body, sheet: [2 * W, 2 * H], usable: d.usable,
+      picture: { w: p.w, h: p.h, at: d.set.at, z: p.mat ? pic + p.pane + MAT + 0.05 : p.holds === 'object' ? pic + p.pane : pic }, deep: p.holds === 'object' ? p.room : d.body, pegs: d.pegs || [], shelf: d.shelf ?? null, sheet: [2 * W, 2 * H], usable: d.usable,
       measures: measures(d, { KEY, PANEL, HOOK, PAD, TAB, CABLE, LAP, BEVEL }, [[bb[3], bb[4], bb[2]], [bb[0], bb[1], D]], out),
     };
     return { info, parts: out, free: () => { while (bin.length) { try { bin.pop().delete(); } catch { /* already gone */ } } } };
@@ -695,7 +714,7 @@ function carve(M, group, seat, relief, D, same) {
 /** A tiny frame with the same rail, depth and lock, to try the fit first. */
 export function testRecipe(input) {
   const p = clean(input); if (p.holds === 'stand') return p; // two small feet are their own test
-  return clean({ ...p, shape: 'rect', many: '1x1', w: 60, h: 50, corners: DEF4('square'), ornaments: DEF4('none'), crest: 'none', sides: 'none', edge: 'none', stand: 'hang', hook: 'keyhole', light: false, cable: false, room: Math.min(p.room, 6), holds: p.holds === 'cloth' ? 'picture' : p.holds, mat: 0, thick: (p.mat ? MAT : 0) + Math.max(p.mat ? 0.4 : 0, p.holds === 'cloth' ? BOARD + 2 * p.thick : p.thick), extra: 0, bed: Math.max(p.bed, 180) });
+  return clean({ ...p, shape: 'rect', many: '1x1', w: 60, h: 50, corners: DEF4('square'), ornaments: DEF4('none'), crest: 'none', sides: 'none', edge: 'none', stand: 'hang', hook: 'keyhole', light: false, cable: false, room: Math.min(p.room, 6), holds: ['cloth', 'object'].includes(p.holds) ? 'picture' : p.holds, mat: 0, thick: p.holds === 'object' ? 3 : (p.mat ? MAT : 0) + Math.max(p.mat ? 0.4 : 0, p.holds === 'cloth' ? BOARD + 2 * p.thick : p.thick), extra: 0, bed: Math.max(p.bed, 180) });
 }
 const DEF4 = (x) => [x, x, x, x];
 

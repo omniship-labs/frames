@@ -55,7 +55,7 @@ export function plates(parts, bed) {
     for (const it of all.filter((i) => (i.kind === 'foot' || i.kind === 'bar') && !i.host)) if (it.w <= f.hole[0] && used + it.h <= f.hole[1]) { it.host = f; it.dy = used + it.h / 2; f.inside.push(it); used += it.h + gap; }
     for (const it of f.inside) it.dy -= (used - gap) / 2;
   }
-  const beds = []; const mat = (i) => i.kind === 'mat'; // a mat has a colour of its own, so it gets a bed of its own
+  const beds = []; const mat = (i) => i.kind === 'mat' || i.kind === 'tray'; // a mat has a colour of its own, so it gets a bed of its own
   for (const it of all.filter((i) => !i.host).sort((a, b) => mat(a) - mat(b) || b.h - a.h)) {
     let spot = null;
     for (const b of beds) {
@@ -108,6 +108,7 @@ const mm = (v) => `${Math.round(v * 10) / 10} mm`;
 export const LAY = {
   frame: { up: 'Face up', why: 'The carving stands proud on top, and everything under it slopes, so nothing hangs in the air.' },
   mat: { up: 'Face down', why: 'The side you see comes out as smooth as your print bed. Print it in a color of its own.' },
+  tray: { up: 'Floor down', why: 'The walls and pegs grow straight up from the floor. Print it in a color of its own.' },
   board: { up: 'Face down', why: 'The cloth lies on the side that was on the print bed, so nothing shows through it.' },
   clamp: { up: 'As it lies', why: 'A flat ring with a slight slope on the outside.' },
   back: { up: 'Inside down', why: 'The latch springs lie flat, so each layer runs along them and they bend instead of snapping.' },
@@ -125,7 +126,11 @@ export function guide(info, parts, beds) {
   if (n('frame') > 1) steps.push(`Lay the ${n('frame')} frame pieces face down on a table and press the jigsaw tabs together. The numbers go left to right, top row first, seen from the front.`);
   if (n('back') > 1) steps.push(`Press the ${n('back')} back pieces together the same way.`);
   if (n('mat') > 1) steps.push(`Press the ${n('mat')} mat pieces together, face down.`);
-  if (p.holds === 'cloth') {
+  if (p.holds === 'object') {
+    if (n('tray') > 1) steps.push(`Press the ${n('tray')} box pieces together, open side up.`);
+    steps.push({ plain: 'Set your things in the inner box. A dab of removable putty holds what would slide.', holes: 'Lay your things in the inner box and tie them down with thread through the small holes. Knot it behind.', pegs: 'Hang your things on the pegs in the inner box.', shelf: 'Set your things on the shelf and the floor of the inner box.' }[p.inside]);
+    steps.push(`${p.pane ? 'Put the clear sheet in from behind, then' : 'Put'} the inner box in, open side to the front.`);
+  } else if (p.holds === 'cloth') {
     if (n('board') > 1) steps.push(`Press the ${n('board')} cloth board pieces together, flat side down.`);
     steps.push('Iron the cloth and lay it face down. Set the board in the middle, flat side down.');
     steps.push(`Fold the cloth over the wall of the board and down inside it${p.shape === 'rect' ? ', corners first, then the sides' : ', a little at a time, all the way round'}. Push the ${n('clamp') > 1 ? 'clamp pieces' : 'clamp'} in, wider side up, to trap it. Pull out any wrinkles from behind as you push.`);
@@ -145,7 +150,7 @@ export function guide(info, parts, beds) {
   if (n('foot')) steps.push(info.round ? 'To lean it, set the bottom of the frame in the curved stand.' : 'To lean it, drop the bottom edge into the two feet.');
   const print = [
     'Every part is already turned the best way up. Leave it as it lies in the file, with supports off:',
-    ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', mat: 'Mat', board: 'Cloth board', clamp: 'Cloth clamp', back: 'Back', spacer: 'Spacer', bar: 'Wall bar', foot: 'Feet', base: 'Stand' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
+    ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', mat: 'Mat', tray: 'Inner box', board: 'Cloth board', clamp: 'Cloth clamp', back: 'Back', spacer: 'Spacer', bar: 'Wall bar', foot: 'Feet', base: 'Stand' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
     '0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill, and a 3 mm brim to hold the edges down. PLA or PETG both work.',
     'For a smoother carving, print the frame with 0.12 mm layers. It takes longer.',
     'Print fit-test first. If the back is too tight or too loose, change Fit in the app and try again.',

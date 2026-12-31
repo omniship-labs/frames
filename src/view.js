@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 
-const TONES = { board: 0.92, clamp: 0.8, back: 0.86, spacer: 0.7, bar: 0.92, foot: 0.92, base: 0.92 };
+const TONES = { tray: 1, board: 0.92, clamp: 0.8, back: 0.86, spacer: 0.7, bar: 0.92, foot: 0.92, base: 0.92 };
 
 export function createStage(canvas, labels) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -53,7 +53,7 @@ export function createStage(canvas, labels) {
   };
   const wipe = (g) => { for (const c of [...g.children]) { g.remove(c); c.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); } };
   const paint = (hex, k = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(k), roughness: 0.62, metalness: 0 });
-  const solid = (mesh, kind, color) => { const o = new THREE.Mesh(geo(mesh), paint(color, TONES[kind] || 1)); if (kind !== 'frame' && kind !== 'mat') Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: 2 }); /* walls seen edge-on would else glint through what is in front of them */ o.castShadow = o.receiveShadow = true; return o; };
+  const solid = (mesh, kind, color) => { const o = new THREE.Mesh(geo(mesh), paint(color, TONES[kind] || 1)); if (kind !== 'frame' && kind !== 'mat' && kind !== 'tray') Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: 2 }); /* walls seen edge-on would else glint through what is in front of them */ o.castShadow = o.receiveShadow = true; return o; };
   /** The two sizes, drawn beside the picture, with room for their labels. */
   const dims = new THREE.Group(); scene.add(dims); let marks = [];
   const measure = (info) => {
@@ -117,15 +117,28 @@ export function createStage(canvas, labels) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   };
 
+  /** Something to look at in a shadow box, at a size that fits: medals on pegs, blocks on a shelf, or a shell. */
+  const things = (info) => {
+    const { w, h, z } = info.picture; const back = z + info.deep; const add = (geo, color, x, y, depth, turn) => { const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.55 })); if (turn) turn(o); o.castShadow = o.receiveShadow = true; o.userData = { kind: 'art', c: new THREE.Vector3(), z: depth, x, y }; built.add(o); };
+    const block = (x, y, s, color, a) => add(new THREE.BoxGeometry(s, s, s), color, x, y + s / 2, back - s * 0.62, (o) => { o.rotation.y = a; });
+    if (info.recipe.inside === 'pegs') info.pegs.forEach(([x, y, top], i) => { const r = Math.min(13, h * 0.12); const drop = Math.min(h * 0.42, 46); add(new THREE.BoxGeometry(r * 1.25, drop, 1), ['#b8323f', '#2f5f9e', '#3e7d5a', '#7a4b94'][i % 4], x, y + 3 - drop / 2, top + 4.6); add(new THREE.CylinderGeometry(r, r, 2.6, 48).rotateX(Math.PI / 2), '#d8ab3f', x, y + 3 - drop - r * 0.8, top + 4.4); add(new THREE.CylinderGeometry(r * 0.72, r * 0.72, 3.4, 48).rotateX(Math.PI / 2), '#c5952c', x, y + 3 - drop - r * 0.8, top + 4.4); });
+    else if (info.recipe.inside === 'shelf') { const s = Math.min(info.deep * 0.62, w * 0.16, h * 0.2); const floor = -h / 2; [[-0.24, '#d9566b', 0.2], [0.02, '#4f7fb5', -0.25], [0.27, '#e0a63a', 0.1]].forEach(([f, c, a]) => block(f * w, floor * (info.round ? 0.86 : 1), s, c, a)); [[0.14, '#5f9a78', 0.2], [-0.16, '#efe3c6', -0.2]].forEach(([f, c, a]) => block(f * w, info.shelf + 1.2, s, c, a)); }
+    else { // a scallop shell: ribs in a fan
+      const s = Math.min(w, h) * 0.62; const thick = Math.min(info.deep * 0.4, s * 0.16); const n = 9; const y0 = -s * 0.52;
+      for (let i = 0; i < n; i++) { const a = ((i - (n - 1) / 2) / n) * 2.3; const len = s * (0.9 - 0.13 * a * a); const r = len * 0.135; const rib = new THREE.LatheGeometry([[0, 0], [r * 0.12, 0], [r, len], ...[1, 2, 3, 4, 5].map((k) => [r * Math.cos((k * Math.PI) / 10), len + r * Math.sin((k * Math.PI) / 10)])].map(([x, y]) => new THREE.Vector2(x, y)), 24).scale(1, 1, thick / r); add(rib, i % 2 ? '#f0b49a' : '#f8dccb', 0, y0, back - thick * 0.75, (o) => { o.rotation.z = -a; }); }
+      add(new THREE.CylinderGeometry(s * 0.1, s * 0.2, s * 0.13, 4, 1).rotateY(Math.PI / 4).scale(1, 1, thick / (s * 0.2)), '#eca98d', 0, y0 + s * 0.03, back - thick * 0.7);
+    }
+  };
+
   function show(m) {
     const first = !model; const was = model && [model.info.outer, model.info.recipe.bed].join(); model = m; wipe(built); wipe(beds);
     const { info } = m; const color = info.recipe.frameColor; 
     for (const p of m.parts) {
-      const o = solid(p.mesh, p.kind, p.kind === 'mat' ? info.recipe.matColor : p.kind === 'ghost' ? '#c9c7c0' : color);
+      const o = solid(p.mesh, p.kind, p.kind === 'mat' || p.kind === 'tray' ? info.recipe.matColor : p.kind === 'ghost' ? '#c9c7c0' : color);
       o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); o.userData = { kind: p.kind, c }; built.add(o);
     }
     const { w, h, at } = info.picture; const z = info.picture.z + (info.recipe.mat ? 0.12 : 0); const thick = info.recipe.holds === 'stand' ? 1 : Math.max(0.3, info.recipe.thick - 0.1); const disc = info.round;
-    at.forEach(([x, y], i) => {
+    if (info.recipe.holds === 'object') things(info); else at.forEach(([x, y], i) => {
     const flat = disc ? new THREE.CircleGeometry(0.5, 96).scale(w, h, 1) : new THREE.PlaneGeometry(w, h); const art = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds, i), roughness: 0.8 }));
     art.rotation.y = Math.PI; art.position.z = z; art.userData = { kind: 'art', c: new THREE.Vector3(), z, x: -x, y }; art.receiveShadow = true; built.add(art);
     const block = disc ? new THREE.CylinderGeometry(0.5, 0.5, thick, 96).rotateX(Math.PI / 2).scale(w, h, 1) : new THREE.BoxGeometry(w, h, thick);
@@ -135,7 +148,7 @@ export function createStage(canvas, labels) {
     m.beds.forEach((b, i) => {
       const g = new THREE.Group(); const plate = new THREE.Mesh(new THREE.BoxGeometry(bed, bed, 3), new THREE.MeshStandardMaterial({ color: token('bed'), roughness: 0.9 })); plate.position.set(bed / 2, bed / 2, -1.6); plate.receiveShadow = true; g.add(plate);
       const grid = new THREE.GridHelper(bed, Math.round(bed / 20), token('bed-line'), token('bed-line')); grid.rotation.x = Math.PI / 2; grid.position.set(bed / 2, bed / 2, 0.02); g.add(grid);
-      for (const it of b) { const o = solid(it.mesh, it.kind, it.kind === 'mat' ? info.recipe.matColor : color); o.position.set(it.x, it.y, 0.05); o.userData.name = it.name; g.add(o); }
+      for (const it of b) { const o = solid(it.mesh, it.kind, it.kind === 'mat' || it.kind === 'tray' ? info.recipe.matColor : color); o.position.set(it.x, it.y, 0.05); o.userData.name = it.name; g.add(o); }
       g.position.set((i % cols) * pitch - (cols * pitch - 26) / 2, 0, 0); g.position.y = (rows - 1 - Math.floor(i / cols)) * pitch - (rows * pitch - 26) / 2; beds.add(g);
     });
     outline(info); measure(info); beds.rotation.x = -Math.PI / 2; beds.userData = { size: Math.max(cols, rows) * pitch, w: cols * pitch, h: rows * pitch };
@@ -148,7 +161,7 @@ export function createStage(canvas, labels) {
       const { kind, c, z: base = 0, x: x0 = 0, y: y0 = 0 } = o.userData;
       let x = x0; let y = y0; let z = 0;
       if (kind === 'frame' && info.split) { x = Math.sign(Math.round(c.x / 5)) * a * far * 0.05; y = Math.sign(Math.round(c.y / 5)) * a * far * 0.05; }
-      if (kind === 'mat') z = a * far * 0.14; if (kind === 'art') z = a * far * (info.recipe.mat ? 0.24 : info.recipe.holds === 'cloth' ? 0.13 : 0.2); if (kind === 'board') z = a * far * (info.recipe.mat ? 0.34 : 0.26); if (kind === 'clamp') z = a * far * (info.recipe.mat ? 0.44 : 0.38); if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { // tips out around its top edge
+      if (kind === 'mat') z = a * far * 0.14; if (kind === 'art') z = a * far * (info.recipe.mat ? 0.24 : info.recipe.holds === 'object' ? 0.3 : info.recipe.holds === 'cloth' ? 0.13 : 0.2); if (kind === 'tray') z = a * far * 0.3; if (kind === 'board') z = a * far * (info.recipe.mat ? 0.34 : 0.26); if (kind === 'clamp') z = a * far * (info.recipe.mat ? 0.44 : 0.38); if (kind === 'spacer') z = a * (far * 0.38); if (kind === 'back') { // tips out around its top edge
         const q = now.open * 0.62; o.rotation.x = -q; z = a * (far * 0.56 + D) + info.zc - (info.zc * Math.cos(q) - info.pivot * Math.sin(q)); y = info.pivot - (info.pivot * Math.cos(q) + info.zc * Math.sin(q)); }
       if (kind === 'bar') z = a * (far * 0.74 + D);
       if (kind === 'foot' || kind === 'base') { y = -a * far * 0.14; o.visible = state.mode !== 'back' || a > 0.01; }

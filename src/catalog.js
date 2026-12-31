@@ -159,6 +159,14 @@ export const HOOKS = [
   { id: 'bar', name: 'Wall bar' },
 ];
 
+// What is inside a shadow box to hold things.
+export const INSIDES = [
+  { id: 'plain', name: 'Plain' },
+  { id: 'holes', name: 'Tie holes' },
+  { id: 'pegs', name: 'Pegs' },
+  { id: 'shelf', name: 'Shelf' },
+];
+
 // Stands to lean on. A round frame needs one with its own curve, so the last two are for straight edges.
 export const FEET = [
   { id: 'wedge', name: 'Plain' },
@@ -201,19 +209,21 @@ export const SETS = [{ id: 'plain', name: 'None', set: { ornaments: 'none', cres
 
 export const LIMITS = {
   w: [50, 700], h: [50, 700], round: [80, 380], rail: [16, 45], cover: [2, 12], extra: [0, 20], relief: [2, 6],
-  pane: [0, 4], thick: [0.2, 15], room: [0, 45], cloth: [0.2, 3], mat: [8, 80], between: [12, 60], whole: 900, own: [3, 60],
+  pane: [0, 4], thick: [0.2, 15], room: [0, 45], cloth: [0.2, 3], mat: [8, 80], between: [12, 60], whole: 900, own: [3, 60], deep: [8, 60],
 };
 
 export const DEFAULTS = {
   v: 1, holds: 'picture', shape: 'rect', w: 127, h: 177.8, rail: 21, cover: 4, extra: 0, relief: 4,
   profile: 'ogee', corners: ['square', 'square', 'square', 'square'],
   ornaments: ['none', 'none', 'none', 'none'], crest: 'none', sides: 'none', edge: 'none',
-  many: '1x1', between: 25.4, mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', hook: 'keyhole', foot: 'wedge', light: false,
+  many: '1x1', between: 25.4, mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', hook: 'keyhole', foot: 'wedge', inside: 'plain', light: false,
   fit: 'normal', bed: 256, frameColor: '#f4f1ea',
 };
 
 // What changes when the frame is for a screen instead of a picture.
 export const SCREEN = { thick: 1.5, room: 18, cable: true, pane: 0, cover: 3, mat: 0 };
+// A shadow box: a deep frame with an open box inside it, `room` deep.
+export const OBJECT = { thick: 0.5, room: 25, cable: false, pane: 2, cover: 3, mat: 0 };
 // Only a stand, for a frame someone already has: `thick` is how thick that frame is.
 export const STAND = { thick: 18, room: 0, cable: false, pane: 0, mat: 0, stand: 'lean' };
 // Cloth is pulled over a printed board, so nothing may press on the stitches.
@@ -233,7 +243,7 @@ export function clean(input) {
   const d = DEFAULTS;
   const pick = (list, v, dv) => (has(list, v) ? v : dv);
   const four = (list, v, dv) => [0, 1, 2, 3].map((i) => pick(list, Array.isArray(v) ? v[i] : undefined, dv));
-  const holds = ['screen', 'cloth', 'stand'].includes(r.holds) ? r.holds : 'picture';
+  const holds = ['screen', 'cloth', 'object', 'stand'].includes(r.holds) ? r.holds : 'picture';
   const shape = pick(SHAPES, r.shape, 'rect');
   let w = num(r.w, LIMITS.w, d.w); let h = num(r.h, LIMITS.h, d.h);
   if (shape !== 'rect') { w = num(w, LIMITS.round); h = shape === 'circle' ? w : num(num(h, LIMITS.round), [w / 2, w * 2]); }
@@ -247,9 +257,9 @@ export function clean(input) {
     profile: pick(PROFILES, r.profile, d.profile),
     corners: four(CORNERS, r.corners, 'square'), ornaments: four(ORNAMENTS, r.ornaments, 'none'),
     crest: pick(CRESTS, r.crest, 'none'), sides: pick(SIDES, r.sides, 'none'), edge: pick(EDGES, r.edge, 'none'),
-    mat: holds === 'screen' || holds === 'stand' || !(r.mat >= 4) ? (many === '1x1' ? 0 : 25.4) : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
+    mat: ['screen', 'object', 'stand'].includes(holds) || !(r.mat >= 4) ? (many === '1x1' ? 0 : 25.4) : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
     pane: holds === 'cloth' || holds === 'stand' ? 0 : num(r.pane, LIMITS.pane, 0), thick: holds === 'cloth' ? num(r.thick, LIMITS.cloth, CLOTH.thick) : holds === 'stand' ? num(r.thick, LIMITS.own, STAND.thick) : num(r.thick, LIMITS.thick, d.thick),
-    room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : 0,
+    room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : holds === 'object' ? num(r.room, LIMITS.deep, OBJECT.room) : 0, inside: pick(INSIDES, r.inside, 'plain'),
     cable: r.cable === true, stand: holds === 'stand' ? 'lean' : pick(STANDS, r.stand, d.stand), hook: pick(HOOKS, r.hook, d.hook), foot: pick(shape === 'rect' ? FEET : FEET.filter((f) => !f.flat), r.foot, d.foot), light: r.light === true,
     fit: pick(FITS, r.fit, d.fit), bed: has(BEDS, r.bed) ? r.bed : d.bed,
     frameColor: color(r.frameColor, d.frameColor),
@@ -264,6 +274,7 @@ export const STARTERS = [
   { name: 'Drawing room', recipe: { foot: 'scroll', profile: 'scoop', ornaments: all('regency'), crest: 'regency', sides: 'regency', edge: 'pearl', rail: 26, frameColor: '#f24e1e' } },
   { name: 'Museum', recipe: { foot: 'open', profile: 'flat', rail: 20, mat: 38.1, w: 127, h: 177.8, frameColor: '#2b2b2f' } },
   { name: 'Family wall', recipe: { foot: 'block', profile: 'flat', rail: 20, many: '2x2', w: 101.6, h: 152.4, mat: 38.1, frameColor: '#7a5138', edge: 'walnut' } },
+  { name: 'Keepsake box', recipe: { holds: 'object', ...OBJECT, w: 177.8, h: 177.8, inside: 'pegs', profile: 'ogee', rail: 22, edge: 'none', matColor: '#e9dfc8', frameColor: '#7a5138' } },
   { name: 'Throne', recipe: { foot: 'scroll', profile: 'palace', corners: all('block'), ornaments: all('royal'), crest: 'royal', sides: 'royal', edge: 'rope', relief: 5, rail: 26, frameColor: '#c9a24a' } },
   { name: 'Cameo', recipe: { foot: 'scroll', shape: 'oval', profile: 'ogee', crest: 'roses', sides: 'rose', edge: 'leaf', rail: 26, frameColor: '#e7a9b4' } },
   { name: 'Porthole', recipe: { shape: 'circle', w: 152.4, h: 152.4, profile: 'round', edge: 'rope', frameColor: '#4f7fa8' } },

@@ -1,6 +1,6 @@
 // Frames the tests build: every catalog entry at least once, small and large,
 // pictures and screens, one-piece and jigsaw.
-import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, MANY, HOOKS, FEET } from '../src/catalog.js';
+import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, MANY, HOOKS, FEET, INSIDES } from '../src/catalog.js';
 const four = (x) => [x, x, x, x]; const mk = (name, r) => ({ name, recipe: clean({ ...DEFAULTS, ...r }) });
 const style = (id) => STYLES.find((s) => s.id === id).set;
 export const CASES = [
@@ -38,6 +38,8 @@ export const CASES = [
   mk('hook-screen', { hook: 'bar', holds: 'screen', w: 170.2, h: 111.2, thick: 1.2, room: 18, cable: true }),
   ...FEET.slice(1).flatMap((f, i) => [mk(`foot-${f.id}`, { foot: f.id, stand: 'lean', bed: 256, edge: i % 2 ? 'duo' : 'none' }), mk(`stand-${f.id}`, { holds: 'stand', foot: f.id, w: [90, 203.2, 400][i % 3], h: [140, 254, 300][i % 3], thick: [8, 18, 40][i % 3], bed: 220 }), ...(f.flat ? [] : [mk(`stand-round-${f.id}`, { holds: 'stand', shape: i % 2 ? 'circle' : 'oval', foot: f.id, w: 150, h: 200, thick: 14 })])]),
   mk('stand-small', { holds: 'stand', w: 50, h: 50, thick: 3 }), mk('foot-hanging-carving', { foot: 'block', stand: 'lean', ornaments: four('royal'), rail: 26 }), mk('foot-screen', { foot: 'easel', holds: 'screen', w: 170.2, h: 111.2, room: 18, cable: true }), mk('foot-screen-block', { foot: 'block', holds: 'screen', w: 170.2, h: 111.2, room: 18, cable: true }),
+  ...INSIDES.map((o, i) => mk(`box-${o.id}`, { holds: 'object', inside: o.id, w: [150, 203.2, 180, 200][i], h: [150, 254, 130, 200][i], room: [25, 12, 30, 45][i], pane: [2, 0, 2, 3][i], cover: 3, bed: [256, 220, 256, 256][i] })), mk('box-round-pegs', { holds: 'object', shape: 'circle', w: 180, room: 28, inside: 'pegs', pane: 2, cover: 3 }), mk('box-round-shelf', { holds: 'object', shape: 'oval', w: 200, h: 270, room: 40, inside: 'shelf', pane: 2, cover: 3, bed: 220 }), mk('box-round-holes', { holds: 'object', shape: 'circle', w: 120, room: 8, inside: 'holes', cover: 3 }),
+  mk('box-small', { holds: 'object', w: 50, h: 50, room: 60, inside: 'pegs', cover: 3 }), mk('box-big', { holds: 'object', w: 400, h: 300, room: 30, inside: 'pegs', pane: 2, cover: 3, bed: 220 }), mk('box-big-shelf', { holds: 'object', w: 300, h: 420, room: 50, inside: 'shelf', pane: 2, cover: 3, bed: 256, stand: 'lean' }),
   mk('profile-panel', { profile: 'panel', bed: 256 }), mk('profile-reverse', { profile: 'reverse', bed: 256 }),
   mk('smallest', { w: 50, h: 50, rail: 16, stand: 'lean' }),
   mk('small-ornate', { w: 60, h: 60, ornaments: four('bead'), crest: 'heart' }),

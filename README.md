@@ -1,7 +1,7 @@
 # frames
 
-Pick a size, style it, and download a 3D-printable frame for a picture, a cloth
-or a screen. It all runs in the browser: the parts are built on your own device, and
+Pick a size, style it, and download a 3D-printable frame for a picture, a cloth,
+an object or a screen. It all runs in the browser: the parts are built on your own device, and
 one zip holds everything as STL or OBJ, laid out for your print bed, with a
 print guide.
 
@@ -22,6 +22,8 @@ print guide.
 - **Several pictures.** Two to six behind one mat, each in its own window.
 - **Cloth.** Embroidery, sewing or printed fabric is pulled over a printed board
   and held by a clamp that pushes in behind it. No glue, no staples.
+- **Objects.** A shadow box holds medals, shells or baby shoes in a printed inner box,
+  plain or with pegs, a shelf or holes to tie things on.
 - **Big frames** come as jigsaw pieces that press together.
 - **Screens** get a deeper back with a spacer, room for a board and battery,
   and a slot for the cable.

@@ -35,6 +35,9 @@ export const hookIcon = {
   cord: top('M12 12h4v6h-4ZM18 12h4v6h-4ZM34 12h4v6h-4ZM40 12h4v6h-4Z', '<path d="M17 15L28 1L39 15" style="fill:none;stroke:currentColor;stroke-width:1.8"/>'),
   strips: top('M3.6 14h6.8v1.6H3.6ZM3.6 34h6.8v1.6H3.6ZM45.6 14h6.8v1.6h-6.8ZM45.6 34h6.8v1.6h-6.8Z'), bar: top('M13 9H43V20H13Z', '<path d="M15 11H41L39.5 17.5H16.5Z"/>'),
 };
+// What is in a shadow box.
+const box = (d, more = '') => `<svg viewBox="0 0 56 46" aria-hidden="true"><path fill-rule="evenodd" d="M7 3H49V43H7ZM11 7V39H45V7Z${d}"/>${more}</svg>`; const dots = [17, 24.5, 32, 39.5].flatMap((x) => [14, 23, 32].map((y) => `M${x - 1.6} ${y}a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z`)).join('');
+export const insideIcon = { plain: box(''), holes: box(dots), pegs: box('M17 12h4v8h2.5v0a4.5 4.5 0 1 1-9 0v0H17ZM35 12h4v8h2.5v0a4.5 4.5 0 1 1-9 0v0H35Z'), shelf: box('M11 23H45V26H11ZM16 14h9v9h-9ZM30 30h9v9h-9Z') };
 // Each stand from the side, holding a frame.
 const side = (d) => `<svg viewBox="0 0 56 46" aria-hidden="true"><path d="${d}"/><path d="M14.4 35.5L21 3.5l3.6.8L18 36.2Z" style="opacity:.45"/></svg>`;
 const lip = 'M8 41V38L10.6 31.5H13L12.2 36L19.6 37.6';
