@@ -6,7 +6,7 @@ one zip holds everything as STL or OBJ, laid out for your print bed, with a
 print guide.
 
 - **Size first.** Everything else follows from what goes in the frame.
-- **Any shape.** Rectangles, ovals and circles.
+- **Six shapes.** Rectangles, ovals, circles, arches, hexagons and hearts.
 - **Locks without tools.** The back tucks in at the top and clicks shut at the
   bottom. A fingertip opens it. No screws, no glue.
 - **Hang or lean.** Keyholes for #6 or #8 screws, a sawtooth for a nail, bars for a
@@ -53,6 +53,7 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/mouldings.js`, `src/grain.js` | The shape of the rail, and the grain cut into it |
 | `src/measures.js` | What every detail measures, and where the Measure view draws it |
 | `src/geometry.js` | Recipe in, solid parts out. All the printing and locking decisions are here |
+| `src/shapes.js` | The outlines that are not rectangles, and how far out or in they go |
 | `src/stand.js` | The stands, as side views that get pulled out sideways |
 | `src/mark.js` | The ship pressed into the inside of the back |
 | `src/export.js` | STL, OBJ, bed layout, print guide, zip |

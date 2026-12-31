@@ -1,4 +1,6 @@
 // The 3D stage. It only draws; what to draw comes from the engine.
+import { single } from './catalog.js';
+import { outlineOf } from './shapes.js';
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 
@@ -60,7 +62,7 @@ export function createStage(canvas, labels) {
     wipe(dims); const { at } = info.picture; const [w, h] = info.recipe.holds === 'stand' ? info.outer : [info.picture.w, info.picture.h]; const [ox, oy] = [at[0][0], at.at(-1)[1]]; const far = Math.max(info.outer[0], info.outer[1]); const [X, Y] = [info.outer[0] / 2, info.outer[1] / 2]; const gap = far * 0.07; const t = far * 0.022; const k = far * 0.0042; const ink = token('backdrop-ink');
     const y = -Y - gap - (info.recipe.stand === 'hang' ? 0 : info.round ? 30 : 18); const x = X + gap; const bar = (cx, cy, a, b) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(a, b), new THREE.MeshBasicMaterial({ color: ink })); o.position.set(cx, cy, 0); dims.add(o); };
     bar(ox, y, w, k); bar(ox - w / 2, y, k, t * 2); bar(ox + w / 2, y, k, t * 2); marks = [new THREE.Vector3(ox, y - t, 0)];
-    if (info.recipe.shape !== 'circle') { bar(x, oy, k, h); bar(x, oy - h / 2, t * 2, k); bar(x, oy + h / 2, t * 2, k); marks.push(new THREE.Vector3(x + t, oy, 0)); }
+    if (!single(info.recipe.shape)) { bar(x, oy, k, h); bar(x, oy - h / 2, t * 2, k); bar(x, oy + h / 2, t * 2, k); marks.push(new THREE.Vector3(x + t, oy, 0)); }
     dims.userData.low = -y;
   };
   // One detail's sizes, drawn over the picture: a line for each, with ticks and a thin lead.
@@ -119,10 +121,10 @@ export function createStage(canvas, labels) {
 
   /** Something to look at in a shadow box, at a size that fits: medals on pegs, blocks on a shelf, or a shell. */
   const things = (info) => {
-    const { w, h, z } = info.picture; const back = z + info.deep; const add = (geo, color, x, y, depth, turn) => { const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.55 })); if (turn) turn(o); o.castShadow = o.receiveShadow = true; o.userData = { kind: 'art', c: new THREE.Vector3(), z: depth, x, y }; built.add(o); };
+    const { w, h, z } = info.picture; const rim = outlineOf(info.recipe.shape, w, h); const back = z + info.deep; const add = (geo, color, x, y, depth, turn) => { const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.55 })); if (turn) turn(o); o.castShadow = o.receiveShadow = true; o.userData = { kind: 'art', c: new THREE.Vector3(), z: depth, x, y }; built.add(o); };
     const block = (x, y, s, color, a) => add(new THREE.BoxGeometry(s, s, s), color, x, y + s / 2, back - s * 0.62, (o) => { o.rotation.y = a; });
     if (info.recipe.inside === 'pegs') info.pegs.forEach(([x, y, top], i) => { const r = Math.min(13, h * 0.12); const drop = Math.min(h * 0.42, 46); add(new THREE.BoxGeometry(r * 1.25, drop, 1), ['#b8323f', '#2f5f9e', '#3e7d5a', '#7a4b94'][i % 4], x, y + 3 - drop / 2, top + 4.6); add(new THREE.CylinderGeometry(r, r, 2.6, 48).rotateX(Math.PI / 2), '#d8ab3f', x, y + 3 - drop - r * 0.8, top + 4.4); add(new THREE.CylinderGeometry(r * 0.72, r * 0.72, 3.4, 48).rotateX(Math.PI / 2), '#c5952c', x, y + 3 - drop - r * 0.8, top + 4.4); });
-    else if (info.recipe.inside === 'shelf') { const s = Math.min(info.deep * 0.62, w * 0.16, h * 0.2); const floor = -h / 2; [[-0.24, '#d9566b', 0.2], [0.02, '#4f7fb5', -0.25], [0.27, '#e0a63a', 0.1]].forEach(([f, c, a]) => block(f * w, floor * (info.round ? 0.86 : 1), s, c, a)); [[0.14, '#5f9a78', 0.2], [-0.16, '#efe3c6', -0.2]].forEach(([f, c, a]) => block(f * w, info.shelf + 1.2, s, c, a)); }
+    else if (info.recipe.inside === 'shelf') { const s = Math.min(info.deep * 0.62, w * 0.16, h * 0.2); const floor = -h / 2; (info.recipe.shape === 'heart' ? [] : [[-0.24, '#d9566b', 0.2], [0.02, '#4f7fb5', -0.25], [0.27, '#e0a63a', 0.1]]).forEach(([f, c, a]) => block(f * w, rim ? rim.bot(Math.abs(f * w) + s * 0.7) : floor, s, c, a)); [[0.14, '#5f9a78', 0.2], [-0.16, '#d9566b', -0.2]].forEach(([f, c, a]) => block(f * w, info.shelf + 1.2, s, c, a)); }
     else { // a scallop shell: ribs in a fan
       const s = Math.min(w, h) * 0.62; const thick = Math.min(info.deep * 0.4, s * 0.16); const n = 9; const y0 = -s * 0.52;
       for (let i = 0; i < n; i++) { const a = ((i - (n - 1) / 2) / n) * 2.3; const len = s * (0.9 - 0.13 * a * a); const r = len * 0.135; const rib = new THREE.LatheGeometry([[0, 0], [r * 0.12, 0], [r, len], ...[1, 2, 3, 4, 5].map((k) => [r * Math.cos((k * Math.PI) / 10), len + r * Math.sin((k * Math.PI) / 10)])].map(([x, y]) => new THREE.Vector2(x, y)), 24).scale(1, 1, thick / r); add(rib, i % 2 ? '#f0b49a' : '#f8dccb', 0, y0, back - thick * 0.75, (o) => { o.rotation.z = -a; }); }
@@ -137,11 +139,11 @@ export function createStage(canvas, labels) {
       const o = solid(p.mesh, p.kind, p.kind === 'mat' || p.kind === 'tray' ? info.recipe.matColor : p.kind === 'ghost' ? '#c9c7c0' : color);
       o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); o.userData = { kind: p.kind, c }; built.add(o);
     }
-    const { w, h, at } = info.picture; const z = info.picture.z + (info.recipe.mat ? 0.12 : 0); const thick = info.recipe.holds === 'stand' ? 1 : Math.max(0.3, info.recipe.thick - 0.1); const disc = info.round;
+    const { w, h, at } = info.picture; const z = info.picture.z + (info.recipe.mat ? 0.12 : 0); const thick = info.recipe.holds === 'stand' ? 1 : Math.max(0.3, info.recipe.thick - 0.1); const rim = outlineOf(info.recipe.shape, w, h);
     if (info.recipe.holds === 'object') things(info); else at.forEach(([x, y], i) => {
-    const flat = disc ? new THREE.CircleGeometry(0.5, 96).scale(w, h, 1) : new THREE.PlaneGeometry(w, h); const art = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds, i), roughness: 0.8 }));
+    const cut = rim && new THREE.Shape(rim.poly(0, 160).map(([a, b]) => new THREE.Vector2(a, b))); const flat = cut ? new THREE.ShapeGeometry(cut) : new THREE.PlaneGeometry(w, h); if (cut) { const { position: q, uv } = flat.attributes; for (let k = 0; k < q.count; k++) uv.setXY(k, q.getX(k) / w + 0.5, q.getY(k) / h + 0.5); } const art = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: artwork(w, h, info.recipe.holds, i), roughness: 0.8 }));
     art.rotation.y = Math.PI; art.position.z = z; art.userData = { kind: 'art', c: new THREE.Vector3(), z, x: -x, y }; art.receiveShadow = true; built.add(art);
-    const block = disc ? new THREE.CylinderGeometry(0.5, 0.5, thick, 96).rotateX(Math.PI / 2).scale(w, h, 1) : new THREE.BoxGeometry(w, h, thick);
+    const block = cut ? new THREE.ExtrudeGeometry(cut, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2) : new THREE.BoxGeometry(w, h, thick);
     const slab = new THREE.Mesh(block, paint(info.recipe.holds === 'screen' ? '#2b2d2c' : '#efeae0')); slab.userData = { kind: 'art', c: new THREE.Vector3(), z: z + 0.25 + thick / 2, x: -x, y }; built.add(slab); });
     built.rotation.y = Math.PI; // the front faces us
     const bed = info.recipe.bed; const cols = Math.max(1, Math.round(Math.sqrt(m.beds.length * Math.min(2, Math.max(0.6, room))))); const rows = Math.ceil(m.beds.length / cols); const pitch = bed + 26;

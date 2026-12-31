@@ -4,24 +4,26 @@
 //
 // Side views are drawn as (depth, height): the viewer is to the left, the
 // table is at height 0.
-import { circle, ellipse, hullPoly, rect } from './ornaments.js';
+import { circle, hullPoly, rect } from './ornaments.js';
 
 const TILT = (10 * Math.PI) / 180; const cos = Math.cos(TILT); const sin = Math.sin(TILT);
 const curve = (a, b, c, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const s = i / n; return [0, 1].map((k) => a[k] * (1 - s) ** 2 + 2 * b[k] * s * (1 - s) + c[k] * s * s); });
 
 /**
- * `q`: { foot, D, OX, OY, round, up, drop, front, lift, keep, cable, usable }. `drop` is how far
+ * `q`: { foot, D, OX, OY, tall, rim, drop, front, keep, cable, usable }. OY is how
+ * far the frame reaches below its middle, `tall` its whole height and `rim` its
+ * outline when it has no flat bottom. `drop` is how far
  * carving hangs below the frame, `front` how far it stands before it, and
  * `keep` how much of each end the feet stay clear of.
  */
 export function stand(M, t, q) {
-  const { Manifold, CrossSection } = M; const { foot, D, OX, OY, round, up, drop, front: zf, keep, cable, usable, slack = 0.5 } = q;
+  const { Manifold, CrossSection } = M; const { foot, D, OX, OY, tall, rim, drop, front: zf, keep, cable, usable, slack = 0.5 } = q;
   const cs = (poly) => t(new CrossSection([poly], 'NonZero')); const hull = (pts) => cs(hullPoly(pts)); const join = (list) => list.reduce((a, b) => t(a.add(b))); const less = (a, b) => t(a.subtract(b));
   const long = foot === 'block'; const slot = D + slack;
-  const thick = round ? Math.min(90, OX * 0.62) : long ? Math.max(36, Math.min(usable - 1, 1.3 * OX, 2 * (OX - keep))) : 14; const lift = round ? OY - up(thick / 2, OX, OY) : 0; const floor = 5 + drop + lift;
+  const round = !!rim; const thick = round ? Math.min(90, OX * 0.62) * (rim(0).pieces.length > 1 ? 0.75 : 1) : long ? Math.max(36, Math.min(usable - 1, 1.3 * OX, 2 * (OX - keep))) : 14; const lift = round ? OY + rim(0).bot(thick / 2) : 0; const floor = 5 + drop + lift;
   const tip = (z, y) => [z * cos + y * sin, floor + sin * D - z * sin + y * cos]; // frame (z back, y up) to side view
-  const easel = foot === 'easel'; const rise = easel ? Math.min(OY * 1.05, usable * 0.72) : long ? Math.min(40, 14 + OY * 0.1) : Math.min(60, 26 + OY * 0.12);
-  const reach = easel ? D + 24 + rise * 0.42 : D + 24 + OY * Math.tan(TILT); const lip = -7 - zf; const line = (a, b, r0, r1 = r0) => hull([...circle(...a, r0, 20), ...circle(...b, r1, 20)]);
+  const easel = foot === 'easel'; const rise = easel ? Math.min(tall * 0.525, usable * 0.72) : long ? Math.min(40, 14 + tall * 0.05) : Math.min(60, 26 + tall * 0.06);
+  const reach = easel ? D + 24 + rise * 0.42 : D + 24 + (tall / 2) * Math.tan(TILT); const lip = -7 - zf; const line = (a, b, r0, r1 = r0) => hull([...circle(...a, r0, 20), ...circle(...b, r1, 20)]);
   // The part that works: a lip in front, a seat below, and something to lean on.
   const catchLip = hull([[lip, 0], [2, 0], tip(-zf, 0), tip(-zf, 8), tip(-zf - 3.5, 8), [lip, 3]]);
   const base = foot === 'scroll' ? reach - Math.min(9, rise * 0.24) * 0.6 : reach; const seat = hull([[lip, 0], [base, 0], [base, 3], tip(slot, 0), tip(-zf, 0), [lip, 3]]);
@@ -50,7 +52,7 @@ export function stand(M, t, q) {
   // Side view (depth, height, width) to frame space, undoing the tilt.
   const place = (x) => { const y0 = floor + sin * D; return [0, sin, cos, 0, 0, cos, -sin, 0, 1, 0, 0, 0, x - thick / 2, -y0 * cos - OY + lift, y0 * sin, 1]; };
   if (round) {
-    const seated = t(t(solid.transform(place(0))).subtract(t(t(t(new CrossSection([ellipse(OX + 0.3, OY + 0.3)], 'Positive')).extrude(D + slack + zf)).translate([0, 0, -zf]))));
+    const seated = t(t(solid.transform(place(0))).subtract(t(t(t(new CrossSection(rim(0.3).pieces, 'Positive')).extrude(D + slack + zf)).translate([0, 0, -zf]))));
     const m = place(0); const inv = [m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0, 0, 0, 0, 1]; for (let i = 0; i < 3; i++) inv[12 + i] = -(inv[i] * m[12] + inv[4 + i] * m[13] + inv[8 + i] * m[14]); // back to its own space, to print on its side
     return { id: 'stand', name: 'Stand', kind: 'foot', solids: [seated], print: t(seated.transform(inv)), count: 1, at: 0, tilt: TILT };
   }

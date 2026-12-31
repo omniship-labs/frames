@@ -175,19 +175,19 @@ export function around(a, b, step) {
  * in the group's own space, already scaled; `move` (a 2 x 3 matrix) puts it on
  * the frame, so the same solid can serve every corner.
  */
-export function placeArt({ corners, crest, sides, OX, OY, mid, s, round }) {
+export function placeArt({ corners, crest, sides, OX, OY, mid, s, round, bow, sideY = 0 }) {
   const SX = [-1, 1, 1, -1]; const SY = [1, 1, -1, -1]; const out = []; const k = ([x, y]) => [x * s, y * s];
   const thick = (e) => (e.cap ? { ...e, cap: e.cap.map((v, i) => (i % 3 === 2 ? Math.max(1.12, v) : v)) } : e);
   const sized = (art) => art().map((e) => thick(remap(e, k, s)));
   if (!round) corners.forEach((name, i) => { if (CORNER_ART[name]) out.push({ key: `c:${name}`, where: i, list: sized(CORNER_ART[name]), move: [-SX[i], 0, 0, -SY[i], SX[i] * (OX - mid) + 0.011, SY[i] * (OY - mid) - 0.007] }); });
-  const bend = (list, a0) => { const r = rider(OX - mid, OY - mid, a0); const c = r(0).p; return list.map((e) => remap(e, ([x, y]) => { const { p, n } = r(-x); return [p[0] + n[0] * y - c[0] * 0, p[1] + n[1] * y]; })); };
+  const bend = (list, a0) => { const r = rider(OX - mid, bow === undefined ? OY - mid : OX - mid, a0); const c = r(0).p; return list.map((e) => remap(e, ([x, y]) => { const { p, n } = r(-x); return [p[0] + n[0] * y - c[0] * 0, p[1] + n[1] * y]; })); };
   if (CREST_ART[crest]) {
     const list = sized(CREST_ART[crest]);
-    out.push(round ? { key: `t:${crest}:${OX}:${OY}:${mid}`, where: 'top', list: bend(list, PI / 2), move: [1, 0, 0, 1, 0, 0] } : { key: `t:${crest}`, where: 'top', list, move: [1, 0, 0, 1, 0, OY - mid] });
+    out.push(round ? { key: `t:${crest}:${OX}:${OY}:${mid}:${bow}`, where: 'top', list: bend(list, PI / 2), move: [1, 0, 0, 1, 0, bow || 0] } : { key: `t:${crest}`, where: 'top', list, move: [1, 0, 0, 1, 0, OY - mid] });
   }
   if (SIDE_ART[sides]) {
-    const list = sized(SIDE_ART[sides]); const bent = round ? bend(list, 0) : list;
-    for (const q of [1, -1]) out.push(round ? { key: `s:${sides}:${OX}:${OY}:${mid}`, where: 'side', list: bent, move: [q, 0, 0, 1, 0, 0] } : { key: `s:${sides}`, where: 'side', list, move: [0, 1, q, 0, q * (OX - mid), 0] });
+    const list = sized(SIDE_ART[sides]); const bends = round && bow === undefined; const bent = bends ? bend(list, 0) : list;
+    for (const q of [1, -1]) out.push(bends ? { key: `s:${sides}:${OX}:${OY}:${mid}`, where: 'side', list: bent, move: [q, 0, 0, 1, 0, 0] } : { key: `s:${sides}`, where: 'side', list, move: [0, 1, q, 0, q * (OX - mid), sideY] });
   }
   return out;
 }

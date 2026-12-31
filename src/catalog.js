@@ -4,6 +4,24 @@
 // the tests and the showcase server all use the same file.
 
 export const SIZES = {
+  arch: [
+    { id: 'a46', name: '4 × 6 in', w: 101.6, h: 152.4 },
+    { id: 'a57', name: '5 × 7 in', w: 127, h: 177.8 },
+    { id: 'a69', name: '6 × 9 in', w: 152.4, h: 228.6 },
+    { id: 'a810', name: '8 × 10 in', w: 203.2, h: 254 },
+  ],
+  hexagon: [
+    { id: 'hex4', name: '4 in', w: 101.6 },
+    { id: 'hex6', name: '6 in', w: 152.4 },
+    { id: 'hex8', name: '8 in', w: 203.2 },
+    { id: 'hex10', name: '10 in', w: 254.0 },
+  ],
+  heart: [
+    { id: 'hea4', name: '4 in', w: 101.6 },
+    { id: 'hea6', name: '6 in', w: 152.4 },
+    { id: 'hea8', name: '8 in', w: 203.2 },
+    { id: 'hea10', name: '10 in', w: 254.0 },
+  ],
   picture: [
     { id: '4x6', name: '4 × 6 in', w: 101.6, h: 152.4 },
     { id: '5x7', name: '5 × 7 in', w: 127, h: 177.8 },
@@ -31,8 +49,20 @@ export const SIZES = {
 export const SHAPES = [
   { id: 'rect', name: 'Rectangle' },
   { id: 'oval', name: 'Oval' },
-  { id: 'circle', name: 'Circle' },
+  { id: 'circle', name: 'Circle', tall: 1 },
+  { id: 'arch', name: 'Arch' },
+  { id: 'hexagon', name: 'Hexagon', tall: Math.sqrt(3) / 2 },
+  { id: 'heart', name: 'Heart', tall: (3 / Math.SQRT2 + 1) / (2 + Math.SQRT2) },
 ];
+/** The shapes that can hold something. `tall` is the height of a shape that has only one size, for each 1 across. */
+export const shapesFor = (holds) => SHAPES.filter((o) => (['screen', 'stand'].includes(holds) ? ['rect', 'oval', 'circle'].includes(o.id) : holds !== 'cloth' || o.id !== 'heart'));
+/** Shapes that need a curved stand, and the stands and ways to hang that suit each shape. */
+export const curved = (shape) => ['oval', 'circle', 'heart'].includes(shape);
+export const feetFor = (shape) => FEET.filter((o) => !curved(shape) || !o.flat);
+export const hooksFor = (shape) => HOOKS.filter((o) => (shape === 'heart' ? ['keyhole', 'cord'].includes(o.id) : shape !== 'hexagon' || o.id !== 'strips'));
+/** One number sets the size of a circle, a hexagon and a heart. */
+export const single = (shape) => !!SHAPES.find((o) => o.id === shape)?.tall;
+export const rangeOf = (shape) => LIMITS[shape] || LIMITS.round;
 
 // Several pictures behind one mat, as seen from the front: across x down.
 export const MANY = [
@@ -208,7 +238,7 @@ export const STYLES = [
 export const SETS = [{ id: 'plain', name: 'None', set: { ornaments: 'none', crest: 'none', sides: 'none' } }, ...STYLES.filter((o) => o.set.crest !== 'none').map(({ id, name, set }) => ({ id, name, set: { ornaments: set.ornaments, crest: set.crest, sides: set.sides } }))];
 
 export const LIMITS = {
-  w: [50, 700], h: [50, 700], round: [80, 380], rail: [16, 45], cover: [2, 12], extra: [0, 20], relief: [2, 6],
+  w: [50, 700], h: [50, 700], round: [80, 380], hexagon: [100, 380], heart: [100, 300], rail: [16, 45], cover: [2, 12], extra: [0, 20], relief: [2, 6],
   pane: [0, 4], thick: [0.2, 15], room: [0, 45], cloth: [0.2, 3], mat: [8, 80], between: [12, 60], whole: 900, own: [3, 60], deep: [8, 60],
 };
 
@@ -244,9 +274,9 @@ export function clean(input) {
   const pick = (list, v, dv) => (has(list, v) ? v : dv);
   const four = (list, v, dv) => [0, 1, 2, 3].map((i) => pick(list, Array.isArray(v) ? v[i] : undefined, dv));
   const holds = ['screen', 'cloth', 'object', 'stand'].includes(r.holds) ? r.holds : 'picture';
-  const shape = pick(SHAPES, r.shape, 'rect');
+  const shape = pick(shapesFor(holds), r.shape, 'rect'); const { tall } = SHAPES.find((o) => o.id === shape);
   let w = num(r.w, LIMITS.w, d.w); let h = num(r.h, LIMITS.h, d.h);
-  if (shape !== 'rect') { w = num(w, LIMITS.round); h = shape === 'circle' ? w : num(num(h, LIMITS.round), [w / 2, w * 2]); }
+  if (shape !== 'rect') { w = num(w, rangeOf(shape)); h = tall ? Math.round(w * tall * 100) / 100 : num(num(h, LIMITS.round), [w * (shape === 'arch' ? 0.8 : 0.5), w * 2]); }
   // Several pictures share a mat with a window for each, so they need one. Together they stay a size people can print.
   const many = holds === 'picture' && shape === 'rect' ? pick(MANY, r.many, '1x1') : '1x1'; const between = num(r.between, LIMITS.between, d.between);
   if (many !== '1x1') { const [c, n] = many.split('x').map(Number); w = num(w, [LIMITS.w[0], (LIMITS.whole - between * (c - 1)) / c]); h = num(h, [LIMITS.h[0], (LIMITS.whole - between * (n - 1)) / n]); }
@@ -260,7 +290,7 @@ export function clean(input) {
     mat: ['screen', 'object', 'stand'].includes(holds) || !(r.mat >= 4) ? (many === '1x1' ? 0 : 25.4) : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
     pane: holds === 'cloth' || holds === 'stand' ? 0 : num(r.pane, LIMITS.pane, 0), thick: holds === 'cloth' ? num(r.thick, LIMITS.cloth, CLOTH.thick) : holds === 'stand' ? num(r.thick, LIMITS.own, STAND.thick) : num(r.thick, LIMITS.thick, d.thick),
     room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : holds === 'object' ? num(r.room, LIMITS.deep, OBJECT.room) : 0, inside: pick(INSIDES, r.inside, 'plain'),
-    cable: r.cable === true, stand: holds === 'stand' ? 'lean' : pick(STANDS, r.stand, d.stand), hook: pick(HOOKS, r.hook, d.hook), foot: pick(shape === 'rect' ? FEET : FEET.filter((f) => !f.flat), r.foot, d.foot), light: r.light === true,
+    cable: r.cable === true, stand: holds === 'stand' ? 'lean' : pick(STANDS, r.stand, d.stand), hook: pick(hooksFor(shape), r.hook, d.hook), foot: pick(feetFor(shape), r.foot, d.foot), light: r.light === true,
     fit: pick(FITS, r.fit, d.fit), bed: has(BEDS, r.bed) ? r.bed : d.bed,
     frameColor: color(r.frameColor, d.frameColor),
   };
@@ -278,6 +308,9 @@ export const STARTERS = [
   { name: 'Throne', recipe: { foot: 'scroll', profile: 'palace', corners: all('block'), ornaments: all('royal'), crest: 'royal', sides: 'royal', edge: 'rope', relief: 5, rail: 26, frameColor: '#c9a24a' } },
   { name: 'Cameo', recipe: { foot: 'scroll', shape: 'oval', profile: 'ogee', crest: 'roses', sides: 'rose', edge: 'leaf', rail: 26, frameColor: '#e7a9b4' } },
   { name: 'Porthole', recipe: { shape: 'circle', w: 152.4, h: 152.4, profile: 'round', edge: 'rope', frameColor: '#4f7fa8' } },
+  { name: 'Chapel', recipe: { foot: 'open', shape: 'arch', w: 127, h: 177.8, profile: 'ogee', crest: 'laurel', edge: 'oak', rail: 24, frameColor: '#b98a55' } },
+  { name: 'Honeycomb', recipe: { foot: 'open', shape: 'hexagon', w: 152.4, profile: 'bevel', edge: 'line', rail: 20, frameColor: '#e0a63a' } },
+  { name: 'Sweetheart', recipe: { foot: 'scroll', shape: 'heart', w: 152.4, profile: 'round', edge: 'pearl', rail: 22, frameColor: '#d9566b' } },
   { name: 'Cabin', recipe: { foot: 'block', profile: 'bevel', edge: 'walnut', frameColor: '#7a5138' } },
   { name: 'Speakeasy', recipe: { foot: 'step', profile: 'step', corners: all('deco'), ornaments: all('fan'), frameColor: '#17403a' } },
   { name: 'Garden', recipe: { foot: 'scroll', profile: 'swan', corners: all('scoop'), ornaments: all('leaf'), crest: 'laurel', sides: 'laurel', rail: 24, frameColor: '#7d9a78' } },

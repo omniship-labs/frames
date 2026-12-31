@@ -1,6 +1,7 @@
 // Small flat drawings for the catalog, drawn from the same shapes that get
 // carved, so a tile always matches the frame.
-import { CORNER_ART, CREST_ART, SIDE_ART, circle, ellipse, outline, placeArt, moved, rect, remap } from './ornaments.js';
+import { CORNER_ART, CREST_ART, SIDE_ART, circle, outline, placeArt, moved, rect, remap } from './ornaments.js';
+import { outlineOf } from './shapes.js';
 import { grain, GRAINS } from './grain.js';
 import { cells } from './catalog.js';
 import { moulding, MOULDINGS } from './mouldings.js';
@@ -49,17 +50,17 @@ export const footIcon = {
 };
 /** A flat picture of a whole frame, for lists. */
 export function framePicture(r) {
-  const k = 20 / r.rail; const m = r.mat ? r.mat + r.cover - 1.8 : 0; const set = cells(r); const w = (set.w + 2 * m) * k; const h = (set.h + 2 * m) * k; const c = r.cover * k; const W = w / 2 - c + 20; const H = h / 2 - c + 20; const s = Math.min(1, (W - 2) / 78, (H - 2) / 78); const round = r.shape !== 'rect'; const out = [round ? ellipse(W, H) : rect(-W, -H, W, H)];
-  const X = [-1, 1, 1, -1]; const Y = [1, 1, -1, -1]; const bites = [];
-  if (!round) r.corners.forEach((n, i) => {
+  const k = 20 / r.rail; const m = r.mat ? r.mat + r.cover - 1.8 : 0; const set = cells(r); const w = (set.w + 2 * m) * k; const h = (set.h + 2 * m) * k; const c = r.cover * k; const W = w / 2 - c + 20; const H = h / 2 - c + 20; const s = Math.min(1, (W - 2) / 78, (H - 2) / 78); const f = outlineOf(r.shape, set.w * k, set.h * k, m * k); const round = !!f && r.shape !== 'hexagon'; const line = (g, a, b) => (f ? f.poly(g, 128) : rect(-a, -b, a, b)); const out = [line(20 - c, W, H)]; const low = f ? f.ext(20 - c).b : H; const straight = r.shape === 'arch' ? (f.spring + low) / 2 : 0;
+  const X = [-1, 1, 1, -1]; const Y = [1, 1, -1, -1]; const bites = []; const wide = f ? f.ext(20 - c).x : W;
+  if (!f) r.corners.forEach((n, i) => {
     const x = X[i]; const y = Y[i]; const mid = [x * (W - 10), y * (H - 10)]; const at = [x * W, y * H];
     if (n === 'block') out.push(rect(mid[0] - 14, mid[1] - 14, mid[0] + 14, mid[1] + 14)); if (n === 'disc') out.push(circle(...mid, 15)); if (n === 'diamond') out.push([[mid[0] + 15, mid[1]], [mid[0], mid[1] + 15], [mid[0] - 15, mid[1]], [mid[0], mid[1] - 15]]);
     if (n === 'clover') out.push(circle(mid[0] + x * 7, mid[1] + y * 7, 7.5), circle(mid[0] + x * 7, mid[1] - y * 5, 7.5), circle(mid[0] - x * 5, mid[1] + y * 7, 7.5));
     if (n === 'scoop') bites.push(circle(...at, 11)); if (n === 'round' || n === 'cut') bites.push([[at[0] + x, at[1] + y], [at[0] - x * 11, at[1] + y], [at[0] + x, at[1] - y * 11]]); if (n === 'deco') bites.push(rect(at[0] - 9, at[1] - 9, at[0] + 9, at[1] + 9));
   });
-  const bits = placeArt({ corners: r.ornaments, crest: r.crest, sides: r.sides, OX: W, OY: H, mid: 10, s, round }).flatMap((g) => g.list.map((e) => outline(e).map((q) => moved(g.move, q))));
+  const bits = placeArt({ corners: f ? [] : r.ornaments, crest: r.shape === 'heart' ? 'none' : r.crest, sides: ['heart', 'hexagon'].includes(r.shape) ? 'none' : r.sides, OX: f ? f.ext(20 - c).x : W, OY: f ? f.ext(20 - c).t : H, mid: 10, s: straight ? Math.min(s, 0.7) : s, round, bow: f?.bow, sideY: straight ? f.spring - straight : 0 }).flatMap((g) => g.list.map((e) => outline(e).map((q) => moved(g.move, q))));
   // A hint of the finish: beads as dots, grain as broken lines, a moulded rail as a plain line.
-  const ring = (q, wide, dash = '', cap = 'butt') => `<path d="${path(round ? ellipse(W - q, H - q) : rect(q - W, q - H, W - q, H - q))}" style="fill:none;stroke:#000;stroke-opacity:.34;stroke-width:${wide};stroke-dasharray:${dash || 'none'};stroke-linecap:${cap}"/>`;
+  const ring = (q, wide, dash = '', cap = 'butt') => `<path d="${path(line(20 - c - q, W - q, H - q))}" style="fill:none;stroke:#000;stroke-opacity:.34;stroke-width:${wide};stroke-dasharray:${dash || 'none'};stroke-linecap:${cap}"/>`;
   const hint = { pearl: ring(17, 3, '0 4.4', 'round'), duo: ring(17, 3, '0 4.4', 'round') + ring(3, 2.4, '3.4 1.6'), rope: ring(17, 3, '3.4 1.6'), leaf: ring(14, 4, '2 3.2'), egg: ring(12, 6, '0 9', 'round'), scroll: ring(11, 3, '6 3'), key: ring(10, 6, '5 3') }[r.edge] || (['oak', 'walnut', 'pine', 'barn'].includes(r.edge) ? ring(5, 1.4, '21 4 9 3') + ring(10, 1.4, '13 5 30 3') + ring(15, 1.4, '26 3 8 5') : ['flat', 'bevel'].includes(r.profile) ? '' : ring(6, 1.4) + ring(16, 2));
-  return `<svg viewBox="${-W - 9} ${-H - 24} ${2 * W + 18} ${2 * H + 32}" aria-hidden="true"><g transform="scale(1 -1)"><g fill="${r.frameColor}">${out.map((q) => `<path d="${path(q)}"/>`).join('')}</g><g style="fill:var(--backdrop)">${bites.map((q) => `<path d="${path(q)}"/>`).join('')}</g>${hint}<path d="${path(round ? ellipse(w / 2 - c, h / 2 - c) : rect(-w / 2 + c, -h / 2 + c, w / 2 - c, h / 2 - c))}" fill="${m ? r.matColor : '#8fb9c6'}"/>${m ? `<path d="${(round ? path(ellipse((r.w / 2 - 1.8) * k, (r.h / 2 - 1.8) * k)) : set.at.map(([x, y]) => path(rect((x - r.w / 2 + 1.8) * k, (y - r.h / 2 + 1.8) * k, (x + r.w / 2 - 1.8) * k, (y + r.h / 2 - 1.8) * k))).join(''))}" fill="#8fb9c6"/>` : ''}<g fill="${r.frameColor}" stroke="#0006" stroke-width=".9">${bits.map((q) => `<path d="${path(q)}"/>`).join('')}</g></g></svg>`;
+  return `<svg viewBox="${-wide - 9} ${-H - 24} ${2 * wide + 18} ${H + low + 32}" aria-hidden="true"><g transform="scale(1 -1)"><g fill="${r.frameColor}">${out.map((q) => `<path d="${path(q)}"/>`).join('')}</g><g style="fill:var(--backdrop)">${bites.map((q) => `<path d="${path(q)}"/>`).join('')}</g>${hint}<path d="${path(line(-c, w / 2 - c, h / 2 - c))}" fill="${m ? r.matColor : '#8fb9c6'}"/>${m ? `<path d="${(f ? path(line(-(m + 1.8) * k)) : set.at.map(([x, y]) => path(rect((x - r.w / 2 + 1.8) * k, (y - r.h / 2 + 1.8) * k, (x + r.w / 2 - 1.8) * k, (y + r.h / 2 - 1.8) * k))).join(''))}" fill="#8fb9c6"/>` : ''}<g fill="${r.frameColor}" stroke="#0006" stroke-width=".9">${bits.map((q) => `<path d="${path(q)}"/>`).join('')}</g></g></svg>`;
 }

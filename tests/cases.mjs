@@ -1,6 +1,6 @@
 // Frames the tests build: every catalog entry at least once, small and large,
 // pictures and screens, one-piece and jigsaw.
-import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, MANY, HOOKS, FEET, INSIDES } from '../src/catalog.js';
+import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, MANY, HOOKS, FEET, INSIDES, feetFor, hooksFor } from '../src/catalog.js';
 const four = (x) => [x, x, x, x]; const mk = (name, r) => ({ name, recipe: clean({ ...DEFAULTS, ...r }) });
 const style = (id) => STYLES.find((s) => s.id === id).set;
 export const CASES = [
@@ -40,6 +40,17 @@ export const CASES = [
   mk('stand-small', { holds: 'stand', w: 50, h: 50, thick: 3 }), mk('foot-hanging-carving', { foot: 'block', stand: 'lean', ornaments: four('royal'), rail: 26 }), mk('foot-screen', { foot: 'easel', holds: 'screen', w: 170.2, h: 111.2, room: 18, cable: true }), mk('foot-screen-block', { foot: 'block', holds: 'screen', w: 170.2, h: 111.2, room: 18, cable: true }),
   ...INSIDES.map((o, i) => mk(`box-${o.id}`, { holds: 'object', inside: o.id, w: [150, 203.2, 180, 200][i], h: [150, 254, 130, 200][i], room: [25, 12, 30, 45][i], pane: [2, 0, 2, 3][i], cover: 3, bed: [256, 220, 256, 256][i] })), mk('box-round-pegs', { holds: 'object', shape: 'circle', w: 180, room: 28, inside: 'pegs', pane: 2, cover: 3 }), mk('box-round-shelf', { holds: 'object', shape: 'oval', w: 200, h: 270, room: 40, inside: 'shelf', pane: 2, cover: 3, bed: 220 }), mk('box-round-holes', { holds: 'object', shape: 'circle', w: 120, room: 8, inside: 'holes', cover: 3 }),
   mk('box-small', { holds: 'object', w: 50, h: 50, room: 60, inside: 'pegs', cover: 3 }), mk('box-big', { holds: 'object', w: 400, h: 300, room: 30, inside: 'pegs', pane: 2, cover: 3, bed: 220 }), mk('box-big-shelf', { holds: 'object', w: 300, h: 420, room: 50, inside: 'shelf', pane: 2, cover: 3, bed: 256, stand: 'lean' }),
+  ...['arch', 'hexagon', 'heart'].flatMap((shape, k) => { // the shapes that are neither straight nor round
+    const w = [127, 152.4, 152.4][k]; const it = (n, r) => mk(`${shape}-${n}`, { shape, w, h: 177.8, bed: 256, ...r }); const [small, large] = [[80, 380], [100, 380], [100, 300]][k]; const flat = shape !== 'heart';
+    return [
+      ...EDGES.slice(1).map((e, i) => it(e.id, { edge: e.id, profile: PROFILES[(i + k) % PROFILES.length].id, fit: FITS[i % 3].id, rail: 18 + (i % 4) * 3, w: w + (i % 3) * 21, h: 170 + (i % 5) * 22 })),
+      ...hooksFor(shape).flatMap((h, i) => [it(`hook-${h.id}`, { hook: h.id, stand: 'hang' }), it(`hook-${h.id}-large`, { hook: h.id, w: Math.min(large, 270 + 15 * i), h: 350, bed: 220 }), it(`hook-${h.id}-small`, { hook: h.id, w: small, h: small, rail: 16 })]),
+      ...feetFor(shape).map((f, i) => it(`foot-${f.id}`, { foot: f.id, stand: 'lean', w: [small, w, 250][i % 3], h: 200, bed: 300 })),
+      it('mat', { mat: 25.4, pane: 2 }), it('mat-large', { mat: 38.1, w: 230, h: 290, bed: 256, pane: 1 }), it('light', { light: true, w: 230, h: 300, bed: 300 }), it('largest', { w: large, h: 380, bed: 350, rail: 30 }), it('deep', { extra: 10, relief: 6, cover: 12, rail: 45 }), it('thin-bed', { bed: 180, w: 200, h: 260 }),
+      ...INSIDES.map((o, i) => it(`box-${o.id}`, { holds: 'object', inside: o.id, room: [25, 12, 30, 45][i], pane: i % 3, cover: 3, w: [w, 254, small, 203.2][i], h: 230, bed: [256, 220, 256, 256][i] })),
+      ...(flat ? [it('cloth', { holds: 'cloth', thick: 0.6, cover: 4 }), it('cloth-large', { holds: 'cloth', thick: 1.5, cover: 4, w: 230, h: 300, mat: 25.4, bed: 256 }), ...CRESTS.slice(1).filter((_, i) => i % 3 === k).map((c, i) => it(`crest-${c.id}`, { crest: c.id, sides: SIDES[1 + (i % (SIDES.length - 1))].id, w: w + 40 * i, h: 220 }))] : []),
+    ];
+  }),
   mk('profile-panel', { profile: 'panel', bed: 256 }), mk('profile-reverse', { profile: 'reverse', bed: 256 }),
   mk('smallest', { w: 50, h: 50, rail: 16, stand: 'lean' }),
   mk('small-ornate', { w: 60, h: 60, ornaments: four('bead'), crest: 'heart' }),

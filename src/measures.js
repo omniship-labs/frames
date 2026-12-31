@@ -6,14 +6,15 @@
 // lead back to the spot it measures.
 import { heightAt } from './mouldings.js';
 import { moved } from './ornaments.js';
+import { outlineOf } from './shapes.js';
 
 const LOBE = { block: 'Corner block', disc: 'Corner disc', diamond: 'Corner diamond', clover: 'Corner clover' };
 const NAMES = ['top left', 'top right', 'bottom right', 'bottom left']; // as seen from the front
 
 /** `k` holds geometry's own constants, `box` the finished frame's [min, max]. */
 export function measures(d, k, box, parts) {
-  const { p, OX, OY, W, H, rail, zc, D, za, pic, round, free } = d; const { KEY, PANEL, HOOK, PAD, TAB, LAP, BEVEL } = k; const [PW, PH] = [p.w / 2, p.h / 2]; const several = d.set.at.length > 1; const [cx, cy] = [d.set.at[0][0], d.set.at.at(-1)[1]]; const [lo, hi] = box; const list = [];
-  const far = Math.max(hi[0] - lo[0], hi[1] - lo[1]); const gap = far * 0.05 + 2; const sight = d.sight; const circle = p.shape === 'circle';
+  const { p, OX, OY, OB, W, H, rail, zc, D, za, pic, round, free, f, G } = d; const { KEY, PANEL, HOOK, PAD, TAB, LAP, BEVEL } = k; const [PW, PH] = [p.w / 2, p.h / 2]; const several = d.set.at.length > 1; const [cx, cy] = [d.set.at[0][0], d.set.at.at(-1)[1]]; const [lo, hi] = box; const list = [];
+  const far = Math.max(hi[0] - lo[0], hi[1] - lo[1]); const gap = far * 0.05 + 2; const sight = d.sight; const circle = p.shape === 'circle'; const odd = ['arch', 'hexagon', 'heart'].includes(p.shape); const size = (g) => (f ? f.ext(g) : { x: W + g, t: H + g, b: H + g }); const own = f && outlineOf(p.shape, p.w, p.h); // g out from the edge of the mat, or of the picture
   const line = (a, b, off = [0, 0, 0]) => ({ a, b, off }); const span = ({ a, b }) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const put = (group, id, name, view, ...lines) => list.push({ id, group, name, view, mm: lines.map(span), lines });
   const over = (x0, x1, y, z, off = 0) => line([x1, y, z], [x0, y, z], [0, off, 0]); const tall = (y0, y1, x, z, off = 0) => line([x, y0, z], [x, y1, z], [off, 0, 0]);
@@ -25,23 +26,23 @@ export function measures(d, k, box, parts) {
   put(all, 'outside', 'Outside', 'front', over(lo[0], hi[0], lo[1], 0, -gap), ...(circle && hi[1] - lo[1] - (hi[0] - lo[0]) < 0.2 ? [] : [tall(lo[1], hi[1], lo[0], 0, -gap)]));
   put(all, 'depth', 'Front to back', 'side', deep(-OX, -OY, lo[2], D, -gap * 0.6));
   put(all, 'picture', { screen: 'The screen', cloth: 'The cloth', object: 'The space inside' }[p.holds] || (several ? 'Each picture' : 'The picture'), 'front', over(cx - PW, cx + PW, cy - PH, pic, PH * 0.35), ...(circle ? [] : [tall(cy - PH, cy + PH, cx - PW, pic, PW * 0.45)]));
-  if (p.mat) { const [a, b] = [PW - LAP + BEVEL, PH - LAP + BEVEL]; put(all, 'mat', 'Mat you see', 'front', over(-(W - p.cover), cx - a, cy, pic)); put(all, 'seen', p.holds === 'cloth' ? 'Cloth you see' : several ? 'What you see of each' : 'Picture you see', 'front', over(cx - a, cx + a, cy - b, pic, b * 0.35), ...(circle ? [] : [tall(cy - b, cy + b, cx - a, pic, a * 0.45)])); if (several) put(all, 'between', 'Mat between the pictures', 'front', d.set.cols > 1 ? over(cx + a, cx + PW + p.between + (PW - a), cy, pic) : tall(cy + b, cy + PH + p.between + (PH - b), 0, pic)); }
-  put(all, 'opening', p.holds === 'screen' ? 'Screen you see' : p.mat ? 'Opening of the frame' : p.holds === 'cloth' ? 'Cloth you see' : p.holds === 'object' ? 'Opening of the frame' : 'Picture you see', 'front', over(-(W - p.cover), W - p.cover, -(H - p.cover), sight, H * 0.35), ...(circle ? [] : [tall(-(H - p.cover), H - p.cover, -(W - p.cover), sight, W * 0.45)]));
+  if (p.mat) { const g = BEVEL - LAP; const { x: a, t: b, b: b0 } = own ? own.ext(g) : { x: PW + g, t: PH + g, b: PH + g }; const y0 = p.shape === 'heart' ? f.cutY : cy; put(all, 'mat', 'Mat you see', 'front', p.shape === 'hexagon' ? tall(b, size(-p.cover).t, 0, pic) : over(-size(-p.cover).x, cx - a, y0, pic)); put(all, 'seen', p.holds === 'cloth' ? 'Cloth you see' : several ? 'What you see of each' : 'Picture you see', 'front', over(cx - a, cx + a, cy - b0, pic, b * 0.35), ...(circle ? [] : [tall(cy - b0, cy + b, cx - a, pic, a * 0.45)])); if (several) put(all, 'between', 'Mat between the pictures', 'front', d.set.cols > 1 ? over(cx + a, cx + PW + p.between + (PW - a), cy, pic) : tall(cy + b, cy + PH + p.between + (PH - b), 0, pic)); }
+  const see = size(-p.cover); put(all, 'opening', p.holds === 'screen' ? 'Screen you see' : p.mat ? 'Opening of the frame' : p.holds === 'cloth' ? 'Cloth you see' : p.holds === 'object' ? 'Opening of the frame' : 'Picture you see', 'front', over(-see.x, see.x, -see.b, sight, H * 0.35), ...(circle ? [] : [tall(-see.b, see.t, -see.x, sight, W * 0.45)]));
 
   if (p.holds === 'object') put(all, 'inner', 'How deep the space is', 'side', deep(-OX, 0, pic + p.pane, pic + p.pane + p.room, 0));
 
   const edge = 'Molding';
-  put(edge, 'rail', 'Width of the molding', 'front', over(-OX, -OX + rail, 0, 0));
+  put(edge, 'rail', 'Width of the molding', 'front', p.shape === 'hexagon' ? tall(OY - rail, OY, 0, 0) : over(-OX, -OX + rail, p.shape === 'heart' ? f.cutY : 0, 0));
   put(edge, 'side', 'Thickness at the outside', 'side', deep(-OX, round ? 0 : -OY * 0.5, heightAt(d.shape, 0), D));
   if (sight - Math.min(...d.shape.map((q) => q[1])) > 0.3) put(edge, 'shape', 'How far the shape drops', 'side', deep(-OX + rail, -OY, 0, sight, -gap * 0.6));
 
-  const kind = p.edge; const f = Math.min(1.5, rail / 20);
-  if (kind === 'egg' || kind === 'scroll') { const [u0, h] = kind === 'egg' ? [0.62 * rail, 0.165 * rail] : [0.55 * rail, 0.115 * rail + 0.8 * f]; const x = -(OX - u0); put('Finish', 'row', kind === 'egg' ? 'Width of the egg row' : 'Width of the vine', 'front', over(x - h, x + h, 0, -1)); }
+  const kind = odd ? 'none' : p.edge; const fine = Math.min(1.5, rail / 20);
+  if (kind === 'egg' || kind === 'scroll') { const [u0, h] = kind === 'egg' ? [0.62 * rail, 0.165 * rail] : [0.55 * rail, 0.115 * rail + 0.8 * fine]; const x = -(OX - u0); put('Finish', 'row', kind === 'egg' ? 'Width of the egg row' : 'Width of the vine', 'front', over(x - h, x + h, 0, -1)); }
   if (['pearl', 'rope', 'leaf', 'duo'].includes(kind)) {
-    const u0 = (kind === 'leaf' ? 0.66 : 0.89) * rail; const r = 1.75 * f; const x = -(OX - u0); const z = heightAt(d.shape, u0) - r;
-    const y = round ? 0 : (() => { const len = OY - u0; const n = Math.max(1, Math.round((2 * len) / { pearl: 2 * r + 0.35, duo: 2 * r + 0.35, rope: 1.5 * r, leaf: 6.4 * f }[kind])); return -len + (2 * len * Math.round(n / 2)) / n; })();
+    const u0 = (kind === 'leaf' ? 0.66 : 0.89) * rail; const r = 1.75 * fine; const x = -(OX - u0); const z = heightAt(d.shape, u0) - r;
+    const y = round ? 0 : (() => { const len = OY - u0; const n = Math.max(1, Math.round((2 * len) / { pearl: 2 * r + 0.35, duo: 2 * r + 0.35, rope: 1.5 * r, leaf: 6.4 * fine }[kind])); return -len + (2 * len * Math.round(n / 2)) / n; })();
     if (kind === 'pearl' || kind === 'duo') put('Finish', 'row', 'Each pearl', 'front', over(x - r, x + r, y, z));
-    if (kind === 'leaf') { const h = 0.17 * rail; const w = 6.4 * f * 0.9; put('Finish', 'row', 'Each leaf', 'front', over(x - h, x + h, y - w / 2, z, -1), tall(y - w / 2, y + w / 2, x - h, z, -1)); }
+    if (kind === 'leaf') { const h = 0.17 * rail; const w = 6.4 * fine * 0.9; put('Finish', 'row', 'Each leaf', 'front', over(x - h, x + h, y - w / 2, z, -1), tall(y - w / 2, y + w / 2, x - h, z, -1)); }
     if (kind === 'rope') { const b = Math.hypot(1.7 * 0.75, 0.85 * 0.66) * r; put('Finish', 'row', 'Width of the rope', 'front', over(x - b, x + b, y, z)); }
   }
 
@@ -64,12 +65,12 @@ export function measures(d, k, box, parts) {
   if (!round) each(d.recipe.ornaments, (n, i, where) => { const g = d.groups.find((q) => q.where === [1, 0, 3, 2][i]); if (g) put('Carving', `art-${i}`, `Corners${where}`, 'front', ...flat(art(g), lo[2])); });
   if (lo[2] < -0.3) put('Carving', 'proud', 'How far the carving stands out', 'side', deep(-OX, OY, lo[2], 0, gap * 0.4));
 
-  const back = 'Back'; const [E, F] = [d.CW - d.gap, d.CH - d.gap];
-  put(back, 'panel', 'Back panel', 'back', over(-E, E, -F, D, F * 0.45), ...(circle ? [] : [tall(-F, F, E, D, -E * 0.4)]));
+  const back = 'Back'; const { x: E, t: F, b: FB } = size(d.R - d.gap);
+  put(back, 'panel', 'Back panel', 'back', over(-E, E, -FB, D, F * 0.45), ...(circle ? [] : [tall(-FB, F, E, D, -E * 0.4)]));
   put(back, 'sheet', 'Thickness of the back', 'side', deep(-OX, -OY * 0.2, zc, D - 0.2));
   put(back, 'space', p.holds === 'screen' ? 'Room for screen and board' : p.holds === 'cloth' ? 'Room for the cloth and board' : p.holds === 'object' ? 'Room for the sheet and the box' : 'Room for the picture', 'side', deep(-OX, OY * 0.2, pic, zc));
-  const latch = d.latches[0]; if (latch) { const y = -(round ? d.up(Math.abs(latch.c), E, F) : F); put(back, 'tab', 'Finger tab', 'back', over(latch.c - PAD, latch.c + PAD, y + TAB, D, 3), tall(y, y + TAB, latch.c + PAD, D, 3)); }
-  put(back, 'hook', 'How far the catch hooks in', 'side', line([-OX, latch ? -F : 0, zc + HOOK], [-OX, (latch ? -F : 0) - HOOK, zc + HOOK]));
+  const latch = d.latches[0]; if (latch && !latch.way) { const y = f ? f.bot(latch.c, d.R - d.gap) : -F; put(back, 'tab', 'Finger tab', 'back', over(latch.c - PAD, latch.c + PAD, y + TAB, D, 3), tall(y, y + TAB, latch.c + PAD, D, 3)); }
+  put(back, 'hook', 'How far the catch hooks in', 'side', line([-OX, latch ? -FB : 0, zc + HOOK], [-OX, (latch ? -FB : 0) - HOOK, zc + HOOK]));
   if (d.cableAt !== null) put(back, 'cable', 'Cable slot', 'back', over(d.cableAt - k.CABLE, d.cableAt + k.CABLE, -OY, D, -3));
 
   const x0 = d.hang[0];
