@@ -1,6 +1,6 @@
 // Frames the tests build: every catalog entry at least once, small and large,
 // pictures and screens, one-piece and jigsaw.
-import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, MANY, HOOKS, FEET, INSIDES, feetFor, hooksFor } from '../src/catalog.js';
+import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, RIMS, MANY, HOOKS, FEET, INSIDES, feetFor, hooksFor } from '../src/catalog.js';
 const four = (x) => [x, x, x, x]; const mk = (name, r) => ({ name, recipe: clean({ ...DEFAULTS, ...r }) });
 const style = (id) => STYLES.find((s) => s.id === id).set;
 export const CASES = [
@@ -10,6 +10,11 @@ export const CASES = [
   ...CRESTS.slice(1).map((c, i) => mk(`crest-${c.id}`, { crest: c.id, profile: PROFILES[i % PROFILES.length].id, bed: 256 })),
   ...SIDES.slice(1).map((c, i) => mk(`side-${c.id}`, { sides: c.id, profile: PROFILES[(i + 2) % PROFILES.length].id, bed: 256 })),
   ...STYLES.map((c) => mk(`style-${c.id}`, { ...c.set, ornaments: four(c.set.ornaments), w: 203.2, h: 254 })),
+  ...RIMS.slice(1).flatMap((c) => { const it = (n, r) => mk(`rim-${c.id}-${n}`, { ...style('baroque'), rim: c.id, ornaments: four('none'), ...r }); return [
+    it('hang', { stand: 'hang', w: 203.2, h: 254 }), it('small', { w: 63.5, h: 88.9, rail: 18 }), it('smallest', { w: 50, h: 50, rail: 16, profile: 'flat', stand: 'lean' }), it('big', { w: 279.4, h: 355.6, bed: 220 }), it('deep', { relief: 6, rail: 40, profile: 'scoop' }),
+    ...FEET.map((f) => it(`foot-${f.id}`, { foot: f.id, w: 152.4, h: 203.2, profile: PROFILES[FEET.indexOf(f)].id })), it('corners', { corners: four('cut'), ornaments: four('leaf'), crest: 'crown', sides: 'gem' }), it('screen', { holds: 'screen', w: 170.2, h: 111.2, room: 18, cable: true }),
+    it('oval', { shape: 'oval' }), it('oval-big', { shape: 'oval', w: 279.4, h: 355.6 }), it('circle', { shape: 'circle', w: 152.4 }), it('circle-small', { shape: 'circle', w: 80, rail: 16 }), it('arch', { shape: 'arch' }), it('arch-hang', { shape: 'arch', w: 200, h: 280, stand: 'hang' }), it('hexagon', { shape: 'hexagon', w: 203.2 }), it('hexagon-big', { shape: 'hexagon', w: 330, foot: 'block' }), it('heart', { shape: 'heart', w: 152.4 })]; }),
+  mk('antique-oval', { ...style('antique'), ornaments: four('none'), shape: 'oval' }), mk('antique-big', { ...style('antique'), ornaments: four('none'), w: 279.4, h: 355.6 }),
   mk('style-small', { ...style('royal'), ornaments: four('royal'), w: 101.6, h: 152.4 }),
   ...CRESTS.slice(1).map((c, i) => mk(`oval-${c.id}`, { shape: 'oval', crest: c.id, sides: SIDES[1 + (i % 7)].id, profile: PROFILES[i % PROFILES.length].id, edge: ['none', 'pearl', 'leaf'][i % 3], bed: 256 })),
   mk('circle-4in', { shape: 'circle', w: 101.6, edge: 'ridge' }),
@@ -20,7 +25,7 @@ export const CASES = [
   mk('oval-tall', { shape: 'oval', w: 90, h: 180, sides: 'gem', stand: 'lean' }),
   mk('circle-screen', { shape: 'circle', holds: 'screen', w: 120, room: 18, thick: 2, cable: true }),
   ...['oak', 'walnut', 'pine', 'marble', 'reeded', 'diamond', 'barn', 'key'].flatMap((g, i) => [mk(`grain-${g}`, { edge: g, profile: PROFILES[i % PROFILES.length].id, bed: 256 }), mk(`grain-oval-${g}`, { edge: g, shape: i % 2 ? 'oval' : 'circle', w: 120, h: 160, bed: 256 })]),
-  ...['pearl', 'rope', 'leaf', 'ridge', 'line', 'egg', 'scroll', 'duo'].flatMap((g, i) => [mk(`row-${g}`, { edge: g, profile: PROFILES[(i * 3) % PROFILES.length].id, bed: 256, relief: 2 + (i % 5) }), mk(`row-round-${g}`, { edge: g, profile: PROFILES[(i * 3 + 1) % PROFILES.length].id, shape: i % 2 ? 'oval' : 'circle', w: 110, h: 150, bed: 256 })]),
+  ...['pearl', 'rope', 'leaf', 'ridge', 'line', 'egg', 'scroll', 'duo', 'vine'].flatMap((g, i) => [mk(`row-${g}`, { edge: g, profile: PROFILES[(i * 3) % PROFILES.length].id, bed: 256, relief: 2 + (i % 5) }), mk(`row-round-${g}`, { edge: g, profile: PROFILES[(i * 3 + 1) % PROFILES.length].id, shape: i % 2 ? 'oval' : 'circle', w: 110, h: 150, bed: 256 })]),
   mk('grain-regency', { ...style('regency'), ornaments: four('regency'), edge: 'oak', w: 203.2, h: 254, bed: 256 }),
   mk('mat', { mat: 38, w: 127, h: 177.8, pane: 2, bed: 256 }),
   mk('mat-oval', { mat: 25, shape: 'oval', w: 101.6, h: 152.4, thick: 0.2, crest: 'shell' }),

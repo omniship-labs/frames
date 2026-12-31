@@ -16,7 +16,7 @@ import { measures } from './measures.js';
 import { heightAt, moulding } from './mouldings.js';
 import { outlineOf } from './shapes.js';
 import { stand } from './stand.js';
-import { along, around, circle, CORNER_ART, CREST_ART, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, SIDE_ART } from './ornaments.js';
+import { along, around, circle, CORNER_ART, CREST_ART, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, SIDE_ART, edgeArt } from './ornaments.js';
 
 const EDGE = 1.4; // how thick the frame is right at the picture
 const SHELF = 1.2; // how far the back reaches past the picture
@@ -36,7 +36,7 @@ const BOARD = 8; // how deep the board under a cloth is
 const FACE = 2; // and its flat front
 const RIM = 2.4; // and the wall round it
 const MARK = 0.4; // how deep the maker's mark is pressed into the back
-const ROWS = ['pearl', 'rope', 'leaf', 'egg', 'scroll', 'duo'];
+const ROWS = ['pearl', 'rope', 'leaf', 'egg', 'scroll', 'duo', 'vine'];
 const TAB = 13.5; // and its height
 const BED_EDGE = 4; // rim of the print bed kept for a 3 mm brim
 // A standard keyhole for a #6 or #8 screw: the head goes in the round end and
@@ -58,12 +58,15 @@ const near = (want, lo, hi, avoid) => {
 };
 
 /** Sizes that follow from a recipe, before anything is built. */
+/** With a carved edge: how far from the middle the feet stand, clear of the flowers on the corners. */
+const rimmed = (OX, rail, s) => Math.max(15, OX - rail - 14 * s - 11);
+
 export function plan(input) {
   const recipe = clean(input);
   const seen = ([a, b, c, e]) => [b, a, e, c]; // recipes name corners as seen from the front
   const p = { ...recipe, corners: seen(recipe.corners), ornaments: seen(recipe.ornaments) };
-  const round = p.shape !== 'rect'; if (p.shape === 'hexagon' || p.shape === 'heart') p.sides = 'none'; if (p.shape === 'heart') p.crest = 'none';
-  if (round) { p.corners = ['square', 'square', 'square', 'square']; p.ornaments = ['none', 'none', 'none', 'none']; }
+  const round = p.shape !== 'rect'; if (p.shape === 'hexagon' || p.shape === 'heart') p.sides = 'none'; if (p.shape === 'heart') { p.crest = 'none'; p.rim = 'none'; }
+  if (round) { p.corners = ['square', 'square', 'square', 'square']; p.ornaments = ['none', 'none', 'none', 'none']; } else if (p.rim !== 'none') p.corners = ['square', 'square', 'square', 'square']; // a carved edge has its own corners
   const notes = [];
   const gap = FITS.find((f) => f.id === p.fit).gap;
   const usable = p.bed - 2 * BED_EDGE;
@@ -85,6 +88,10 @@ export function plan(input) {
     const roomX = p.shape === 'hexagon' ? f.flat(G) - rail / 2 : round ? 1.1 * (OX - rail / 2) : OX - rail / 2; const straight = p.shape === 'arch' ? (f.spring + OB) / 2 : 0; const roomY = straight ? straight * 0.9 : round ? 1.1 * (OY - rail / 2) : OY - rail / 2;
     const s = Math.max(0.6, Math.min(1.5, rail / 20, roomX / (long + topL || 1), roomY / (long + sideL || 1)));
     const groups = placeArt({ corners: p.ornaments, crest: p.crest, sides: p.sides, OX, OY, mid: rail / 2, s, round: round && p.shape !== 'hexagon', bow: f?.bow, sideY: straight ? f.spring - straight : 0 });
+    if (p.rim !== 'none') {
+      const flat = f?.flat ? f.flat(G) : OX; const x = rimmed(flat, rail, s); const wide = f && !f.flat; const [half, at0] = wide ? [Math.min(90, OX * 0.62) / 2 + 2, [0]] : p.foot === 'block' ? [Math.max(36, 1.3 * flat) / 2 + 2, [0]] : [9.5, [-x, x]];
+      groups.push(...edgeArt(p.rim, { OX, OY, s, f, G, skip: p.stand === 'hang' ? [] : at0.map((v) => [v - half, v + half]) }));
+    }
     const art = groups.flatMap((g) => g.list.map((e) => ({ poly: outline(e).map((q) => moved(g.move, q)), where: g.where })));
     // how far anything sticks out past each edge: left, right, bottom, top
     const over = [Math.max(lobes[0], lobes[3]), Math.max(lobes[1], lobes[2]), Math.max(lobes[2], lobes[3]), Math.max(lobes[0], lobes[1])];
@@ -97,7 +104,8 @@ export function plan(input) {
     const shape = moulding(p.profile, rail, p.relief); const sight = shape.at(-1)[1];
     const keyFace = Math.max(...shape.filter(([u]) => u < free).map((q) => q[1])); // lowest face over a keyhole
     const thin = sight + EDGE + p.extra + p.cover + stack + 0.28 + PANEL; // depth if nothing else asks for more
-    const extra = p.extra + Math.max(0, p.stand === 'lean' ? 0 : keyFace + 1.5 + KEY.deep + KEY.roof - thin);
+    const reach = p.rim !== 'none' ? shape[0][1] + 2.4 + Math.max(...over) : 0; // room for a carved edge to lean back
+    const extra = p.extra + Math.max(0, reach - thin, p.stand === 'lean' ? 0 : keyFace + 1.5 + KEY.deep + KEY.roof - thin);
     const za = sight + EDGE + extra; const pic = za + p.cover + 0.08; const zc = Math.max(pic + stack + 0.2, za + p.cover + R); const D = zc + PANEL;
 
     const { x: CW, t: CH, b: CB } = f ? f.ext(R) : { x: W + R, t: H + R, b: H + R }; // half the recess
@@ -134,7 +142,7 @@ export function plan(input) {
       const xs = poly.map((q) => q[0]); const ys = poly.map((q) => q[1]);
       if (where === 'side') softY.push([Math.min(...ys) - 9, Math.max(...ys) + 9]);
       else if (where === 'top') softX.push([Math.min(...xs) - 9, Math.max(...xs) + 9]);
-      else { reach[where][0] = Math.max(reach[where][0], OX - Math.min(...xs.map(Math.abs)) + 9); reach[where][1] = Math.max(reach[where][1], OY - Math.min(...ys.map(Math.abs)) + 9); }
+      else if (typeof where === 'number') { reach[where][0] = Math.max(reach[where][0], OX - Math.min(...xs.map(Math.abs)) + 9); reach[where][1] = Math.max(reach[where][1], OY - Math.min(...ys.map(Math.abs)) + 9); }
     }
     busyX.push([-1e3, -OX + Math.max(reach[0][0], reach[3][0])], [OX - Math.max(reach[1][0], reach[2][0]), 1e3]);
     busyY.push([-1e3, -OY + Math.max(reach[2][1], reach[3][1])], [OY - Math.max(reach[0][1], reach[1][1]), 1e3]);
@@ -429,12 +437,12 @@ export function build(M, input) {
     }
     /** Raised rows that run round the picture. */
     function beads() {
-      const kind = p.edge; if (!ROWS.includes(kind)) return []; if (kind === 'duo') return [...row('rope', 0.13), ...row('pearl', 0.89)];
+      const kind = p.edge; if (!ROWS.includes(kind)) return []; if (kind === 'duo') return [...row('rope', 0.13), ...row('pearl', 0.89)]; if (kind === 'vine') return [...row('vine', 0.4125), ...row('pearl', 0.915)];
       return row(kind, { pearl: 0.89, rope: 0.89, leaf: 0.66, egg: 0.62, scroll: 0.55 }[kind]);
     }
     function row(kind, part) { // `part` is how far in from the outside edge it runs
       const k = Math.min(1.5, rail / 20); const u0 = part * rail; const r = 1.75 * k; const list = []; const high = (u) => heightAt(d.shape, Math.max(0, Math.min(rail, u)));
-      const step = { pearl: 2 * r + 0.35, rope: 1.5 * r, leaf: 6.4 * k, egg: 5.6 * k, scroll: 17 * k }[kind];
+      const step = { pearl: 2 * r + 0.35, rope: 1.5 * r, leaf: 6.4 * k, egg: 5.6 * k, scroll: 17 * k, vine: 0.52 * rail }[kind];
       const dome = (poly, z, h, low, top) => hull(heap(poly, z, h, Math.max(low, z + 0.5), top));
       // One shape at (a, b): a along the rail from the middle of its step, b outwards. It follows the moulding under it.
       const put = (to, q, h, top) => { const us = q.map((v) => u0 - v[1]); const c = us.reduce((x, y) => x + y, 0) / us.length; return dome(q.map(([a, b]) => to(a, b)), high(c) + 0.2, h, 0.8 + Math.max(...us.map(high), high(c - r), high(c + r)), top); };
@@ -444,13 +452,20 @@ export function build(M, input) {
         if (kind === 'rope') { const z = high(u0) + 0.2; return [dome(circle(0, 0, 1, 14).map(([a, b]) => { const [e, f] = [a * r * 1.7, b * r * 0.85]; return to(e * 0.66 - f * 0.75, e * 0.75 + f * 0.66); }), z, r * 0.95, 0.8 + Math.max(...[-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((f) => high(u0 + f * r))))]; }
         if (kind === 'leaf') { const h = 0.17 * rail; return [dome([[0, -h], [step * 0.3, -h * 0.55], [step * 0.45, 0], [step * 0.4, h * 0.7], [step * 0.2, h], [-step * 0.2, h], [-step * 0.4, h * 0.7], [-step * 0.45, 0], [-step * 0.3, -h * 0.55]].map(([a, b]) => to(a, b)), high(u0 - h * 0.5), 0.6 + p.relief * 0.35, Math.max(high(u0 - h), high(u0 + h)) + 0.8)]; }
         if (kind === 'egg') return [put(to, circle(0, 0, 1, 18).map(([a, b]) => [a * step * 0.33, b * 0.165 * rail - 0.02 * rail * a * a]), 0.5 + p.relief * 0.4), put(to, [[step * 0.5 - 0.55, 0.15 * rail], [step * 0.5 + 0.55, 0.15 * rail], [step * 0.5 + 0.3, -0.16 * rail], [step * 0.5 - 0.3, -0.16 * rail]], 0.35 + p.relief * 0.22, 'sharp')];
+        if (kind === 'vine') { // curls that turn up and down by turns, each with two leaves running off it
+          const h = 0.165 * rail; const m = i % 2 ? -1 : 1; const q = (a, b) => [a * step, b * h * m]; const w = 0.039 * rail; const out = []; const line = (pts, tall) => { for (let j = 1; j < pts.length; j++) { const [a, b] = [pts[j - 1], pts[j]]; out.push(put(to, cap(...q(a[0], a[1]), w * a[2], ...q(b[0], b[1]), w * b[2]), tall)); } };
+          line(Array.from({ length: 9 }, (_, j) => { const s = j / 8; const c = Math.PI * (1.12 - 1.5 * s); return [-0.02 + 0.5 * Math.cos(c) * (1 - 0.18 * s), -0.72 + 1.45 * Math.sin(Math.min(Math.PI, Math.max(0, c))), 0.75 + 0.5 * Math.sin(Math.PI * s)]; }), 0.7 + p.relief * 0.3);
+          line(Array.from({ length: 9 }, (_, j) => { const s = j / 8; const c = 0.35 * Math.PI - 1.75 * Math.PI * s; const g = 1 - 0.62 * s; return [0.2 + 0.2 * g * Math.cos(c), -0.12 + 0.62 * g * Math.sin(c), 1.05 - 0.2 * s]; }), 0.7 + p.relief * 0.3); out.push(put(to, circle(...q(0.2, -0.12), 1.7 * w, 14), 0.8 + p.relief * 0.36));
+          for (const [x, y, dx, dy, wide] of [[-0.44, -0.62, 0.36, 0.62, 1.5], [-0.2, 0.1, 0.3, -0.62, 1.25], [0.34, 0.35, 0.24, 0.45, 1.2]]) out.push(put(to, cap(...q(x, y), 0.5 * w, ...q(x + dx * 0.55, y + dy * 0.55), wide * w), 0.7 + p.relief * 0.34), put(to, cap(...q(x + dx * 0.55, y + dy * 0.55), wide * w, ...q(x + dx, y + dy), 0.4 * w), 0.7 + p.relief * 0.34));
+          return out;
+        }
         // A vine that winds from side to side, with a bud in every bend and leaves off the stem.
         const A = 0.115 * rail; const wave = (x) => A * Math.sin((2 * Math.PI * (x + step / 2)) / step); const n = 8; const out = [];
         for (let j = 0; j < n; j++) { const [x0, x1] = [-step / 2 + (step * j) / n, -step / 2 + (step * (j + 1)) / n]; out.push(put(to, cap(x0, wave(x0), 0.8 * k, x1, wave(x1), 0.8 * k), 0.55 + p.relief * 0.14)); }
         for (const s of [-1, 1]) { const x = (s * step) / 4; out.push(put(to, circle(x, s * A * 0.35, 1.5 * k, 14), 0.5 + p.relief * 0.3), put(to, cap(x + 2.1 * k, s * 1.55 * A, 0.95 * k, x + 4.6 * k, s * 1.1 * A, 0.35 * k), 0.5 + p.relief * 0.22), put(to, cap(x - 2.1 * k, s * 1.55 * A, 0.95 * k, x - 4.2 * k, s * 1.9 * A, 0.35 * k), 0.5 + p.relief * 0.22)); }
         return out;
       };
-      const whole = kind === 'scroll' || kind === 'egg'; // these come in full steps, the others sit on the mitre
+      const whole = ['scroll', 'egg', 'vine'].includes(kind); // these come in full steps, the others sit on the mitre
       if (round) {
         if (!whole) { for (const { p: q, n: [nx, ny], corner } of f.beads(G - u0, step)) if (!corner || kind !== 'leaf') list.push(...one((a, b) => [q[0] - ny * a + nx * b, q[1] + nx * a + ny * b])); return list; }
         for (const ride of f.ride(G - u0)) { const n = Math.max(1, Math.round(ride.length / step)); const by = ride.length / n; for (let i = 0; i < n; i++) { const c = -ride.length / 2 + by * (i + 0.5); list.push(...one((a, b) => ride.to(c + (a * by) / step, b))); } } return list;
@@ -666,8 +681,8 @@ export function build(M, input) {
     // Leaning: feet or a block the bottom rail drops into, tipped back a little.
     if (p.stand !== 'hang') {
       const drop = Math.max(0, d.over[2]); const front = ROWS.includes(p.edge) && (round || p.edge === 'duo' || rail < 22) ? 1 + p.relief * 0.45 : 0; // rows may stand in front of the moulding
-      const keep = Math.max(p.ornaments[2] !== 'none' || p.ornaments[3] !== 'none' ? rail / 2 + 40 * d.s : 0, drop ? rail + drop : 0, rail * 0.6) + 4;
-      const s = stand(M, t, { foot: p.foot, D, OX: f?.flat ? f.flat(G) : OX, OY: OB, tall: OY + OB, rim: f && !f.flat ? (g) => ({ pieces: f.pieces(G + g, 128), bot: (x) => f.bot(x, G) }) : null, drop, front, keep: p.shape === 'hexagon' ? 6 : keep, cable: d.cableAt, usable: d.usable }); d.footAt = s.at; d.tilt = s.tilt; many(s.id, s.name, s.kind, s.solids, s.print, s.count);
+      const keep = Math.max(p.ornaments[2] !== 'none' || p.ornaments[3] !== 'none' ? rail / 2 + 40 * d.s : 0, drop ? rail + drop : 0, rail * 0.6) + 4; const long = f?.flat ? f.flat(G) : OX; const clear = p.rim !== 'none' ? long - rimmed(long, rail, d.s) - 7 : p.shape === 'hexagon' ? 6 : keep;
+      const s = stand(M, t, { foot: p.foot, D, OX: f?.flat ? f.flat(G) : OX, OY: OB, tall: OY + OB, rim: f && !f.flat ? (g) => ({ pieces: f.pieces(G + g, 128), bot: (x) => f.bot(x, G) }) : null, drop, front, keep: clear, cable: d.cableAt, usable: d.usable }); d.footAt = s.at; d.tilt = s.tilt; many(s.id, s.name, s.kind, s.solids, s.print, s.count);
     }
 
     // --- hand over plain arrays ------------------------------------------------
@@ -703,9 +718,10 @@ function toPrint(t, solid, q) {
 
 /** Points for a rounded heap on an outline: `h` high above z, straight sides down to `low`. */
 const STEPS = [[1, 0], [0.955, 0.3], [0.85, 0.53], [0.68, 0.735], [0.45, 0.893], [0.2, 0.98]];
+const FEW = [[1, 0], [0.87, 0.5], [0.5, 0.87]]; // enough for the many small shapes of a carved edge
 function heap(poly, z, h, low, top) {
   const n = poly.length; const c = poly.reduce((a, q) => [a[0] + q[0] / n, a[1] + q[1] / n], [0, 0]);
-  return [...at(poly, low), ...(top === 'sharp' ? [[1, 0], [0.12, 1]] : STEPS).flatMap(([k, v]) => at(poly.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]), z - h * v))];
+  return [...at(poly, low), ...(top === 'sharp' ? [[1, 0], [0.12, 1]] : top === 'few' ? FEW : STEPS).flatMap(([k, v]) => at(poly.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]), z - h * v))];
 }
 
 // Carved shapes are the slow part, so finished ones are kept and reused: the
@@ -714,19 +730,27 @@ const KEPT = new Map(); const KEEP = 24;
 function carve(M, group, seat, relief, D, same) {
   const key = `${group.key}|${group.list.length}|${outline(group.list[0])[0].map((v) => v.toFixed(3))}|${same}`; const had = KEPT.get(key);
   if (had && had.M === M) { KEPT.delete(key); KEPT.set(key, had); return had.solid; }
-  const { Manifold } = M; const bin = []; const t = (m) => { bin.push(m); return m; };
+  const { Manifold } = M; const bin = []; const t = (m) => { bin.push(m); return m; }; 
   const size = (q) => { let a = 0; let l = 0; q.forEach(([x, y], i) => { const [u, v] = q[(i + 1) % q.length]; a += x * v - u * y; l += Math.hypot(u - x, v - y); }); return Math.abs(a) / l; }; // about the radius of the widest part
   const tall = (r) => Math.min(relief, 0.35 + r * (0.55 + relief * 0.09));
+  // Carving that makes up the edge has nothing behind it, so each shape leans back into the frame at 45 degrees.
+  const rooted = (e) => {
+    const q = outline(e); const c = q.reduce((a, v) => [a[0] + v[0] / q.length, a[1] + v[1] / q.length], [0, 0]); const z = seat(...c); const low = z + 1; const { dir, by } = e.lean;
+    const far = Math.min(by + 0.6, D - low - 0.3); const m = e.cap ? cap(e, low) : t(Manifold.hull(heap(e.poly, z - (e.on || 0) * relief * 0.38, tall(size(e.poly)), low, e.top || 'few')));
+    return [m, t(Manifold.hull([...at(q, low - 0.4), ...at(q, low), ...at(q.map(([x, y]) => [x + dir[0] * far, y + dir[1] * far]), low + far)]))];
+  };
+  const cap = (e, low) => { const rise = (e.on || 0) * relief * 0.38; const [x0, y0, r0, x1, y1, r1] = e.cap; return t(Manifold.hull([[x0, y0, r0], [x1, y1, r1]].flatMap(([x, y, r]) => heap(circle(x, y, r, e.lean ? 10 : 14), seat(x, y) - rise, tall(r), low, e.lean ? 'few' : undefined)))); };
   const bump = (e) => {
+    if (e.lean) return rooted(e);
     const rise = (e.on || 0) * relief * 0.38;
-    if (e.cap) { const [x0, y0, r0, x1, y1, r1] = e.cap; return t(Manifold.hull([[x0, y0, r0], [x1, y1, r1]].flatMap(([x, y, r]) => heap(circle(x, y, r, 14), seat(x, y) - rise, tall(r), D)))); }
+    if (e.cap) return cap(e, D);
     const n = e.poly.length; const c = e.poly.reduce((a, q) => [a[0] + q[0] / n, a[1] + q[1] / n], [0, 0]);
     if (e.top === 'flat') { const h = tall(size(e.poly)) * 0.45; const z = seat(...c) - rise; const q = t(t(new M.CrossSection([e.poly], 'Positive')).offset(-0.8, 'Miter', 4)).toPolygons()[0]; return t(Manifold.hull([...at(e.poly, D), ...at(e.poly, z - h + 0.8), ...at(q, z - h)])); }
     const m = t(Manifold.hull(heap(e.poly, seat(...c) - rise, tall(size(e.poly)), D, e.top)));
     if (!e.bite) return m; const z = seat(...c); const b = e.bite; const q = b.reduce((a, v) => [a[0] + v[0] / b.length, a[1] + v[1] / b.length], [0, 0]);
     return t(m.subtract(t(Manifold.hull([...at(b, D + 1), ...at(b, z), ...at(b.map(([x, y]) => [q[0] + (x - q[0]) * 1.2, q[1] + (y - q[1]) * 1.2]), z - relief - 2)]))));
   };
-  const solid = Manifold.union(group.list.map(bump)); for (const m of bin) m.delete();
+  const solid = Manifold.union(group.list.flatMap(bump)); for (const m of bin) m.delete();
   KEPT.set(key, { M, solid });
   if (KEPT.size > KEEP) { const [old, v] = KEPT.entries().next().value; KEPT.delete(old); if (v.M === M) v.solid.delete(); }
   return solid;

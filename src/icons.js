@@ -1,6 +1,6 @@
 // Small flat drawings for the catalog, drawn from the same shapes that get
 // carved, so a tile always matches the frame.
-import { CORNER_ART, CREST_ART, SIDE_ART, circle, outline, placeArt, moved, rect, remap } from './ornaments.js';
+import { CORNER_ART, CREST_ART, SIDE_ART, circle, edgeArt, outline, placeArt, moved, rect, remap } from './ornaments.js';
 import { outlineOf } from './shapes.js';
 import { grain, GRAINS } from './grain.js';
 import { cells } from './catalog.js';
@@ -16,6 +16,8 @@ export const cornerIcon = {
 export const ornamentIcon = Object.fromEntries(Object.entries(CORNER_ART).map(([k, f]) => [k, art(f(), '-14 -14 66 62', 1)]));
 export const crestIcon = Object.fromEntries(Object.entries(CREST_ART).map(([k, f]) => [k, art(f(), '-44 -28 88 46', -1)]));
 export const sideIcon = Object.fromEntries(Object.entries(SIDE_ART).map(([k, f]) => [k, art(f().map((e) => remap(e, ([x, y]) => [y, x])), '-14 -31 34 62', 1)]));
+// A piece of the edge: a flower with a scroll on either side, over the rail.
+export const rimIcon = { none: '<svg viewBox="0 0 56 40" aria-hidden="true"><path d="M0 14H56V34H0Z"/></svg>', scrolls: (() => { const list = edgeArt('scrolls', { OX: 57.4, OY: 99, s: 1 }).find((g) => g.where === 'top').list; return art(list, '-50 -19 100 34', -1).replace('<g ', '<path d="M-60 1H60V22H-60Z"/><g '); })() };
 // The rail seen from its end: outside edge on the left, picture on the right.
 export const profileIcon = Object.fromEntries(MOULDINGS.map((id) => { const q = moulding(id, 44, id === 'flat' ? 4 : 5.4); return [id, `<svg viewBox="0 0 56 40"><path d="${path([...q.map(([u, z]) => [6 + u, 8 + z * 1.15]), [50, 34], [6, 34]])}"/></svg>`]; }));
 export const edgeIcon = {
@@ -27,6 +29,7 @@ export const edgeIcon = {
   egg: `<svg viewBox="0 0 56 40"><path d="M0 6H56V13H0Z"/>${[5, 20.3, 35.7, 51].map((x, i) => `<ellipse cx="${x}" cy="24" rx="4.4" ry="8"/>${i < 3 ? `<path d="M${x + 5.9} 16h3.6l-1.8 16Z"/>` : ''}`).join('')}</svg>`,
   scroll: '<svg viewBox="0 0 56 40"><path d="M0 20C5 6 9 6 14 20S23 34 28 20S37 6 42 20S51 34 56 20" style="fill:none;stroke:var(--soft);stroke-width:3"/><circle cx="7" cy="19" r="3"/><circle cx="21" cy="21" r="3"/><circle cx="35" cy="19" r="3"/><circle cx="49" cy="21" r="3"/></svg>',
   duo: `<svg viewBox="0 0 56 40"><path d="M0 15H56V24H0Z"/>${[4, 12, 20, 28, 36, 44, 52].map((x) => `<ellipse cx="${x}" cy="9.5" rx="5.4" ry="2.5" transform="rotate(-48 ${x} 9.5)"/><circle cx="${x}" cy="30" r="3.5"/>`).join('')}</svg>`,
+  vine: `<svg viewBox="0 0 56 40"><path d="M0 3H56V7H0ZM0 25H56V29H0Z"/><path d="M1 23C3 9 13 9 14 16S6 21 8 16M15 9C17 23 27 23 28 16S20 11 22 16M29 23C31 9 41 9 42 16S34 21 36 16M43 9C45 23 55 23 56 16S48 11 50 16" style="fill:none;stroke:var(--soft);stroke-width:2.6"/>${[4, 12, 20, 28, 36, 44, 52].map((x) => `<circle cx="${x}" cy="34.6" r="3"/>`).join('')}</svg>`,
   leaf: `<svg viewBox="0 0 56 40"><path d="M0 8H56V16H0Z"/>${[5, 14.2, 23.4, 32.6, 41.8, 51].map((x) => `<path d="M${x} 32L${x + 3.6} 25L${x + 3.6} 18H${x - 3.6}L${x - 3.6} 25Z"/>`).join('')}</svg>`,
 };
 // The back of the top edge, for each way to hang.
@@ -58,9 +61,9 @@ export function framePicture(r) {
     if (n === 'clover') out.push(circle(mid[0] + x * 7, mid[1] + y * 7, 7.5), circle(mid[0] + x * 7, mid[1] - y * 5, 7.5), circle(mid[0] - x * 5, mid[1] + y * 7, 7.5));
     if (n === 'scoop') bites.push(circle(...at, 11)); if (n === 'round' || n === 'cut') bites.push([[at[0] + x, at[1] + y], [at[0] - x * 11, at[1] + y], [at[0] + x, at[1] - y * 11]]); if (n === 'deco') bites.push(rect(at[0] - 9, at[1] - 9, at[0] + 9, at[1] + 9));
   });
-  const bits = placeArt({ corners: f ? [] : r.ornaments, crest: r.shape === 'heart' ? 'none' : r.crest, sides: ['heart', 'hexagon'].includes(r.shape) ? 'none' : r.sides, OX: f ? f.ext(20 - c).x : W, OY: f ? f.ext(20 - c).t : H, mid: 10, s: straight ? Math.min(s, 0.7) : s, round, bow: f?.bow, sideY: straight ? f.spring - straight : 0 }).flatMap((g) => g.list.map((e) => outline(e).map((q) => moved(g.move, q))));
+  const ex = f ? f.ext(20 - c) : { x: W, t: H }; const bits = [...placeArt({ corners: f ? [] : r.ornaments, crest: r.shape === 'heart' ? 'none' : r.crest, sides: ['heart', 'hexagon'].includes(r.shape) ? 'none' : r.sides, OX: f ? f.ext(20 - c).x : W, OY: f ? f.ext(20 - c).t : H, mid: 10, s: straight ? Math.min(s, 0.7) : s, round, bow: f?.bow, sideY: straight ? f.spring - straight : 0 }), ...(r.rim === 'none' ? [] : edgeArt(r.rim, { OX: ex.x, OY: ex.t, s: Math.min(0.62, s), f, G: 20 - c }))].flatMap((g) => g.list.map((e) => outline(e).map((q) => moved(g.move, q))));
   // A hint of the finish: beads as dots, grain as broken lines, a moulded rail as a plain line.
   const ring = (q, wide, dash = '', cap = 'butt') => `<path d="${path(line(20 - c - q, W - q, H - q))}" style="fill:none;stroke:#000;stroke-opacity:.34;stroke-width:${wide};stroke-dasharray:${dash || 'none'};stroke-linecap:${cap}"/>`;
-  const hint = { pearl: ring(17, 3, '0 4.4', 'round'), duo: ring(17, 3, '0 4.4', 'round') + ring(3, 2.4, '3.4 1.6'), rope: ring(17, 3, '3.4 1.6'), leaf: ring(14, 4, '2 3.2'), egg: ring(12, 6, '0 9', 'round'), scroll: ring(11, 3, '6 3'), key: ring(10, 6, '5 3') }[r.edge] || (['oak', 'walnut', 'pine', 'barn'].includes(r.edge) ? ring(5, 1.4, '21 4 9 3') + ring(10, 1.4, '13 5 30 3') + ring(15, 1.4, '26 3 8 5') : ['flat', 'bevel'].includes(r.profile) ? '' : ring(6, 1.4) + ring(16, 2));
+  const hint = { pearl: ring(17, 3, '0 4.4', 'round'), duo: ring(17, 3, '0 4.4', 'round') + ring(3, 2.4, '3.4 1.6'), rope: ring(17, 3, '3.4 1.6'), leaf: ring(14, 4, '2 3.2'), egg: ring(12, 6, '0 9', 'round'), scroll: ring(11, 3, '6 3'), vine: ring(17.4, 2.6, '0 3.8', 'round') + ring(4.4, 0.8) + ring(8, 4.4, '4.4 1.8') + ring(12, 0.8), key: ring(10, 6, '5 3') }[r.edge] || (['oak', 'walnut', 'pine', 'barn'].includes(r.edge) ? ring(5, 1.4, '21 4 9 3') + ring(10, 1.4, '13 5 30 3') + ring(15, 1.4, '26 3 8 5') : ['flat', 'bevel'].includes(r.profile) ? '' : ring(6, 1.4) + ring(16, 2));
   return `<svg viewBox="${-wide - 9} ${-H - 24} ${2 * wide + 18} ${H + low + 32}" aria-hidden="true"><g transform="scale(1 -1)"><g fill="${r.frameColor}">${out.map((q) => `<path d="${path(q)}"/>`).join('')}</g><g style="fill:var(--backdrop)">${bites.map((q) => `<path d="${path(q)}"/>`).join('')}</g>${hint}<path d="${path(line(-c, w / 2 - c, h / 2 - c))}" fill="${m ? r.matColor : '#8fb9c6'}"/>${m ? `<path d="${(f ? path(line(-(m + 1.8) * k)) : set.at.map(([x, y]) => path(rect((x - r.w / 2 + 1.8) * k, (y - r.h / 2 + 1.8) * k, (x + r.w / 2 - 1.8) * k, (y + r.h / 2 - 1.8) * k))).join(''))}" fill="#8fb9c6"/>` : ''}<g fill="${r.frameColor}" stroke="#0006" stroke-width=".9">${bits.map((q) => `<path d="${path(q)}"/>`).join('')}</g></g></svg>`;
 }

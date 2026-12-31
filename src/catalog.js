@@ -92,6 +92,7 @@ export const PROFILES = [
   { id: 'bevel', name: 'Bevel' },
   { id: 'flat', name: 'Flat' },
   { id: 'panel', name: 'Panel' },
+  { id: 'band', name: 'Sunk band' },
   { id: 'reverse', name: 'Reverse' },
 ];
 
@@ -121,6 +122,23 @@ export const ORNAMENTS = [
   { id: 'acanthus', name: 'Acanthus' },
   { id: 'filigree', name: 'Filigree' },
   { id: 'rose', name: 'Roses' },
+  { id: 'lotus', name: 'Lotus' },
+  { id: 'peacock', name: 'Peacock' },
+  { id: 'jharokha', name: 'Jharokha' },
+  { id: 'tanjore', name: 'Tanjore' },
+  { id: 'gothic', name: 'Gothic' },
+  { id: 'celtic', name: 'Celtic' },
+  { id: 'venetian', name: 'Venetian' },
+  { id: 'tulip', name: 'Folk tulips' },
+  { id: 'lily', name: 'Lily' },
+  { id: 'deco', name: 'Art deco' },
+  { id: 'vineyard', name: 'Vineyard' },
+  { id: 'seaside', name: 'Seaside' },
+  { id: 'woodland', name: 'Woodland' },
+  { id: 'night', name: 'Night sky' },
+  { id: 'meadow', name: 'Meadow' },
+  { id: 'winter', name: 'Winter' },
+  { id: 'pets', name: 'Pets' },
 ];
 
 // Carved into the middle of the top rail.
@@ -138,6 +156,23 @@ export const CRESTS = [
   { id: 'fleur', name: 'Fleur-de-lis' },
   { id: 'shell', name: 'Shell' },
   { id: 'roses', name: 'Roses' },
+  { id: 'lotus', name: 'Lotus' },
+  { id: 'peacock', name: 'Peacock' },
+  { id: 'jharokha', name: 'Jharokha' },
+  { id: 'tanjore', name: 'Tanjore' },
+  { id: 'gothic', name: 'Gothic' },
+  { id: 'celtic', name: 'Celtic' },
+  { id: 'venetian', name: 'Venetian' },
+  { id: 'tulip', name: 'Folk tulips' },
+  { id: 'lily', name: 'Lily' },
+  { id: 'deco', name: 'Art deco' },
+  { id: 'vineyard', name: 'Vineyard' },
+  { id: 'seaside', name: 'Seaside' },
+  { id: 'woodland', name: 'Woodland' },
+  { id: 'night', name: 'Night sky' },
+  { id: 'meadow', name: 'Meadow' },
+  { id: 'winter', name: 'Winter' },
+  { id: 'pets', name: 'Pets' },
 ];
 
 // Carved into the middle of the left and right rails.
@@ -150,6 +185,29 @@ export const SIDES = [
   { id: 'rose', name: 'Rose' },
   { id: 'laurel', name: 'Laurel' },
   { id: 'bead', name: 'Beads' },
+  { id: 'lotus', name: 'Lotus' },
+  { id: 'peacock', name: 'Peacock' },
+  { id: 'jharokha', name: 'Jharokha' },
+  { id: 'tanjore', name: 'Tanjore' },
+  { id: 'gothic', name: 'Gothic' },
+  { id: 'celtic', name: 'Celtic' },
+  { id: 'venetian', name: 'Venetian' },
+  { id: 'tulip', name: 'Folk tulips' },
+  { id: 'lily', name: 'Lily' },
+  { id: 'deco', name: 'Art deco' },
+  { id: 'vineyard', name: 'Vineyard' },
+  { id: 'seaside', name: 'Seaside' },
+  { id: 'woodland', name: 'Woodland' },
+  { id: 'night', name: 'Night sky' },
+  { id: 'meadow', name: 'Meadow' },
+  { id: 'winter', name: 'Winter' },
+  { id: 'pets', name: 'Pets' },
+];
+
+// The outer edge of the frame, carved all the way round.
+export const RIMS = [
+  { id: 'none', name: 'Straight' },
+  { id: 'scrolls', name: 'Scrolls and flowers' },
 ];
 
 // Surfaces of the rails: grain cut in, or raised rows. `tint` is the colour the preview
@@ -169,6 +227,7 @@ export const EDGES = [
   { id: 'egg', name: 'Egg and dart' },
   { id: 'scroll', name: 'Vine scroll' },
   { id: 'duo', name: 'Rope and pearls' },
+  { id: 'vine', name: 'Leaf band and pearls' },
   { id: 'key', name: 'Greek key' },
   { id: 'ridge', name: 'Flutes' },
   { id: 'line', name: 'Lines' },
@@ -221,21 +280,50 @@ export const BEDS = [
   { id: 350, name: '350 mm' },
 ];
 
+/** The kinds of carving and whole looks, so a list shows a handful at a time. */
+export const GROUPS = [
+  { id: 'simple', name: 'Simple', has: ['modern', 'gallery', 'traditional', 'vintage', 'rustic', 'leaf', 'fan', 'bloom', 'star', 'heart', 'bead', 'sunrise', 'crown', 'laurel', 'ears', 'bow', 'moon', 'gem'] },
+  { id: 'classic', name: 'Classic', has: ['antique', 'baroque', 'regency', 'royal', 'rococo', 'rosy', 'acanthus', 'filigree', 'rose', 'roses', 'fleur', 'shell'] },
+  { id: 'india', name: 'India', has: ['peacock', 'lotus', 'jharokha', 'tanjore'] },
+  { id: 'europe', name: 'Europe', has: ['gothic', 'celtic', 'venetian', 'tulip', 'lily', 'deco'] },
+  { id: 'nature', name: 'Nature', has: ['vineyard', 'seaside', 'woodland', 'night', 'meadow', 'winter', 'pets'] },
+];
+export const groupOf = (id) => GROUPS.find((g) => g.has.includes(id))?.id;
+
 // One tap for a whole style, named the way frame shops name them.
-const BARE = { ornaments: 'none', crest: 'none', sides: 'none', mat: 0 };
+const BARE = { ornaments: 'none', crest: 'none', sides: 'none', rim: 'none', mat: 0 };
 export const STYLES = [
   { id: 'modern', name: 'Modern', set: { ...BARE, edge: 'none', profile: 'flat', rail: 20, foot: 'block', frameColor: '#2b2b2f' } },
   { id: 'gallery', name: 'Gallery', set: { ...BARE, edge: 'none', profile: 'flat', rail: 20, mat: 25.4, foot: 'open', frameColor: '#2b2b2f' } },
   { id: 'traditional', name: 'Traditional', set: { ...BARE, edge: 'pearl', profile: 'ogee', rail: 24, foot: 'open', frameColor: '#7a5138' } },
   { id: 'vintage', name: 'Vintage', set: { ...BARE, edge: 'duo', profile: 'scoop', rail: 26, foot: 'scroll', frameColor: '#c9a24a' } },
   { id: 'rustic', name: 'Rustic', set: { ...BARE, edge: 'barn', profile: 'flat', rail: 26, foot: 'block', frameColor: '#8d8b86' } },
-  { id: 'regency', name: 'Regency', set: { ornaments: 'regency', crest: 'regency', sides: 'regency', edge: 'pearl', profile: 'scoop', rail: 26, mat: 0, foot: 'scroll', frameColor: '#f4f1ea' } },
-  { id: 'royal', name: 'Royal', set: { ornaments: 'royal', crest: 'royal', sides: 'royal', edge: 'rope', profile: 'palace', rail: 26, mat: 0, foot: 'scroll', frameColor: '#c9a24a' } },
-  { id: 'rococo', name: 'Rococo', set: { ornaments: 'acanthus', crest: 'shell', sides: 'shell', edge: 'scroll', profile: 'swan', rail: 26, mat: 0, foot: 'scroll', frameColor: '#c9a24a' } },
-  { id: 'rosy', name: 'Rose garden', set: { ornaments: 'rose', crest: 'roses', sides: 'rose', edge: 'leaf', profile: 'ogee', rail: 26, mat: 0, foot: 'open', frameColor: '#e7a9b4' } },
+  { id: 'regency', name: 'Regency', set: { ornaments: 'regency', crest: 'regency', sides: 'regency', rim: 'none', edge: 'pearl', profile: 'scoop', rail: 26, mat: 0, foot: 'scroll', frameColor: '#f4f1ea' } },
+  { id: 'royal', name: 'Royal', set: { ornaments: 'royal', crest: 'royal', sides: 'royal', rim: 'none', edge: 'rope', profile: 'palace', rail: 26, mat: 0, foot: 'scroll', frameColor: '#c9a24a' } },
+  { id: 'antique', name: 'Antique', set: { ...BARE, edge: 'vine', profile: 'band', rail: 30, foot: 'scroll', frameColor: '#c9a24a' } },
+  { id: 'baroque', name: 'Baroque', set: { ...BARE, rim: 'scrolls', edge: 'pearl', profile: 'panel', rail: 23, foot: 'scroll', frameColor: '#bf9748' } },
+  { id: 'rococo', name: 'Rococo', set: { ornaments: 'acanthus', crest: 'shell', sides: 'shell', rim: 'none', edge: 'scroll', profile: 'swan', rail: 26, mat: 0, foot: 'scroll', frameColor: '#c9a24a' } },
+  { id: 'rosy', name: 'Rose garden', set: { ornaments: 'rose', crest: 'roses', sides: 'rose', rim: 'none', edge: 'leaf', profile: 'ogee', rail: 26, mat: 0, foot: 'open', frameColor: '#e7a9b4' } },
+  { id: 'lotus', name: 'Lotus', set: { ornaments: 'lotus', crest: 'lotus', sides: 'lotus', rim: 'none', edge: 'none', profile: 'scoop', rail: 26, mat: 0, foot: 'scroll', frameColor: '#e58aa0' } },
+  { id: 'peacock', name: 'Peacock', set: { ornaments: 'peacock', crest: 'peacock', sides: 'peacock', rim: 'none', edge: 'rope', profile: 'ogee', rail: 26, mat: 0, foot: 'open', frameColor: '#17807e' } },
+  { id: 'jharokha', name: 'Jharokha', set: { ornaments: 'jharokha', crest: 'jharokha', sides: 'jharokha', rim: 'none', edge: 'pearl', profile: 'flat', rail: 28, mat: 0, foot: 'block', frameColor: '#c9764a' } },
+  { id: 'tanjore', name: 'Tanjore', set: { ornaments: 'tanjore', crest: 'tanjore', sides: 'tanjore', rim: 'none', edge: 'pearl', profile: 'palace', rail: 28, mat: 0, foot: 'scroll', frameColor: '#c9a24a' } },
+  { id: 'gothic', name: 'Gothic', set: { ornaments: 'gothic', crest: 'gothic', sides: 'gothic', rim: 'none', edge: 'none', profile: 'bevel', rail: 26, mat: 0, foot: 'block', frameColor: '#6f7680' } },
+  { id: 'celtic', name: 'Celtic', set: { ornaments: 'celtic', crest: 'celtic', sides: 'celtic', rim: 'none', edge: 'none', profile: 'flat', rail: 26, mat: 0, foot: 'block', frameColor: '#2f6b4a' } },
+  { id: 'venetian', name: 'Venetian', set: { ornaments: 'venetian', crest: 'venetian', sides: 'venetian', rim: 'none', edge: 'pearl', profile: 'swan', rail: 28, mat: 0, foot: 'scroll', frameColor: '#a9432f' } },
+  { id: 'tulip', name: 'Folk tulips', set: { ornaments: 'tulip', crest: 'tulip', sides: 'tulip', rim: 'none', edge: 'none', profile: 'flat', rail: 24, mat: 0, foot: 'open', frameColor: '#3c6fb0' } },
+  { id: 'lily', name: 'Lily', set: { ornaments: 'lily', crest: 'lily', sides: 'lily', rim: 'none', edge: 'none', profile: 'swan', rail: 26, mat: 0, foot: 'scroll', frameColor: '#6f8f5a' } },
+  { id: 'deco', name: 'Art deco', set: { ornaments: 'deco', crest: 'deco', sides: 'deco', rim: 'none', edge: 'none', profile: 'flat', rail: 26, mat: 0, foot: 'block', frameColor: '#3f9184' } },
+  { id: 'vineyard', name: 'Vineyard', set: { ornaments: 'vineyard', crest: 'vineyard', sides: 'vineyard', rim: 'none', edge: 'none', profile: 'ogee', rail: 26, mat: 0, foot: 'open', frameColor: '#6d3b5e' } },
+  { id: 'seaside', name: 'Seaside', set: { ornaments: 'seaside', crest: 'seaside', sides: 'seaside', rim: 'none', edge: 'rope', profile: 'round', rail: 26, mat: 0, foot: 'open', frameColor: '#8cc3cf' } },
+  { id: 'woodland', name: 'Woodland', set: { ornaments: 'woodland', crest: 'woodland', sides: 'woodland', rim: 'none', edge: 'oak', profile: 'flat', rail: 26, mat: 0, foot: 'block', frameColor: '#7a5138' } },
+  { id: 'night', name: 'Night sky', set: { ornaments: 'night', crest: 'night', sides: 'night', rim: 'none', edge: 'none', profile: 'scoop', rail: 26, mat: 0, foot: 'open', frameColor: '#4c5db4' } },
+  { id: 'meadow', name: 'Meadow', set: { ornaments: 'meadow', crest: 'meadow', sides: 'meadow', rim: 'none', edge: 'none', profile: 'round', rail: 26, mat: 0, foot: 'open', frameColor: '#e8b63c' } },
+  { id: 'winter', name: 'Winter', set: { ornaments: 'winter', crest: 'winter', sides: 'winter', rim: 'none', edge: 'none', profile: 'bevel', rail: 26, mat: 0, foot: 'open', frameColor: '#dfe8ee' } },
+  { id: 'pets', name: 'Pets', set: { ornaments: 'pets', crest: 'pets', sides: 'pets', rim: 'none', edge: 'none', profile: 'round', rail: 26, mat: 0, foot: 'block', frameColor: '#d98a4e' } },
 ];
 /** The carving alone, to put on any frame. */
-export const SETS = [{ id: 'plain', name: 'None', set: { ornaments: 'none', crest: 'none', sides: 'none' } }, ...STYLES.filter((o) => o.set.crest !== 'none').map(({ id, name, set }) => ({ id, name, set: { ornaments: set.ornaments, crest: set.crest, sides: set.sides } }))];
+export const SETS = [{ id: 'plain', name: 'None', set: { ornaments: 'none', crest: 'none', sides: 'none', rim: 'none' } }, ...STYLES.filter((o) => o.set.crest !== 'none' || o.set.rim !== 'none').map(({ id, name, set: { ornaments, crest, sides, rim } }) => ({ id, name, set: { ornaments, crest, sides, rim } }))];
 
 export const LIMITS = {
   w: [50, 700], h: [50, 700], round: [80, 380], hexagon: [100, 380], heart: [100, 300], rail: [16, 45], cover: [2, 12], extra: [0, 20], relief: [2, 6],
@@ -245,7 +333,7 @@ export const LIMITS = {
 export const DEFAULTS = {
   v: 1, holds: 'picture', shape: 'rect', w: 127, h: 177.8, rail: 21, cover: 4, extra: 0, relief: 4,
   profile: 'ogee', corners: ['square', 'square', 'square', 'square'],
-  ornaments: ['none', 'none', 'none', 'none'], crest: 'none', sides: 'none', edge: 'none',
+  ornaments: ['none', 'none', 'none', 'none'], crest: 'none', sides: 'none', rim: 'none', edge: 'none',
   many: '1x1', between: 25.4, mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', hook: 'keyhole', foot: 'wedge', inside: 'plain', light: false,
   fit: 'normal', bed: 256, frameColor: '#f4f1ea',
 };
@@ -286,7 +374,7 @@ export function clean(input) {
     extra: num(r.extra, LIMITS.extra, 0), relief: num(r.relief, LIMITS.relief, d.relief),
     profile: pick(PROFILES, r.profile, d.profile),
     corners: four(CORNERS, r.corners, 'square'), ornaments: four(ORNAMENTS, r.ornaments, 'none'),
-    crest: pick(CRESTS, r.crest, 'none'), sides: pick(SIDES, r.sides, 'none'), edge: pick(EDGES, r.edge, 'none'),
+    crest: pick(CRESTS, r.crest, 'none'), sides: pick(SIDES, r.sides, 'none'), rim: pick(RIMS, r.rim, 'none'), edge: pick(EDGES, r.edge, 'none'),
     mat: ['screen', 'object', 'stand'].includes(holds) || !(r.mat >= 4) ? (many === '1x1' ? 0 : 25.4) : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
     pane: holds === 'cloth' || holds === 'stand' ? 0 : num(r.pane, LIMITS.pane, 0), thick: holds === 'cloth' ? num(r.thick, LIMITS.cloth, CLOTH.thick) : holds === 'stand' ? num(r.thick, LIMITS.own, STAND.thick) : num(r.thick, LIMITS.thick, d.thick),
     room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : holds === 'object' ? num(r.room, LIMITS.deep, OBJECT.room) : 0, inside: pick(INSIDES, r.inside, 'plain'),
@@ -302,6 +390,7 @@ const all = (x) => [x, x, x, x];
 export const STARTERS = [
   { name: 'Gallery', recipe: { profile: 'ogee', frameColor: '#f4f1ea' } },
   { name: 'Drawing room', recipe: { foot: 'scroll', profile: 'scoop', ornaments: all('regency'), crest: 'regency', sides: 'regency', edge: 'pearl', rail: 26, frameColor: '#f24e1e' } },
+  { name: 'Salon', recipe: { foot: 'scroll', profile: 'panel', rim: 'scrolls', edge: 'pearl', rail: 23, frameColor: '#bf9748' } },
   { name: 'Museum', recipe: { foot: 'open', profile: 'flat', rail: 20, mat: 38.1, w: 127, h: 177.8, frameColor: '#2b2b2f' } },
   { name: 'Family wall', recipe: { foot: 'block', profile: 'flat', rail: 20, many: '2x2', w: 101.6, h: 152.4, mat: 38.1, frameColor: '#7a5138', edge: 'walnut' } },
   { name: 'Keepsake box', recipe: { holds: 'object', ...OBJECT, w: 177.8, h: 177.8, inside: 'pegs', profile: 'ogee', rail: 22, edge: 'none', matColor: '#e9dfc8', frameColor: '#7a5138' } },

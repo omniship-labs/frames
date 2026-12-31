@@ -146,6 +146,159 @@ export const SIDE_ART = {
   rose: () => [...twin([petal(11.4, 3.2, 11.4, 5.6, 0.45), petal(11.4, -3.2, 11.4, 5.6, -0.45), petal(20.4, 0, 9.4, 4.8, 0)]), ...on(rose(8))],
 };
 
+// --- themes ---------------------------------------------------------------------
+const lens = (cx, cy, len, wid, ang, n = 9) => { // a leaf with a point at both ends, starting at (cx, cy)
+  const q = [...Array.from({ length: n }, (_, i) => [(len * i) / (n - 1), (wid / 2) * sin((PI * i) / (n - 1))]), ...Array.from({ length: n - 2 }, (_, i) => [len * (1 - (i + 1) / (n - 1)), (-wid / 2) * sin((PI * (i + 1)) / (n - 1))])];
+  return poly(q.map(([x, y]) => [cx + x * cos(ang) - y * sin(ang), cy + x * sin(ang) + y * cos(ang)]));
+};
+const line = (a, b, r0, r1 = r0) => ({ cap: [...a, r0, ...b, r1] });
+const ring = (x, y, r, w = 1.2, n = 16, a0 = 0, a1 = 2 * PI) => stroke(Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [x + r * cos(a), y + r * sin(a), w]; }));
+/** A strand woven over and under itself: f(t) gives [x, y, height] for t from 0 to 1. */
+const weave = (f, n, w) => Array.from({ length: n }, (_, i) => { const [a, b, z] = [f(i / n), f((i + 1) / n), f((i + 0.5) / n)[2]]; return { cap: [a[0], a[1], w, b[0], b[1], w], on: z > 0.25 ? 1 : 0 }; });
+
+const paisley = (h) => [...stroke(Array.from({ length: 13 }, (_, i) => { const t = i / 12; const a = -0.5 + 2.6 * t; return [h * 0.36 * sin(a) * t * 1.25, h * (0.02 + 0.56 * t - 0.14 * t * t * t), h * (0.3 * (1 - t) ** 0.8 + 0.05)]; })), ...on([dot(-0.01 * h, 0.04 * h, h * 0.13, 18), ...Array.from({ length: 5 }, (_, i) => { const a = PI * (0.9 + i * 0.3); return dot(0.235 * h * cos(a), 0.03 * h + 0.235 * h * sin(a), h * 0.04, 10); })])];
+const lotus = (h) => [...[-1.25, 1.25].map((a) => lens(sin(a) * h * 0.08, -0.02 * h, h * 0.86, h * 0.3, PI / 2 - a)), ...on([-0.68, 0.68].map((a) => lens(sin(a) * h * 0.06, 0, h * 0.94, h * 0.34, PI / 2 - a))), ...on([lens(0, 0.02 * h, h, h * 0.38, PI / 2)], 2)];
+const starfish = (r, turn = PI / 2) => [...Array.from({ length: 5 }, (_, i) => { const a = turn + (i * 2 * PI) / 5; return line([0, 0], [r * 0.88 * cos(a), r * 0.88 * sin(a)], r * 0.29, r * 0.12); }), ...on(Array.from({ length: 5 }, (_, i) => { const a = turn + (i * 2 * PI) / 5; return [0.32, 0.56].map((k) => dot(r * k * cos(a), r * k * sin(a), r * (0.1 - 0.04 * k), 10)); }).flat())];
+const wave = (l, h) => [...curve([0, -0.3 * h], [l * 0.4, -0.3 * h], [l * 0.42, h * 0.8], [l * 0.78, h * 0.66], 0.2 * h, 0.15 * h, 9), ...ring(l * 0.76, h * 0.36, h * 0.3, h * 0.12, 10, PI / 2, -PI * 0.9)];
+const fish = (l) => [lens(-l * 0.5, 0, l * 0.82, l * 0.44, 0), poly([[l * 0.2, 0], [l * 0.52, l * 0.2], [l * 0.44, 0]]), poly([[l * 0.2, 0], [l * 0.52, -l * 0.2], [l * 0.44, 0]]), ...on([dot(-l * 0.3, l * 0.04, l * 0.045, 10), ...ring(-l * 0.2, 0, l * 0.13, 0.7, 6, -1, 1)])];
+const oakleaf = (l) => [...[0.26, 0.5, 0.72].flatMap((t, i) => [1, -1].map((s) => petal(l * t + l * 0.06, s * l * [0.13, 0.15, 0.11][i], l * [0.27, 0.3, 0.24][i], l * 0.235, s * 1.0 + PI))), petal(l * 0.88, 0, l * 0.27, l * 0.2, PI), line([l * 0.12, 0], [l * 0.85, 0], l * 0.1, l * 0.09), ...on([line([0, 0], [l * 0.86, 0], 0.9, 0.6)])];
+const acorn = (h) => [petal(0, h * 0.3, h * 0.78, h * 0.52, -PI / 2), { ...poly([[-0.34 * h, 0.52 * h], [0.34 * h, 0.52 * h], [0.27 * h, 0.76 * h], [-0.27 * h, 0.76 * h]]), on: 1 }, line([0, 0.7 * h], [0.05 * h, 0.98 * h], h * 0.065)];
+const planet = (r) => [dot(0, 0, r, 36), ...on(ring(0, 0, 1, 1, 26).map((e) => remap(e, ([x, y]) => { const [a, b] = [x * r * 1.75, y * r * 0.42]; return [a * 0.94 - b * 0.34, a * 0.34 + b * 0.94]; }, 1.15)).filter((e) => !(Math.hypot(e.cap[0], e.cap[1]) < r * 1.05 && e.cap[1] * 0.94 - e.cap[0] * 0.34 > 0)))];
+const lily = (h) => [...[-1, 1].flatMap((s) => curve([0, 0], [s * h * 0.12, h * 0.5], [s * h * 0.42, h * 0.7], [s * h * 0.62, h * 0.5], h * 0.09, h * 0.05, 7, h * 0.06)), ...on([lens(0, h * 0.02, h, h * 0.32, PI / 2), ...[-0.42, 0.42].map((a) => lens(0, 0, h * 0.88, h * 0.24, PI / 2 - a))]), ...on([-0.12, 0, 0.12].map((x) => line([0, h * 0.3], [x * h, h * 0.66], 0.6, 0.8)), 2)];
+const cusp = (w, h, r = 1.2) => [...[-1, 1].flatMap((s) => curve([s * w, 0], [s * w, h * 0.55], [s * w * 0.45, h * 0.85], [0, h], r, r, 8))];
+const foil = (r, n, turn = PI / 4, w = 1.15) => Array.from({ length: n }, (_, i) => { const a = turn + (i * 2 * PI) / n; return ring(r * 0.56 * cos(a), r * 0.56 * sin(a), r * 0.4, w, 10, a - 2, a + 2); }).flat();
+const paw = (r) => [poly([...circle(0, -r * 0.12, r * 0.4, 20), ...circle(-r * 0.34, -r * 0.42, r * 0.24, 14), ...circle(r * 0.34, -r * 0.42, r * 0.24, 14)]), ...[[-0.72, 0.12, 0.5], [-0.27, 0.56, 0.15], [0.27, 0.56, -0.15], [0.72, 0.12, -0.5]].map(([x, y, a]) => petal(x * r, y * r, r * 0.56, r * 0.4, PI / 2 + a))];
+const bone = (l) => [line([-l * 0.34, 0], [l * 0.34, 0], l * 0.095), ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => dot(a * l * 0.39, b * l * 0.115, l * 0.14, 18))];
+const flake = (r) => [...Array.from({ length: 6 }, (_, i) => { const a = PI / 2 + (i * PI) / 3; const p = (k, t = 0) => [r * k * cos(a) - r * t * sin(a), r * k * sin(a) + r * t * cos(a)]; return [line([0, 0], p(0.94), r * 0.085, r * 0.07), ...[[0.42, 0.24], [0.68, 0.17]].flatMap(([k, t]) => [1, -1].map((s) => line(p(k), p(k + t * 0.75, s * t), r * 0.07, r * 0.06)))]; }).flat(), ...on([cut(circle(0, 0, r * 0.2, 6))])];
+const fir = (l) => [line([0, 0], [l * 0.9, 0], 1.25, 1.12), ...Array.from({ length: Math.round(l / 2.6) }, (_, i, a) => { const x = l * (0.06 + (0.84 * i) / 6.5); return x > l * 0.9 ? [] : [1, -1].map((s) => line([x, 0], [x + l * 0.17 * (1.1 - x / l) + 1.6, s * l * 0.24 * (1.12 - 0.8 * x / l)], 1.12)); }).flat(), lens(l * 0.82, 0, l * 0.24, 2.6, 0)];
+const grapes = (r, rows = 4) => Array.from({ length: rows }, (_, i) => Array.from({ length: rows - i }, (_, k) => ({ ...dot((k - (rows - i - 1) / 2) * r * 1.8, -i * r * 1.55, r, 18), on: i % 2 }))).flat();
+const vineleaf = (r) => [...[-2.1, -1.05, 0, 1.05, 2.1].map((a, i) => lens(0, 0, r * [0.75, 0.95, 1.12, 0.95, 0.75][i], r * 0.62, PI / 2 - a)), ...on([-1.05, 0, 1.05].map((a) => line([0, 0], [sin(a) * r * 0.74, cos(a) * r * 0.74], 0.75, 0.6)))];
+const butterfly = (r) => [...twin([petal(r * 0.5, r * 0.34, r * 0.98, r * 0.66, 0.62 + PI), petal(r * 0.38, -r * 0.34, r * 0.7, r * 0.52, -0.75 + PI), ...on([dot(r * 0.6, r * 0.42, r * 0.15, 14), dot(r * 0.44, -r * 0.4, r * 0.11, 12)]), ...curve([0, r * 0.4], [r * 0.08, r * 0.7], [r * 0.2, r * 0.86], [r * 0.34, r * 0.9], 0.7, 0.8, 5)]), ...on([line([0, r * 0.42], [0, -r * 0.5], r * 0.1, r * 0.07)], 2)];
+const daisy = (r, n = 9) => [...Array.from({ length: n }, (_, i) => { const a = (i * 2 * PI) / n; return petal(r * 0.62 * cos(a), r * 0.62 * sin(a), r * 0.76, r * 0.42, a + PI); }), ...on([dot(0, 0, r * 0.3, 20)])];
+const spot = (list, x, y, a = 0, k = 1) => put(list, x, y, a, k);
+const out45 = (3 * PI) / 4; // from the corner towards the picture is up the page here
+const braid = (x0, x1, h, w, turns) => [0, 1].flatMap((k) => weave((t) => { const a = PI * (turns * t + k); return [x0 + (x1 - x0) * t, h * sin(a), cos(a) * (Math.floor(turns * t + 0.5) % 2 ? 1 : -1) * (k ? 1 : 1)]; }, turns * 6, w));
+
+const feather = (l) => [...curve([0, 0], [l * 0.3, l * 0.1], [l * 0.55, -l * 0.08], [l * 0.72, 0], 1.3, 1.12, 7), ...[0.2, 0.36, 0.52].flatMap((t) => [1, -1].map((s) => lens(l * t, 0, l * 0.24, l * 0.09, s * 0.6))), petal(l * 0.82, 0, l * 0.42, l * 0.34, PI), ...on([dot(l * 0.86, 0, l * 0.115, 18)]), ...on([dot(l * 0.88, 0, l * 0.055, 12)], 2)];
+const peacock = (h) => [...Array.from({ length: 9 }, (_, i) => { const a = PI * (0.03 + (0.94 * i) / 8); const l = h * (0.8 + 0.2 * sin(a)); return [line([0, 0], [cos(a) * l * 0.8, sin(a) * l * 0.8], 1.2), petal(cos(a) * l * 0.86, sin(a) * l * 0.86, h * 0.31, h * 0.25, a + PI), ...on([dot(cos(a) * l * 0.88, sin(a) * l * 0.88, h * 0.07, 14)])]; }).flat(), ...on([petal(0, h * 0.06, h * 0.5, h * 0.36, PI / 2), ...curve([0, h * 0.14], [-h * 0.03, h * 0.3], [h * 0.03, h * 0.36], [0, h * 0.5], h * 0.09, h * 0.055, 6), dot(0, h * 0.52, h * 0.085, 18), ...[-0.5, 0, 0.5].map((a) => dot(sin(a) * h * 0.17, h * 0.52 + cos(a) * h * 0.17, 1.15, 10))], 2)];
+const cusped = (w, h, n = 5, r = 1.2) => { // a pointed arch made of scallops
+  const at = (t) => { const s = t < 0.5 ? -1 : 1; const q = t < 0.5 ? 2 * t : 2 - 2 * t; return [s * w * (1 - q ** 1.7), h * Math.sqrt(1 - (1 - q) ** 2) * (0.86 + 0.14 * q)]; };
+  return Array.from({ length: n }, (_, i) => { const [a, b] = [at(i / n), at((i + 1) / n)]; const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); const [nx, ny] = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; return curve(a, [a[0] + nx * l * 0.55, a[1] + ny * l * 0.55], [b[0] + nx * l * 0.55, b[1] + ny * l * 0.55], b, r, r, 6); }).flat();
+};
+const dome = (w, h) => [poly([[-w * 0.8, 0], [w * 0.8, 0], [w, h * 0.22], [w * 0.88, h * 0.42], [w * 0.5, h * 0.62], [w * 0.16, h * 0.72], [-w * 0.16, h * 0.72], [-w * 0.5, h * 0.62], [-w * 0.88, h * 0.42], [-w, h * 0.22]]), ...on([-0.5, 0, 0.5].map((k) => ({ cap: [k * w * 1.1, h * 0.06, 0.9, k * w * 0.3, h * 0.6, 0.7] }))), line([0, h * 0.7], [0, h * 0.96], 1.3, 1.12), dot(0, h * 0.8, w * 0.13 + 0.7, 14)];
+const jali = (r) => [...[0, 1, 2, 3].map((i) => { const a = (i * PI) / 2; return line([r * cos(a), r * sin(a)], [r * cos(a + PI / 2), r * sin(a + PI / 2)], 1.15); }), ...on([jewel(0, 0, r * 0.42, r * 0.42)])];
+const gemring = (a, b, n) => [...Array.from({ length: n }, (_, i) => dot((a + 2.3) * cos((i * 2 * PI) / n), (b + 2.3) * sin((i * 2 * PI) / n), 1.5, 12)), ...gem(a, b)];
+const cscroll = (l, h, w = 1.7) => [...curve([0, 0], [l * 0.1, h], [l * 0.9, h], [l, 0], w, w * 0.9, 12, 0.7), ...volute(l * 0.86, 0, l * 0.14 + 0.6, 0, -1, 1.2), ...volute(l * 0.14, 0, l * 0.14 + 0.6, PI, 1, 1.2)];
+const tulip = (h) => [...[-0.34, 0.34].map((a) => lens(sin(a) * h * 0.1, h * 0.28, h * 0.72, h * 0.34, PI / 2 - a)), ...on([lens(0, h * 0.26, h * 0.66, h * 0.32, PI / 2)]), line([0, 0], [0, h * 0.4], 1.25), ...[-1, 1].map((s) => lens(0, 0, h * 0.52, h * 0.17, PI / 2 - s * 0.95))];
+const bird = (l) => [petal(0, 0, l * 0.62, l * 0.4, 0.25 + PI), dot(l * 0.3, l * 0.2, l * 0.145, 20), cut([[l * 0.4, l * 0.27], [l * 0.4, l * 0.13], [l * 0.6, l * 0.17]]), poly([[-l * 0.16, l * 0.06], [-l * 0.16, -l * 0.12], [-l * 0.62, -l * 0.04], [-l * 0.56, l * 0.18]]), ...on([petal(-l * 0.04, l * 0.02, l * 0.36, l * 0.19, 0.5 + PI), dot(l * 0.32, l * 0.22, l * 0.04, 10)])];
+
+Object.assign(CORNER_ART, {
+  peacock: () => [...both([...spot(feather(26), 9, 0.4, 0.04), ...beads([[39.6, 1.9], [44, 1.6]])]), ...spot(peacock(14), 2.4, 2.4, out45)],
+  jharokha: () => [...both([...spot(jali(5.2), 18.4, 0), ...spot(jali(4.4), 28.6, 0), ...spot(lotus(5.6), 35.4, 0, -PI / 2).slice(0, 5), dot(12, 0, 1.5), dot(23.6, 0, 1.4), dot(33.6, 0, 1.4)]), ...daisy(7.4, 12), ...on(ring(0, 0, 3.4, 0.9, 14))],
+  tanjore: () => [...both([jewel(17, 0, 4.4, 3.9), ...on([]), ...beads([[23.4, 1.7]]), ...spot(gem(4.2, 3.4), 29.2, 0), ...beads([[35.2, 1.7]]), jewel(40, 0, 3.2, 2.8), ...[13.6, 20.4, 26, 32.6].flatMap((x) => [dot(x, 3.9, 1.2, 12), dot(x, -3.9, 1.2, 12)])]), ...gemring(6, 6, 12)],
+  venetian: () => [...both([...spot(cscroll(20, 7.6), 8, -3.6), ...spot(cscroll(15, -6), 25, 3), ...beads([[43.2, 2], [47.8, 1.6]]), petal(18, 1.4, 9, 4.2, 0.2)]), ...on(gem(7.4, 7.4))],
+  tulip: () => [...both([...spot(heart(0, 0, 4.4), 21, 0, -PI / 2), ...spot(tulip(12.5), 27.4, 0, -PI / 2), ...beads([[14.6, 1.7]])]), ...spot(tulip(20), 5.4, 5.4, out45)],
+  lotus: () => [...both([...spot(paisley(17), 15, 0.6, -PI / 2 + 0.25), ...spot(lotus(8.5), 31, 0, -PI / 2), ...beads([[42.6, 1.8]])]), ...spot(lotus(17), 0.8, 0.8, out45)],
+  seaside: () => [...both([...spot(shell(7.4, 7), 17.5, 2.4, PI), ...spot(starfish(5.4), 28.6, 0, 0.3), ...beads([[36.4, 2], [41.2, 1.6]])]), ...starfish(11.5, PI / 4)],
+  woodland: () => [...both([...spot(oakleaf(24), 6, 0.5, 0.06), ...spot(acorn(10), 34.5, -0.4, PI / 2, 1)]), ...on(spot(acorn(15), 6.2, 6.2, out45 + PI))],
+  night: () => [...both([...star(18.5, 1.6, 5, 0.3), ...star(28.6, -2.2, 3.7, 0), ...beads([[36, 1.6]], 1.6)]), { poly: circle(0, 0, 9.6, 54), bite: circle(4.6, 4.6, 7.9, 48) }],
+  lily: () => [...both([...curve([5, -1], [16, -9], [24, 6], [36, -1.4], 1.7, 1.15, 13), ...volute(36, 1.6, 3.2, -PI / 2, 1, 1.15), ...curve([14, -3.6], [18, -8], [26, -8.6], [30, -5.4], 1.15, 1.15, 7), lens(21, 1.4, 11, 4.4, 0.5)]), ...spot(lily(19), 1, 1, out45)],
+  deco: () => [...both([[9, 7.4], [15.4, 6], [21.4, 4.6], [27.2, 3.2]].map(([u, h], i) => slab(rect(u, -h, u + 4.6 - i * 0.4, h))).concat([jewel(36.4, 0, 3.6, 3.2)])), ...Array.from({ length: 5 }, (_, k) => ray((k / 4) * (PI / 2), 2, k % 2 ? 8 : 10.5, 2)), dot(-1, -1, 6.2, 36)],
+  gothic: () => [...both([...spot(foil(6, 4, 0), 20, 0), ...on([jewel(20, 0, 1.9, 1.9)]), jewel(28.6, 0, 2.6, 2.6), ...spot(foil(4.6, 3, 0), 36, 0)]), ...foil(11.5, 4, 0), ...on([jewel(0, 0, 3, 3)])],
+  celtic: () => [...both([...braid(13.5, 36, 3.1, 1.25, 4), dot(37.2, 0, 2.3, 18)]), ...weave((t) => { const a = t * 6 * PI; const r = 6.4 + 3 * cos((4 * a) / 3); return [r * cos(a + 0.4), r * sin(a + 0.4), sin((4 * a) / 3)]; }, 72, 1.25)],
+  pets: () => [...both([...spot(paw(5.2), 17, 2.2, -PI / 2 + 0.3), ...spot(paw(5.2), 28, -2.2, -PI / 2 - 0.2), ...beads([[36.4, 1.9]])]), ...spot(paw(10.6), 0.6, 0.6, out45)],
+  winter: () => [...both([...spot(fir(15), 8.6, 2.4, 0.32), ...spot(fir(13), 9.4, -3, -0.28), ...on([dot(10.6, -0.4, 2.1), dot(13.8, 0.4, 1.8)]), ...spot(flake(5.6), 29.4, 0, 0)]), ...flake(10.4)],
+  vineyard: () => [...both([...curve([5, 0], [14, -8], [22, 7], [33, 0], 1.35, 1.15, 12), ...spot(vineleaf(7.2), 21.6, 1.2, -PI / 2 + 0.5), ...volute(33.4, 2.8, 2.9, -PI / 2, 1, 1.15)]), ...on(spot(grapes(2.5, 4), 3.6, 3.6, out45))],
+  meadow: () => [...both([...spot(daisy(5.6), 17.4, 1, 0.2), ...spot(butterfly(6.4), 30, 0, -PI / 2 + 0.3), lens(22.4, 1, 8, 3.4, 0.5), ...beads([[39.6, 1.7]])]), ...daisy(9.6, 11)],
+});
+Object.assign(CREST_ART, {
+  peacock: () => [...twin([...spot(feather(26), 17.4, -4.2, 0.12), ...spot(lotus(8), 13.6, -5.4, -0.3)]), ...spot(peacock(27), 0, -4)],
+  jharokha: () => [...twin([slab(rect(11.6, -7, 34, -4.4)), ...spot(dome(4.8, 12.6), 17.6, -4.4), ...spot(dome(3.9, 10), 28.6, -4.4), dot(23.2, -2.6, 1.5), line([9.2, -5], [9.2, 5.6], 1.3), dot(36.6, -5.6, 1.7)]), slab(rect(-11, -7, 11, -4.6)), ...spot(cusped(7.2, 11, 7, 1.15), 0, -3.4), ...spot(lotus(6.4), 0, -3.8), slab(rect(-12.6, 7.4, 12.6, 10)), ...spot(dome(9, 19), 0, 9.8)].map((e) => remap(e, ([x, y]) => [x * 1.1, y * 1.1 + 1.4], 1.1)),
+  tanjore: () => [...twin([...curve([11, -4], [18, 9], [28, 6], [27, -1], 1.7, 1.3, 11), ...volute(23.8, -1.4, 3.4, 0, -1, 1.2), ...spot(gem(3.6, 3), 17.4, -3.4), jewel(33.4, -2.6, 3.6, 3.1), ...beads([[39, 1.7]], -2.8), petal(24.6, 8.6, 8, 4, 0.3)]), ...spot(gemring(8.4, 9.6, 18), 0, 4), ...on([jewel(0, 18.6, 2.6, 3.6)])],
+  venetian: () => [...twin([...spot(cscroll(22, 10), 6.6, -3.4, 0.1), ...spot(cscroll(15.4, -6), 25.4, 0.2, -0.12), ...beads([[43, 2]], -1.4), petal(17.4, 8, 11, 5, 0.3), lens(27, 4, 8, 3.6, 0.7)]), ...on(spot(gemring(7.6, 9.2, 16), 0, 3.4)), ...spot(palmette(9.5, 5), 0, 13.6)],
+  tulip: () => [...twin([...spot(bird(17), 19, 2.4).map((e) => remap(e, ([x, y]) => [38 - x, y])), ...spot(tulip(12), 33.4, -5.4, -0.5)]), ...spot(heart(0, 0, 7.4), 0, 0.6), ...spot(tulip(14.5), 0, 7.6)],
+  lotus: () => [...twin([...spot(paisley(18), 18, -4.4, 0.5), ...spot(lotus(9.5), 30.5, -4.6, -0.2), ...beads([[39.6, 1.8]], -3)]), ...spot(lotus(27), 0, -5.4)],
+  seaside: () => [...twin([...spot(wave(17, 11), 10, -3.4), ...spot(wave(13, 8), 25.4, -3.6), ...beads([[41, 1.8]], -4)]), ...on(spot(starfish(14.5), 0, 4.4))],
+  woodland: () => [...twin([...spot(oakleaf(25), 4, -1, 0.42), ...spot(oakleaf(20), 13, -4.6, 0), ...on(spot(acorn(12), 25, -6.4, -0.4))]), ...on(spot(acorn(19), 0, -4))],
+  night: () => [...twin([...star(20.4, 3.4, 5.8, PI / 2 + 0.2), ...star(30.4, -1.8, 4.2, PI / 2), ...beads([[37.6, 1.6]], 0.6)]), ...spot(planet(8.8), 0, 5)],
+  lily: () => [...twin([...curve([3, -4], [14, -11], [20, 8], [33, -1], 2, 1.2, 14), ...volute(33.6, -4.2, 3.4, PI / 2, -1, 1.2), ...curve([11, -4.6], [16, -9], [24, -8.4], [27, -4.4], 1.15, 1.15, 7), lens(18.6, 1.6, 12, 4.8, 0.62), ...spot(lily(11), 9, 0, -0.75)]), ...spot(lily(28), 0, -5)],
+  deco: () => [...twin([[5.4, 20], [10.8, 15.5], [16.2, 11], [21.6, 7], [27, 3.6]].map(([x, h]) => slab([[x - 2, -7], [x + 2.2, -7], [x + 2.2, h - 1.6], [x - 2, h]])).concat([jewel(34.4, -2.4, 3.6, 3.2)])), { ...slab([[-2.9, -7.6], [2.9, -7.6], [2.9, 23], [0, 26.5], [-2.9, 23]]), on: 1 }, ...on([jewel(0, 1, 2, 5)], 2)],
+  gothic: () => [...twin([...spot(cusp(6, 14, 1.3), 14.4, -6), ...spot(foil(4.6, 3, PI / 2), 14.4, 0), ...spot(cusp(4.6, 10, 1.2), 26.4, -6), jewel(26.4, -2, 1.9, 3), jewel(35.4, -3.4, 2.8, 2.8)]), ...cusp(8.6, 21, 1.5).map((e) => remap(e, ([x, y]) => [x, y - 6])), ...foil(6.4, 4, 0).map((e) => remap(e, ([x, y]) => [x, y + 2.2])), ...spot(fleur(8.5), 0, 16.4)],
+  celtic: () => [...twin([...braid(12.4, 33, 3.4, 1.3, 4), dot(34.4, 0, 2.4, 18)].map((e) => remap(e, ([x, y]) => [x, y - 2.4]))), ...weave((t) => { const a = t * 2 * PI; return [4.3 * (sin(a) + 2 * sin(2 * a)), 4.3 * (cos(a) - 2 * cos(2 * a)) + 5, -sin(3 * a)]; }, 54, 1.6)],
+  pets: () => [...twin([...spot(bone(20), 24.6, -2.6, 0.12)]), ...spot(paw(14.5), 0, 4)],
+  winter: () => [...twin([...spot(fir(22), 10, 0.6, 0.34), ...spot(fir(19), 11, -4.8, -0.06), ...on([dot(12, -1.6, 2.4), dot(15.4, 0.4, 2)])]), ...on(spot(flake(14.5), 0, 4.6))],
+  vineyard: () => [...twin([...spot(vineleaf(10.5), 13.4, 1.4, -0.6), ...curve([14, -2], [22, -8], [27, 4], [35, -2.4], 1.3, 1.15, 10), ...volute(35, -4.8, 2.8, PI / 2, -1, 1.15), ...spot(grapes(2, 3), 25.4, 3.4)]), ...on(spot(grapes(3.1, 5), 0, 13))],
+  meadow: () => [...twin([...spot(daisy(7), 19, -0.6, 0.3), ...spot(daisy(4.8), 30.4, -2.4), lens(23, -4, 9, 3.6, -0.2), lens(11, -3.6, 9, 3.8, 0.2)]), ...on(spot(butterfly(17.5), 0, 4.4))],
+});
+Object.assign(SIDE_ART, {
+  peacock: () => [...twin(spot(feather(19), 6, 0)), ...spot(peacock(12.5), 0, -4.4)],
+  jharokha: () => [...twin([...spot(jali(4.8), 13.4, 0), ...spot(jali(3.9), 22.8, 0)]), ...daisy(7.6, 10), ...on(ring(0, 0, 3.4, 0.9, 12))],
+  tanjore: () => [...twin([jewel(14, 0, 3.6, 3.2), ...beads([[19.4, 1.6]]), ...spot(gem(3.2, 2.7), 24.4, 0)]), ...gemring(5.4, 4.8, 12)],
+  venetian: () => [...twin([...spot(cscroll(15, 6), 6, -2.6), ...beads([[24.6, 1.9]])]), ...on(gem(6, 5.4))],
+  tulip: () => [...twin(spot(tulip(15.5), 6.2, 0, -PI / 2)), ...spot(heart(0, 0, 5.4), 0, 0.4)],
+  lotus: () => [...twin([...spot(paisley(11.5), 12.4, -0.6, -PI / 2 + 0.3), ...beads([[25.4, 1.8]])]), ...spot(lotus(13.5), 0, -5)],
+  seaside: () => [...twin([...spot(shell(6.6, 7), 12.6, -2.4), ...beads([[21.4, 2], [26, 1.6]])]), ...starfish(8.8)],
+  woodland: () => [...twin(spot(oakleaf(20), 4, 0, 0)), ...on(spot(acorn(12), 0, -6.4))],
+  night: () => [...twin([...star(12, 0, 4.6, 0), ...beads([[19, 1.8]]), ...star(24.6, 0, 3.2, 0)]), { poly: circle(0, 0, 7.4, 48), bite: circle(3.4, 2.6, 5.9, 44) }],
+  lily: () => [...twin([...curve([2, -3.6], [9, -8], [13, 6], [22, 0], 1.5, 1.15, 10), ...volute(22, -2.6, 2.6, PI / 2, -1, 1.12)]), ...spot(lily(14.5), 0, -5.4)],
+  deco: () => [...twin([[7, 6.6], [12, 5], [16.8, 3.4]].map(([x, h]) => slab(rect(x - 1.9, -h, x + 1.9, h))).concat([jewel(23.4, 0, 3, 2.6)])), ...on([jewel(0, 0, 3.8, 8)])],
+  gothic: () => [...twin([...spot(foil(4.6, 4), 12.4, 0), jewel(20.6, 0, 2.6, 2.6)]), ...foil(8, 4, 0), ...on([jewel(0, 0, 2.2, 2.2)])],
+  celtic: () => [...braid(-20, 20, 3.6, 1.35, 7), ...twin([dot(21.4, 0, 2.4, 18)])],
+  pets: () => [...spot(bone(21), 0, 0), ...twin(spot(paw(4.6), 18.4, 0, -PI / 2))],
+  winter: () => [...twin([...spot(fir(14), 7.4, 0, 0), ...on([dot(8, 0, 1.9)])]), ...on(flake(8))],
+  vineyard: () => [...twin([...spot(vineleaf(7.4), 11.4, -0.4, -PI / 2), ...beads([[22.6, 1.8]])]), ...on(spot(grapes(2.1, 4), 0, 4.6))],
+  meadow: () => [...twin([...spot(daisy(5), 14.6, 0), ...beads([[23, 1.7]])]), ...butterfly(9)],
+});
+
+// --- a carved edge ------------------------------------------------------------
+// The edge of the frame itself: (0, 0) is on the outer edge, x along it, y outwards.
+// `run` is one length of it, from the middle of a side towards a corner.
+const frond = (x, y, l, a, w = 0.42) => [petal(x + (l * cos(a)) / 2, y + (l * sin(a)) / 2, l, l * w, a + PI)];
+const blossom = (r, n = 6) => [...fold(r, n, PI / 2, 0.6, 0.42, 0.42), ...on(fold(r, n, PI / 2 + PI / n, 0.36, 0.28, 0.3)), ...on([dot(0, 0, r * 0.2, 18)], 2)];
+const scrollRun = () => [
+  ...curve([1, -4.4], [3, 6.4], [13, 10.6], [17.2, 3.6], 1.7, 1.35, 12, 0.6), ...volute(14.2, 2.6, 3.1, 0.35, -1, 1.35), // a C that curls back under itself
+  ...on([...frond(4.2, 0.8, 9, 2.0, 0.56), ...frond(7.6, 3.6, 8.6, 1.62, 0.6), ...frond(11.4, 4.6, 7.8, 1.05, 0.58)]),
+  ...curve([15.4, -4.6], [22, -7], [27, 1], [33, 3.4], 1.75, 1.3, 11, 0.4), ...volute(33.6, 0.4, 3, PI / 2, -1, 1.3), // and an S that runs on from it
+  ...on([...frond(19.6, -5, 9.6, 1.3, 0.56), ...frond(23.6, -3.4, 10.4, 0.92, 0.54), ...frond(19.6, -5.4, 8, -0.06, 0.46)]), dot(18.8, 0.6, 1.4, 12),
+];
+export const EDGE_ART = {
+  scrolls: { long: 38, run: scrollRun, corner: 9.4, middle: 10, flower: () => put(blossom(8.8), -1.6, -1.6), centre: () => [...put(blossom(8.2), 0, 0.4), ...twin([...frond(5, -3, 9, 0.02, 0.5), ...frond(4.6, 1.6, 8.8, 0.72, 0.56)])] },
+};
+/**
+ * The carving that makes up the edge, all the way round. `skip` is where a stand
+ * holds the bottom: nothing is carved there. Each shape gets a `lean`: which way
+ * the frame is, and how far, so it can grow out of the frame as it prints.
+ */
+export function edgeArt(name, { OX, OY, s, skip = [], f = null, G = 0 }) {
+  const E = EDGE_ART[name]; if (!E || f?.lobe) return []; const out = []; const far = (q, k) => Math.max(...q.map((v) => v[k])); const near = (q, k) => Math.min(...q.map((v) => v[k]));
+  const side = (O) => { // one side of the frame, O long from its middle to its corner
+    const free = O / s - E.corner - E.middle; const n = Math.max(1, Math.round(free / E.long)); const by = Math.min(1.3, free / n / E.long);
+    const run = free < E.long * 0.62 ? [] : twin(Array.from({ length: n }, (_, i) => E.run().map((e) => remap(e, ([x, y]) => [E.middle + (x + 0.5 + i * E.long) * by, y]))).flat());
+    return { list: [...run, ...E.centre()].map((e) => remap(e, ([x, y]) => [x * s, y * s], s)), id: `${n}:${by.toFixed(4)}` };
+  };
+  const flower = E.flower().map((e) => remap(e, ([x, y]) => [x * s, y * s], s)); const { SQRT1_2: h, SQRT2 } = Math;
+  if (!f) {
+    for (const [where, O, move] of [['side', OY, [0, 1, 1, 0, OX, 0]], ['side', OY, [0, 1, -1, 0, -OX, 0]], ['top', OX, [1, 0, 0, 1, 0, OY]], ['bottom', OX, [1, 0, 0, -1, 0, -OY]]]) {
+      const { list, id } = side(O); const kept = list.map((e) => ({ ...e, lean: { dir: [0, -1], by: Math.max(0, far(outline(e), 1)) } })).filter((e) => where !== 'bottom' || !skip.some(([a, b]) => far(outline(e), 0) > a && near(outline(e), 0) < b));
+      if (kept.length) out.push({ key: `e:${name}:${where}:${id}:${s}`, where: where === 'bottom' ? 'edge' : where, list: kept, move });
+    }
+    const list = flower.map((e) => ({ ...e, lean: { dir: [-h, -h], by: Math.max(0, ...outline(e).map(([x, y]) => Math.max(x, y) * SQRT2)) } }));
+    for (const [x, y] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) out.push({ key: `e:${name}:corner:${s}`, where: 'edge', list, move: [x, 0, 0, y, x * OX, y * OY] });
+    return out;
+  }
+  // On a curved or slanted outline each stretch is a side of its own, and a whole ring is cut into an even number of them.
+  const rides = f.ride(G).flatMap((q) => { if (!q.whole) return [q]; const n = Math.max(2, 2 * Math.round(q.length / s / (E.corner + E.middle + E.long) / 4)); const L = q.length / n; const wrap = (x) => ((((x + q.length / 2) % q.length) + q.length) % q.length) - q.length / 2; return Array.from({ length: n }, (_, i) => ({ length: L, to: (x, v) => q.to(wrap(x + i * L), v) })); });
+  const all = []; const spots = [];
+  const place = (e, to, dir) => { const g = remap(e, to); const q = outline(g); let by = 0; while (by < 40 && !q.every(([x, y]) => f.inside(x + dir[0] * by, y + dir[1] * by, G))) by += 0.5; const w = Math.abs(dir[0] * by); if (!(near(q, 1) < 0 && skip.some(([a, b]) => far(q, 0) + w > a && near(q, 0) - w < b))) all.push({ ...g, lean: { dir, by } }); };
+  const unit = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  for (const r of rides) {
+    const { list } = side(r.length / 2); spots.push(r.to(-r.length / 2 + 0.01, 0));
+    for (const e of list) { const q = outline(e); const x = (far(q, 0) + near(q, 0)) / 2; place(e, ([a, b]) => r.to(a, b), unit(r.to(x, 0), r.to(x, -1))); }
+  }
+  for (const [x, y] of spots) { const dir = unit([x, y], [0, f.spring !== undefined ? Math.min(0, f.spring) : 0]); for (const e of flower) place(e, ([a, b]) => [x + dir[0] * -(a + 1.6 * s) + (b + 1.6 * s) * dir[1] - dir[0] * -1.6 * s, y + dir[1] * -(a + 1.6 * s) - (b + 1.6 * s) * dir[0] - dir[1] * -1.6 * s], dir); }
+  return [{ key: `e:${name}:${f.kind}:${OX}:${OY}:${s}:${skip}`, where: 'edge', list: all, move: [1, 0, 0, 1, 0, 0] }];
+}
+
 /** The outline of a shape, as points. */
 export const outline = (e) => (e.cap ? hullPoly([...circle(e.cap[0], e.cap[1], e.cap[2], 14), ...circle(e.cap[3], e.cap[4], e.cap[5], 14)]) : e.poly);
 

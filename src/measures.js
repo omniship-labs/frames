@@ -59,7 +59,8 @@ export function measures(d, k, box, parts) {
   });
 
   const art = (g) => g.list.flatMap((e) => (e.cap ? [0, 3].flatMap((o) => { const [x, y, r] = e.cap.slice(o, o + 3); return Array.from({ length: 16 }, (_, j) => [x + r * Math.cos((j * Math.PI) / 8), y + r * Math.sin((j * Math.PI) / 8)]); }) : e.poly)).map((q) => moved(g.move, q));
-  const top = d.groups.find((g) => g.where === 'top'); const side = d.groups.find((g) => g.where === 'side' && art(g)[0][0] < 0) || d.groups.find((g) => g.where === 'side');
+  const carved = d.groups.filter((g) => !g.key.startsWith('e:')); const top = carved.find((g) => g.where === 'top'); const side = carved.find((g) => g.where === 'side' && art(g)[0][0] < 0) || carved.find((g) => g.where === 'side');
+  if (p.rim !== 'none') put('Carving', 'rim', 'How far the edge reaches out', 'front', over(OX, OX + d.over[1], 0, 0));
   if (top) put('Carving', 'crest', 'Top', 'front', ...flat(art(top), lo[2]));
   if (side) put('Carving', 'sides', 'Sides', 'front', ...flat(art(side), lo[2]));
   if (!round) each(d.recipe.ornaments, (n, i, where) => { const g = d.groups.find((q) => q.where === [1, 0, 3, 2][i]); if (g) put('Carving', `art-${i}`, `Corners${where}`, 'front', ...flat(art(g), lo[2])); });
