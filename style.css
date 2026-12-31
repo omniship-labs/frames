@@ -25,6 +25,7 @@ main{height:100%;display:grid;grid-template-rows:minmax(0,46%) minmax(0,1fr);pos
 #stage{position:relative;overflow:hidden;color:var(--backdrop-ink)}
 #pic{position:absolute;inset:0;--top:42px;--low:50px}
 #view{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+[data-flat] :is(#view,#dims,#views){display:none}#flat{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:56px 20px 20px;text-align:center}#flat svg{width:min(56vw,420px);height:min(24vh,460px)}@media(min-width:900px){#flat svg{height:min(56vh,460px)}}#stage #flat p{position:static;margin:0;max-width:22rem}
 #dims button{position:absolute;left:0;top:0;min-height:28px;padding:0 6px;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--backdrop-ink);font:600 1rem var(--head);white-space:nowrap;will-change:transform}
 #dims button::after{content:'';position:absolute;inset:-8px}
 #dims button:hover{text-decoration:underline;text-underline-offset:4px}

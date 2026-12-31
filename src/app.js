@@ -234,5 +234,8 @@ async function openFile(f) { if (!f) return; try { const r = JSON.parse(await f.
 window.claude?.hot?.snapshot?.(() => ({ step, unit, recipe }));
 const old = window.claude?.hot?.data; if (old?.recipe) { recipe = clean(old.recipe); step = old.step || 0; unit = old.unit || unit; }
 step = near(Math.min(step, STEPS.length - 1), 1); ask(); bar();
-import('./view.js').then((v) => { stage = v.createStage($('view'), $('dims')); daylight(); if (result) stage.show(result); see(STEPS[step].view || 'front'); }).catch(() => { $('wait').textContent = "The 3D preview can't run here. You can still download."; $('wait').hidden = false; });
+import('./view.js').then((v) => { stage = v.createStage($('view'), $('dims')); daylight(); if (result) stage.show(result); see(STEPS[step].view || 'front'); }).catch(() => { // no 3D in this browser: a flat drawing instead
+  $('stage').dataset.flat = ''; const box = document.createElement('div'); box.id = 'flat'; $('pic').append(box); const none = () => {};
+  stage = { day: none, look: none, open: none, point: none, show: () => { box.innerHTML = `${framePicture(recipe)}<p>This browser can't show 3D, so here is a flat drawing. The download is the same.</p>`; } }; if (result) stage.show();
+});
 createEngine().then((e) => { engine = e; window.frameMaker = { mode: e.mode }; return rebuild(); }).catch((e) => { $('wait').textContent = `The frame builder can't start here: ${e.message}`; });
