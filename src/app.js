@@ -2,7 +2,7 @@ import { cells, SIZES, MANY, STYLES, SETS, GROUPS, groupOf, RIMS, SIDES, PROFILE
 import { createEngine } from './engine.js';
 import { LAY } from './export.js';
 import { cornerIcon, ornamentIcon, crestIcon, sideIcon, rimIcon, profileIcon, edgeIcon, hookIcon, footIcon, insideIcon, framePicture } from './icons.js';
-import { BACKDROPS, clock, day } from './day.js';
+import { BACKDROPS, clock, day, next } from './day.js';
 import { backdrop, draft, mine, showcase } from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,14 +45,14 @@ const PAINTS = { '#f4f1ea': 'Ivory', '#2b2b2f': 'Black', '#c79a62': 'Oak', '#7a5
 
 const CREDIT = '<div class="byline"><strong>frames</strong><a href="https://omniship.dev" target="_blank" rel="noopener">An <b>OmniShip <i>Labs</i></b> project</a><small>Free and <a href="https://github.com/omniship-labs/frames" target="_blank" rel="noopener">open source</a>, AGPL-3.0</small></div>';
 const STEPS = [
-  { name: 'Size', ask: () => {
+  { name: 'Size', label: () => (own() ? 'Your frame' : several() ? 'Pictures' : { picture: 'Picture', cloth: 'Cloth', object: 'Object', screen: 'Screen' }[recipe.holds]), ask: () => {
     const u = unit === 'in' ? 25.4 : 1; const d = unit === 'in' ? 3 : 1;
-    return `<h2>${own() ? 'What size is your frame?' : boxed() ? 'How big is the space inside?' : several() ? 'What size is each picture?' : 'What size are you framing?'}</h2>
+    return `<h2>${own() ? 'What size is your frame?' : 'What are you framing?'}</h2>
     <div class="seg" role="group" aria-label="What goes in it">${Object.entries({ picture: 'A picture', several: 'Several pictures', cloth: 'Cloth', object: 'An object', screen: 'A screen', stand: 'Just a stand' }).map(([k, name]) => `<button type="button" data-holds="${k}" aria-pressed="${(several() ? 'several' : recipe.holds) === k}">${name}</button>`).join('')}</div>
     <div class="size"><label for="w">${recipe.shape === 'circle' ? 'Across' : recipe.shape === 'hexagon' ? 'Point to point' : 'Width'}<input type="number" id="w" inputmode="decimal" step="any" min="0" value="${n1(recipe.w / u, d)}"></label>
     ${single(recipe.shape) ? '' : `<label for="h">Height<input type="number" id="h" inputmode="decimal" step="any" min="0" value="${n1(recipe.h / u, d)}"></label>`}
     <div class="row" role="group" aria-label="Unit">${['in', 'mm'].map((k) => `<button type="button" data-unit="${k}" aria-pressed="${unit === k}">${k}</button>`).join('')}${single(recipe.shape) || recipe.shape === 'arch' ? '' : '<button type="button" data-turn>Turn</button>'}</div></div>
-    <p class="note" id="sizenote">${boxed() ? 'A shadow box for medals, shells, baby shoes or anything with some depth. Leave a little room around it.' : own() ? 'Measure the outside of the frame you have, edge to edge.' : recipe.holds === 'screen' ? 'Measure the whole panel, edge to edge, not just the part that lights up.' : recipe.holds === 'cloth' ? 'How big the embroidery, sewing or printed fabric should look. Leave about 1 in more cloth on every side to fold behind.' : round() ? 'The size of the picture once it is cut to shape. The frame goes around it.' : several() ? 'The size of each picture. They share one mat, with a window for each.' : 'The size of the picture itself. The frame goes around it.'}</p>
+    <p class="note" id="sizenote">${boxed() ? 'The space inside a shadow box, for medals, shells, baby shoes or anything with some depth. Leave a little room around it.' : own() ? 'Measure the outside of the frame you have, edge to edge.' : recipe.holds === 'screen' ? 'Measure the whole panel, edge to edge, not just the part that lights up.' : recipe.holds === 'cloth' ? 'How big the embroidery, sewing or printed fabric should look. Leave about 1 in more cloth on every side to fold behind.' : round() ? 'The size of the picture once it is cut to shape. The frame goes around it.' : several() ? 'The size of each picture. They share one mat, with a window for each.' : 'The size of the picture itself. The frame goes around it.'}</p>
     ${several() ? '' : `<div class="tiles three" role="group" aria-label="Shape">${shapesFor(recipe.holds).map((o) => `<button type="button" data-shape="${o.id}" aria-pressed="${recipe.shape === o.id}">${shapeIcon[o.id]}${o.name}</button>`).join('')}</div>`}
     ${several() ? tiles('many', MANY.slice(1), manyIcon, recipe.many).replace('class="tiles"', 'class="tiles spaced"') : ''}
     ${recipe.holds === 'cloth' ? slide('thick', 'How thick is the cloth?', 0.1, LIMITS.cloth).replace('class="slide"', 'class="slide first"') : ''}${own() ? slide('thick', 'How thick is it, front to back?', 0.5, LIMITS.own) : recipe.holds !== 'screen' ? `<div class="tiles pill" role="group" aria-label="Common sizes">${SIZES[recipe.shape === 'rect' ? 'picture' : recipe.shape].map((s) => { const on = (Math.abs(s.w - recipe.w) < 0.3 && (single(recipe.shape) || Math.abs(s.h - recipe.h) < 0.3)) || (Math.abs(s.h - recipe.w) < 0.3 && Math.abs(s.w - recipe.h) < 0.3); return `<button type="button" data-size="${s.id}" aria-pressed="${on}">${s.name}</button>`; }).join('')}</div>${several() ? slide('between', 'Space between them', 1) : ''}${boxed() ? slide('room', 'How deep?', 1, LIMITS.deep) : ''}` : `${slide('thick', 'How thick is the panel?', 0.1)}${slide('cover', 'How much edge may the frame cover?', 0.5)}`}`;
@@ -128,7 +128,7 @@ const PICKED = {
 };
 function chosen() {
   const box = $('steps'); const at = document.activeElement?.closest?.('#steps') ? document.activeElement.dataset.step : null;
-  box.innerHTML = STEPS.map((s, i) => (s.skip?.() ? '' : `<li><button type="button" data-step="${i}" ${i === step && !rule ? 'aria-current="step"' : ''}>${s.name}<b>${esc(PICKED[s.name]())}</b></button></li>`)).join('') + (result && !own() ? `<li><div class="out">Outside<b>${unit === 'in' ? `${n1(result.info.size[0] / 25.4)} × ${n1(result.info.size[1] / 25.4)} in` : `${Math.round(result.info.size[0])} × ${Math.round(result.info.size[1])} mm`}</b></div></li>` : '');
+  box.innerHTML = STEPS.map((s, i) => (s.skip?.() ? '' : `<li><button type="button" data-step="${i}" ${i === step && !rule ? 'aria-current="step"' : ''}>${s.label?.() || s.name}<b>${esc(PICKED[s.name]())}</b></button></li>`)).join('') + (result && !own() ? `<li><div class="out">Outside<b>${unit === 'in' ? `${n1(result.info.size[0] / 25.4)} × ${n1(result.info.size[1] / 25.4)} in` : `${Math.round(result.info.size[0])} × ${Math.round(result.info.size[1])} mm`}</b></div></li>` : '');
   if (at) box.querySelector(`[data-step="${at}"]`)?.focus({ preventScroll: true });
   const now = box.querySelector('[aria-current]'); if (now && box.scrollWidth > box.clientWidth) box.scrollTo({ left: now.parentElement.offsetLeft - 40, behavior: 'smooth' });
 }
@@ -139,18 +139,30 @@ function bar() {
   if (had) (tray.querySelector(`[data-view=${had}]`) || $(had))?.focus({ preventScroll: true });
 }
 function facts() {
-  $('facts').textContent = failed || (result && !result.info.fits ? result.info.notes.at(-1) : ''); chosen(); sizes(); $('view').setAttribute('aria-label', `Your frame in 3D: ${STEPS.filter((s) => s.name !== 'Download' && !s.skip?.()).map((s) => `${s.name} ${PICKED[s.name]()}`).join(', ')}. Use the arrow keys to turn it, plus and minus to zoom.`);
+  $('facts').textContent = failed || (result && !result.info.fits ? result.info.notes.at(-1) : ''); chosen(); sizes(); $('view').setAttribute('aria-label', `Your frame in 3D: ${STEPS.filter((s) => s.name !== 'Download' && !s.skip?.()).map((s) => `${s.label?.() || s.name} ${PICKED[s.name]()}`).join(', ')}. Use the arrow keys to turn it, plus and minus to zoom.`);
 }
 // The backdrop follows the time of day. `?time=18:30` shows another hour.
-let behind = BACKDROPS.some((o) => o.id === backdrop.get()) ? backdrop.get() : 'time';
+let behind = BACKDROPS.some((o) => o.id === backdrop.get()) ? backdrop.get() : 'cycle';
 const asked = /^(\d{1,2}):(\d\d)$/.exec(new URLSearchParams(location.search).get('time') || '');
 const dusk = matchMedia('(prefers-color-scheme: dark)'); const night = () => ({ dark: true, light: false })[document.documentElement.dataset.theme] ?? dusk.matches;
-function daylight() {
-  const hour = asked ? +asked[1] + asked[2] / 60 : clock(); const dark = night(); const d = day(hour, dark, behind); const css = document.documentElement.style;
-  for (const [k, v] of [['backdrop', d.wall], ['backdrop-ink', d.ink], ['cast', d.cast]]) css.setProperty(`--${k}`, v); stage?.day(d);
-  const c = (id) => day(hour, dark, id).wall; const now = document.activeElement?.dataset?.behind; // the menu shows each colour as it would be now
-  $('behind').innerHTML = BACKDROPS.map((o) => `<button type="button" data-behind="${o.id}" aria-pressed="${behind === o.id}"><i style="background:${o.id === 'time' ? `linear-gradient(90deg,${c('coral')} 50%,${c('blue')} 50%)` : c(o.id)}"></i>${o.name}</button>`).join(''); if (now) $('behind').querySelector(`[data-behind=${now}]`)?.focus();
+let cycled = 'time'; let lit = null; let turned = -1e4; let fade = null; const shown = () => (behind === 'cycle' ? cycled : behind); const hourNow = () => (asked ? +asked[1] + asked[2] / 60 : clock());
+function paint() {
+  const t = fade ? Math.min(1, (performance.now() - fade.at) / 1200) : 1; const d = day(hourNow(), night(), shown(), fade?.was, t * t * (3 - 2 * t)); const css = document.documentElement.style;
+  for (const [k, v] of [['backdrop', d.wall], ['backdrop-ink', d.ink], ['cast', d.cast]]) css.setProperty(`--${k}`, v); stage?.day(d); lit = d;
+  if (t < 1) requestAnimationFrame(paint); else fade = null;
 }
+function daylight() {
+  if (!fade) paint();
+  const c = (id) => day(hourNow(), night(), id).wall; const now = document.activeElement?.dataset?.behind; // the menu shows each colour as it would be now
+  const many = { time: ['coral', 'blue'], cycle: ['sky', 'green', 'cream', 'melon'] }; const swatch = (id) => (many[id] ? `conic-gradient(${many[id].map((x, i, l) => `${c(x)} ${(i / l.length) * 100}% ${((i + 1) / l.length) * 100}%`).join(',')})` : c(id));
+  $('behind').innerHTML = BACKDROPS.map((o) => `<button type="button" data-behind="${o.id}" aria-pressed="${behind === o.id}"><i style="background:${swatch(o.id)}"></i>${o.name}</button>`).join(''); if (now) $('behind').querySelector(`[data-behind=${now}]`)?.focus();
+}
+// The cycle moves on when you choose something, and once a minute by itself. A cut or a fade, and never so fast that it flashes.
+function turn(cut) {
+  const t = performance.now(); if (behind !== 'cycle' || t - turned < (cut ? 400 : 1200)) return; turned = t;
+  cycled = next(lit.wall, recipe.frameColor, night()); const busy = fade; fade = cut ? null : { was: lit, at: t }; if (!busy || cut) paint();
+}
+const calm = matchMedia('(prefers-reduced-motion: reduce)'); setInterval(() => { if (!document.hidden && !calm.matches && performance.now() - turned > 55000) turn(); }, 60000);
 daylight(); setInterval(daylight, 20000); dusk.addEventListener('change', daylight); new MutationObserver(daylight).observe(document.documentElement, { attributeFilter: ['data-theme'] }); document.addEventListener('visibilitychange', () => { if (!document.hidden) daylight(); });
 // The two sizes on the drawing. Press one to change it.
 function sizes() { $('dims').innerHTML = `<button type="button" data-dim="w" aria-label="Width, ${len(recipe.w)}. Change it">${len(recipe.w)}</button>${single(recipe.shape) ? '' : `<button type="button" data-dim="h" aria-label="Height, ${len(recipe.h)}. Change it">${len(recipe.h)}</button>`}`; }
@@ -174,7 +186,7 @@ function change(patch, redraw = true) { recipe = clean({ ...recipe, ...patch });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.step) return go(+d.step); if (b.id === 'measure') { measuring(rule ? null : 'outside'); ask(true); return; } if (b.id === 'next' && rule) { measuring(null); ask(true); return; } if (d.rule) { measuring(d.rule); ask(); return; } if (b.id === 'next') return go(step + 1); if (b.id === 'prev') return go(step - 1);
-  if (d.behind) { behind = d.behind; backdrop.set(behind); daylight(); $('behind').hidePopover?.(); return; }
+  if (d.behind) { const busy = fade; behind = d.behind; cycled = 'time'; backdrop.set(behind); fade = { was: lit, at: performance.now() }; if (!busy) paint(); daylight(); $('behind').hidePopover?.(); return; }
   if (d.dim) { go(0); const f = $(d.dim); f?.focus(); f?.select(); return; }
   if (d.view) return see(d.view); if (b.id === 'open') { opened = !opened; bar(); stage?.open(opened); return; }
   if (d.holds === 'several') return change({ ...(recipe.holds === 'picture' ? {} : PICTURE), ...(own() ? { stand: 'both' } : {}), holds: 'picture', shape: 'rect', ...(several() ? {} : { many: '2x2', ...(recipe.holds === 'screen' || round() ? { w: 101.6, h: 152.4 } : {}) }) });
@@ -194,6 +206,9 @@ document.addEventListener('click', (e) => {
   if (b.id === 'save') { const ok = mine.add($('fname').value, recipe); shelf(); $('shelfsaid').textContent = ok ? 'Saved on this device.' : "This browser won't keep it. The zip has my-frame.json, which opens here again."; return; }
   if (b.id === 'send') return send();
 });
+// What goes in the frame, its shape and its size change the backdrop at once. A new step, style or carving fades to the next colour.
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.holds || d.shape || d.size || 'turn' in d) turn(true); else if (d.step || d.style || d.carve || b.id === 'next' || b.id === 'prev') turn(); });
+document.addEventListener('change', (e) => { if (['w', 'h'].includes(e.target.id)) turn(true); });
 document.addEventListener('input', (e) => {
   const t = e.target; if (t.dataset.slide) { const k = t.dataset.slide; $(`o-${k}`).textContent = `${n1(+t.value)} mm`; change({ [k]: +t.value }, false); }
   if (t.id === 'w' || t.id === 'h') {

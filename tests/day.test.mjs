@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BACKDROPS, clock, contrast, day } from '../src/day.js';
+import { BACKDROPS, clock, contrast, day, next } from '../src/day.js';
+import { STARTERS, STYLES } from '../src/catalog.js';
 
 const minutes = Array.from({ length: 1440 }, (_, m) => m / 60);
 test('words on the wall stay readable every minute of the day', () => {
@@ -25,10 +26,21 @@ test('any hour works, and the clock reads the local time', () => {
   assert.deepEqual(day(25), day(1)); assert.deepEqual(day(-1), day(23)); assert.equal(clock(new Date(2026, 0, 1, 18, 30)), 18.5);
 });
 test('a colour that is picked stays all day, and words on it stay readable', () => {
-  for (const { id } of BACKDROPS.slice(1)) for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark, id); assert.equal(d.wall, day(12, dark, id).wall); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${id} ${h}`); }
+  for (const { id } of BACKDROPS.slice(2)) for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark, id); assert.equal(d.wall, day(12, dark, id).wall); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${id} ${h}`); }
   assert.equal(day(3, false, 'black').wall, '#000000'); assert.equal(day(12, false, 'blue').wall, day(12).wall); assert.deepEqual(day(9, false, 'nonsense'), day(9));
 });
 test('the picked colours are the ones that were asked for', () => {
   const asked = { sky: '#47b7ff', aqua: '#69d2e7', green: '#7fda87', cream: '#fff7bd', pink: '#fc9d9a', melon: '#fe4365' };
   for (const [id, wall] of Object.entries(asked)) { assert.equal(day(12, false, id).wall, wall); assert.equal(day(22, true, id).ink, '#ffffff'); }
+});
+test('the cycle visits every colour, and never lands on one like the frame itself', () => {
+  for (const dark of [false, true]) {
+    const seen = new Set(); let wall = day(12, dark).wall; for (let i = 0; i < 8; i++) { const id = next(wall, '', dark); assert.ok(!seen.has(id)); seen.add(id); wall = day(12, dark, id).wall; } assert.equal(seen.size, 8);
+    for (const frame of new Set([...STYLES, ...STARTERS].map((s) => (s.set || s.recipe).frameColor).filter(Boolean))) { wall = day(12, dark).wall; for (let i = 0; i < 16; i++) { const id = next(wall, frame, dark); assert.notEqual(day(12, dark, id).wall, wall); wall = day(12, dark, id).wall; } }
+  }
+  assert.notEqual(next(day(12, false, 'coral').wall, '#fe4365'), 'melon');
+});
+test('words stay readable all the way through a fade', () => {
+  const ids = BACKDROPS.map((o) => o.id).filter((id) => id !== 'cycle');
+  for (const dark of [false, true]) for (const h of [0, 7, 12]) for (const a of ids) for (const b of ids) { const was = day(h, dark, a); for (let t = 0; t <= 1; t += 0.05) { const d = day(h, dark, b, was, t); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${a} ${b} ${t}`); } assert.deepEqual(day(h, dark, b, was, 1), day(h, dark, b)); }
 });

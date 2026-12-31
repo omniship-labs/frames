@@ -18,18 +18,29 @@ export const mix = (p, q, t) => { const [a, b] = [lab(rgb(p)), lab(rgb(q))]; ret
 export const contrast = (p, q) => { const l = (h) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const [a, b] = [l(p), l(q)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
 
 // Or one colour that stays, under light that suits it. The frame's shadow still follows the sun.
-export const BACKDROPS = [{ id: 'time', name: 'Time of day' }, { id: 'blue', name: 'Blue' }, { id: 'sky', name: 'Sky' }, { id: 'aqua', name: 'Aqua' }, { id: 'green', name: 'Green' }, { id: 'cream', name: 'Cream' }, { id: 'pink', name: 'Pink' }, { id: 'coral', name: 'Coral' }, { id: 'melon', name: 'Watermelon' }, { id: 'black', name: 'Pitch black' }];
+export const BACKDROPS = [{ id: 'cycle', name: 'Color cycle' }, { id: 'time', name: 'Time of day' }, { id: 'blue', name: 'Blue' }, { id: 'sky', name: 'Sky' }, { id: 'aqua', name: 'Aqua' }, { id: 'green', name: 'Green' }, { id: 'cream', name: 'Cream' }, { id: 'pink', name: 'Pink' }, { id: 'coral', name: 'Coral' }, { id: 'melon', name: 'Watermelon' }, { id: 'black', name: 'Pitch black' }];
 const flat = (light, dark) => ({ walls: [light, dark], at: 6 }); // the second is the same colour, deep enough for white words in dark mode
 const STAY = {
   sky: flat('#47b7ff', '#0f6cb3'), aqua: flat('#69d2e7', '#1b7589'), green: flat('#7fda87', '#237a35'), cream: flat('#fff7bd', '#7a6a1f'), pink: flat('#fc9d9a', '#b34c4c'), melon: flat('#fe4365', '#cc1f45'),
   blue: { walls: BLUE, at: 6 }, coral: { walls: CORAL, at: 9 }, black: flat('#000000', '#000000'),
 };
 
-/** The backdrop and its light at an hour of the day, 0 to 24. `dark` turns it down for dark mode. */
-export function day(hour, dark = false, pick = 'time') {
+// The cycle's order. It starts from the time of day's colour, and passes over any too close to the frame's own.
+const CYCLE = ['blue', 'aqua', 'green', 'cream', 'coral', 'melon', 'pink', 'sky'];
+const apart = (p, q) => { const [a, b] = [lab(rgb(p)), lab(rgb(q))]; return Math.hypot(...a.map((v, i) => v - b[i])); };
+/** The colour after the one on show now, for a frame of this colour. */
+export function next(wall, frame, dark = false) {
+  const all = CYCLE.map((id) => STAY[id].walls[dark ? 1 : 0]); const at = all.reduce((m, c, i) => (apart(c, wall) < apart(all[m], wall) ? i : m), 0);
+  for (let k = 1; k < all.length; k++) { const i = (at + k) % all.length; if (!frame || apart(all[i], frame) > 0.12) return CYCLE[i]; }
+  return CYCLE[(at + 1) % all.length];
+}
+
+/** The backdrop and its light at an hour of the day, 0 to 24. `dark` turns it down for dark mode.
+ *  `was` is what this gave before, and `along` is how far the fade from it has come, 0 to 1. */
+export function day(hour, dark = false, pick = 'time', was = null, along = 1) {
   const stay = STAY[pick];
-  const h = ((hour % 24) + 24) % 24; const i = HOURS.findIndex((v, n) => h >= v && h < HOURS[n + 1]); const t = (h - HOURS[i]) / (HOURS[i + 1] - HOURS[i]); const num = (n) => (stay ? LIGHT[stay.at][n] : LIGHT[i][n] + (LIGHT[i + 1][n] - LIGHT[i][n]) * t);
-  const n = dark ? 1 : 0; const wall = stay ? stay.walls[n] : mix(COLOURS[i][n], COLOURS[i + 1][n], t);
+  const h = ((hour % 24) + 24) % 24; const i = HOURS.findIndex((v, n) => h >= v && h < HOURS[n + 1]); const t = (h - HOURS[i]) / (HOURS[i + 1] - HOURS[i]); const fade = (a, b) => (was && along < 1 ? a + (b - a) * along : b); const num = (n) => (stay ? LIGHT[stay.at][n] : LIGHT[i][n] + (LIGHT[i + 1][n] - LIGHT[i][n]) * t);
+  const n = dark ? 1 : 0; const to = stay ? stay.walls[n] : mix(COLOURS[i][n], COLOURS[i + 1][n], t); const tint = stay ? LIGHT[stay.at][0] : mix(LIGHT[i][0], LIGHT[i + 1][0], t); const wall = was && along < 1 ? mix(was.wall, to, along) : to;
   // Words on the backdrop are dark or white, whichever reads better.
   const ink = [INKS[1], INKS[0]].find((c) => contrast(c, wall) >= 4.5) || INKS[2];
   // The frame's shadow is only as dark as the sizes written next to it allow.
@@ -40,6 +51,6 @@ export function day(hour, dark = false, pick = 'time') {
   // The sun comes in from the left in the morning and from the right in the evening.
   soft = Math.max(0, soft);
   const lit = contrast('#000000', wall) / 20 - 0.05; // how light the backdrop is, 0 to 1
-  return { wall, ink, cast, soft, fallen: under(soft), high, rim: lit < 0.02 ? 1 : 0, sun: stay ? LIGHT[stay.at][0] : mix(LIGHT[i][0], LIGHT[i + 1][0], t), power: num(1) * (dark ? 0.82 : 1), fill: num(2) * (dark ? 0.8 : 1), side: -Math.sin((h / 24) * 2 * Math.PI) };
+  return { wall, ink, cast, soft, fallen: under(soft), high, rim: lit < 0.02 ? 1 : 0, sun: was && along < 1 ? mix(was.sun, tint, along) : tint, power: fade(was?.power, num(1) * (dark ? 0.82 : 1)), fill: fade(was?.fill, num(2) * (dark ? 0.8 : 1)), side: -Math.sin((h / 24) * 2 * Math.PI) };
 }
 export const clock = (d = new Date()) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
