@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "tables": {
+    "kinds": "kinds.json",
+    "sizes": "sizes.json",
+    "moldings": "moldings.json",
+    "finishes": "finishes.json",
+    "carvings": "carvings.json",
+    "edges": "edges.json",
+    "styles": "styles.json",
+    "starters": "starters.json",
+    "colors": "colors.json"
+  }
+}

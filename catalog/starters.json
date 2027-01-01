@@ -1,0 +1,20 @@
+[
+{"name":"Gallery","profile":"ogee","frameColor":"#f4f1ea"},
+{"name":"Drawing room","foot":"scroll","profile":"scoop","ornaments":["regency","regency","regency","regency"],"crest":"regency","sides":"regency","edge":"pearl","rail":26,"frameColor":"#f24e1e"},
+{"name":"Salon","foot":"scroll","profile":"panel","rim":"scrolls","edge":"pearl","rail":23,"frameColor":"#bf9748"},
+{"name":"Museum","foot":"open","profile":"flat","rail":20,"mat":38.1,"w":127,"h":177.8,"frameColor":"#2b2b2f"},
+{"name":"Family wall","foot":"block","profile":"flat","rail":20,"many":"2x2","w":101.6,"h":152.4,"mat":38.1,"frameColor":"#7a5138","edge":"walnut"},
+{"name":"Keepsake box","holds":"object","thick":0.5,"room":25,"cable":false,"pane":2,"cover":3,"mat":0,"w":177.8,"h":177.8,"inside":"pegs","profile":"ogee","rail":22,"edge":"none","matColor":"#e9dfc8","frameColor":"#7a5138"},
+{"name":"Throne","foot":"scroll","profile":"palace","corners":["block","block","block","block"],"ornaments":["royal","royal","royal","royal"],"crest":"royal","sides":"royal","edge":"rope","relief":5,"rail":26,"frameColor":"#c9a24a"},
+{"name":"Cameo","foot":"scroll","shape":"oval","profile":"ogee","crest":"roses","sides":"rose","edge":"leaf","rail":26,"frameColor":"#e7a9b4"},
+{"name":"Porthole","shape":"circle","w":152.4,"h":152.4,"profile":"round","edge":"rope","frameColor":"#4f7fa8"},
+{"name":"Chapel","foot":"open","shape":"arch","w":127,"h":177.8,"profile":"ogee","crest":"laurel","edge":"oak","rail":24,"frameColor":"#b98a55"},
+{"name":"Honeycomb","foot":"open","shape":"hexagon","w":152.4,"profile":"bevel","edge":"line","rail":20,"frameColor":"#e0a63a"},
+{"name":"Sweetheart","foot":"scroll","shape":"heart","w":152.4,"profile":"round","edge":"pearl","rail":22,"frameColor":"#d9566b"},
+{"name":"Cabin","foot":"block","profile":"bevel","edge":"walnut","frameColor":"#7a5138"},
+{"name":"Speakeasy","foot":"step","profile":"step","corners":["deco","deco","deco","deco"],"ornaments":["fan","fan","fan","fan"],"frameColor":"#17403a"},
+{"name":"Garden","foot":"scroll","profile":"swan","corners":["scoop","scoop","scoop","scoop"],"ornaments":["leaf","leaf","leaf","leaf"],"crest":"laurel","sides":"laurel","rail":24,"frameColor":"#7d9a78"},
+{"name":"Whiskers","profile":"round","corners":["round","round","round","round"],"crest":"ears","edge":"pearl","frameColor":"#2b2b2f"},
+{"name":"Barn","foot":"easel","profile":"flat","edge":"barn","rail":26,"mat":25.4,"matColor":"#e9dfc8","frameColor":"#8d8b86"},
+{"name":"Clubhouse","profile":"flat","corners":["clover","clover","clover","clover"],"edge":"ridge","frameColor":"#c8452f"}
+]

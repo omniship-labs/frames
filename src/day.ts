@@ -1,4 +1,4 @@
-import { COLORS } from './colors.ts';
+import { COLORS } from './catalog.ts';
 import type { P3 } from './types.ts';
 // The backdrop through the day. A plain function of the clock: hours in, colours and light out.
 // One flat colour at a time: coral at dawn and dusk, blue by day, deep blue at night.
@@ -22,18 +22,23 @@ export const contrast = (p: string, q: string) => { const l = (h: string) => { c
 // Or one colour that stays, under light that suits it. The frame's shadow still follows the sun.
 // The same colour, only as deep as white words need in dark mode, and pale ones a little stronger so they don't turn to mud.
 export const deeper = (c: string) => { const [L, a, b] = lab(rgb(c)); const k = Math.max(1, Math.min(1.7, 0.1 / (Math.hypot(a, b) || 1))); for (let l = L; l > 0; l -= 0.005) { const v = hex(back([l, a * k, b * k])); if (contrast('#ffffff', v) >= 5.2) return v; } return '#000000'; };
-const LIST = COLORS.map(([name, light, dark]) => { const c = light.toLowerCase(); return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, walls: [c, dark || deeper(c)], at: name === 'Coral' ? 9 : 6 }; });
-export const BACKDROPS = [{ id: 'cycle', name: 'Color cycle' }, { id: 'time', name: 'Time of day' }, ...LIST.map(({ id, name }) => ({ id, name })), { id: 'black', name: 'Pitch black' }];
-const STAY: Record<string, { walls: string[]; at: number }> = { ...Object.fromEntries(LIST.map((o) => [o.id, o])), black: { walls: ['#000000', '#000000'], at: 6 } };
+// Anything in the catalog's colours that is for the backdrop, in the order the cycle goes through them.
+let from: typeof COLORS; let list: { id: string; name: string; walls: string[]; at: number }[] = [];
+const colors = () => {
+  if (from !== COLORS) { from = COLORS; list = COLORS.filter((o) => o.part === 'backdrop').map(({ name, color, dark }) => { const c = color.toLowerCase(); return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, walls: [c, dark || deeper(c)], at: name === 'Coral' ? 9 : 6 }; }); }
+  return list;
+};
+export const backdrops = () => [{ id: 'cycle', name: 'Color cycle' }, { id: 'time', name: 'Time of day' }, ...colors().map(({ id, name }) => ({ id, name })), { id: 'black', name: 'Pitch black' }];
+const staying = (id: string) => (id === 'black' ? { walls: ['#000000', '#000000'], at: 6 } : colors().find((o) => o.id === id));
 
 // The cycle starts from the time of day's colour, and passes over any too close to the frame's own.
 /** How far apart two colours look. Under about 0.015 nobody can tell them apart. */
 export const apart = (p: string, q: string) => { const [a, b] = [lab(rgb(p)), lab(rgb(q))]; return Math.hypot(...a.map((v, i) => v - b[i])); };
 /** The colour after the one on show now, for a frame of this colour. */
 export function next(wall: string, frame: string, dark = false) {
-  const all = LIST.map((o) => o.walls[dark ? 1 : 0]); const at = all.reduce((m, c, i) => (apart(c, wall) < apart(all[m], wall) ? i : m), 0);
-  for (let k = 1; k < all.length; k++) { const i = (at + k) % all.length; if (!frame || apart(all[i], frame) > 0.12) return LIST[i].id; }
-  return LIST[(at + 1) % all.length].id;
+  const list = colors(); const all = list.map((o) => o.walls[dark ? 1 : 0]); const at = all.reduce((m, c, i) => (apart(c, wall) < apart(all[m], wall) ? i : m), 0);
+  for (let k = 1; k < all.length; k++) { const i = (at + k) % all.length; if (!frame || apart(all[i], frame) > 0.12) return list[i].id; }
+  return list[(at + 1) % all.length].id;
 }
 
 /** One moment of the backdrop: its colour, the words and shadow on it, and the light. */
@@ -42,7 +47,7 @@ export interface Day { wall: string; ink: string; cast: string; soft: number; fa
 /** The backdrop and its light at an hour of the day, 0 to 24. `dark` turns it down for dark mode.
  *  `was` is what this gave before, and `along` is how far the fade from it has come, 0 to 1. */
 export function day(hour: number, dark = false, pick = 'time', was: Day | null = null, along = 1): Day {
-  const stay = STAY[pick];
+  const stay = staying(pick);
   const h = ((hour % 24) + 24) % 24; const i = HOURS.findIndex((v, n) => h >= v && h < HOURS[n + 1]); const t = (h - HOURS[i]) / (HOURS[i + 1] - HOURS[i]); const fade = (a = 0, b: number) => (was && along < 1 ? a + (b - a) * along : b); const num = (n: 1 | 2) => (stay ? LIGHT[stay.at][n] : LIGHT[i][n] + (LIGHT[i + 1][n] - LIGHT[i][n]) * t);
   const n = dark ? 1 : 0; const to = stay ? stay.walls[n] : mix(COLOURS[i][n], COLOURS[i + 1][n], t); const tint = stay ? LIGHT[stay.at][0] : mix(LIGHT[i][0], LIGHT[i + 1][0], t); const wall = was && along < 1 ? mix(was.wall, to, along) : to;
   // Words on the backdrop are dark or white, whichever reads better.

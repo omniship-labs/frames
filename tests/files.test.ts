@@ -1,6 +1,7 @@
 // The recipe, the file formats and the zip.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import './catalog.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

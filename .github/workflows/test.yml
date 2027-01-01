@@ -1,13 +1,17 @@
+# All on one machine. Slicing takes the longest, so it only runs when something that
+# shapes the parts has changed, and then only for the frames that came out different.
 name: Test
 on:
-  push: { branches: [main] }
   pull_request:
+  push: # other changes to main are tested by deploy.yml
+    branches: [main]
+    paths: ['src/*.ts', '!src/day.ts', '!src/engine.ts', '!src/store.ts', 'catalog/*.json', '!catalog/colors.json', 'tests/**', 'package-lock.json']
 permissions: { contents: read }
 concurrency: { group: 'test-${{ github.ref }}', cancel-in-progress: true } # a newer push makes the older run pointless
 jobs:
-  parts:
+  test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,20 +19,17 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-  slice: # every plate, in twelve parts side by side
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix: { lane: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - name: Slice every plate
+      - id: sliced # a frame that has passed is an empty file in here, named by its hash
+        uses: actions/cache@v4
+        with:
+          path: .sliced
+          key: sliced-${{ hashFiles('src/*.ts', '!src/day.ts', '!src/engine.ts', '!src/store.ts', 'catalog/*.json', '!catalog/colors.json', 'tests/cases.ts', 'tests/catalog.ts', 'tests/write-files.ts', 'tests/check_print.py', 'package-lock.json') }}
+          restore-keys: sliced-
+      - name: Slice the frames that changed
+        if: steps.sliced.outputs.cache-hit != 'true'
+        env: { SEEN_PLATES: .sliced }
         run: |
           sudo apt-get update -qq && sudo apt-get install -yqq prusa-slicer
           python3 -m venv /tmp/py && /tmp/py/bin/pip -q install trimesh numpy scipy networkx shapely
-          node tests/write-files.ts out ${{ matrix.lane }}/12
+          seq 4 | xargs -P 4 -I{} node tests/write-files.ts out {}/4
           /tmp/py/bin/python tests/check_print.py out

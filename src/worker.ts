@@ -1,14 +1,15 @@
 import Module from 'manifold-3d';
+import { fill } from './catalog.ts';
 import { bundle, guide, plates, zip } from './export.ts';
 import { build, testRecipe } from './geometry.ts';
-import type { Format, Kernel, Recipe, Result } from './types.ts';
+import type { Format, Kernel, Recipe, Result, Tables } from './types.ts';
 
 let kernel: Promise<Kernel> | undefined;
 const ready = () => (kernel ??= Module().then((m) => { m.setup(); return m; }));
 
 /** What the builder can do. The page asks for these by name, through engine.ts. */
 export const jobs = {
-  hello: async () => Boolean(await ready()),
+  hello: async (catalog: Tables) => { fill(catalog); return Boolean(await ready()); },
   build: async (recipe: Recipe): Promise<Result> => {
     const r = build(await ready(), recipe);
     try {

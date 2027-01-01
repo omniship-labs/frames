@@ -1,6 +1,6 @@
 // The pieces that the questions are made of.
 import { useMemo, useState } from 'react';
-import { clean, DEFAULTS, GROUPS, groupOf, LIMITS, type Style } from '../catalog.ts';
+import { clean, COLORS, DEFAULTS, KINDS, LIMITS, type Style } from '../catalog.ts';
 import type { Four, Recipe, Unit } from '../types.ts';
 import './fields.less';
 import { FramePicture, type Icon as Drawing } from './icons.tsx';
@@ -81,7 +81,7 @@ export function Choose<K extends keyof Recipe>({
 }
 
 /** A long list, one kind at a time: the kind picked last, or the one the frame has. */
-export function Sorted<T extends Choice<string>>({
+export function Sorted<T extends Choice<string> & { kind?: string }>({
   of,
   now = '',
   children,
@@ -91,17 +91,18 @@ export function Sorted<T extends Choice<string>>({
   children: (list: T[]) => React.ReactNode;
 }) {
   const [kind, setKind] = useState<string>();
-  const kinds = GROUPS.filter((g) => of.some((o) => groupOf(o.id) === g.id));
-  const at = (kinds.find((g) => g.id === kind) || kinds.find((g) => g.id === groupOf(now)) || kinds[0]).id;
+  const kinds = KINDS.filter((g) => of.some((o) => o.kind === g.id));
+  const own = of.find((o) => o.id === now)?.kind;
+  const at = (kinds.find((g) => g.id === kind) || kinds.find((g) => g.id === own) || kinds[0]).id;
   return (
     <>
       <Picks className="tabs" label="Kind" of={kinds} now={at} pick={setKind} />
-      {children(of.filter((o) => ['none', 'plain'].includes(o.id) || groupOf(o.id) === at))}
+      {children(of.filter((o) => !o.kind || o.kind === at))}
     </>
   );
 }
 
-type Look = Choice<string> & { set: Partial<Style['set']> & { ornaments: string } };
+type Look = Choice<string> & { kind?: string; set: Partial<Style['set']> & { ornaments: string } };
 /** A look put on a frame: the same carving in all four corners. */
 export const wear = ({ set }: Look) => ({ ...set, ornaments: Array(4).fill(set.ornaments) as Four<string> });
 /** Whole looks, each drawn on a small frame of the same shape. */
@@ -208,18 +209,16 @@ export function Swatches({
   k,
   label,
   other,
-  colors,
 }: {
   k: 'frameColor' | 'matColor';
   label: string;
   other: string;
-  colors: Record<string, string>;
 }) {
   const { recipe, change } = useApp();
   return (
     <>
       <div className="row" role="group" aria-label={label}>
-        {Object.entries(colors).map(([c, name]) => (
+        {COLORS.filter((o) => o.part === (k === 'matColor' ? 'mat' : 'frame')).map(({ color: c, name }) => (
           <button
             key={c}
             type="button"

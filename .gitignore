@@ -1,4 +1,5 @@
 out/
+.sliced/
 dist/
 node_modules/
 .wrangler/

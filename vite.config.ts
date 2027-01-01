@@ -25,7 +25,7 @@ const site: Plugin = {
   },
   // Other places link to these, so they keep their addresses.
   closeBundle() {
-    for (const f of ['_headers', 'omniship-project.json', 'LICENSE', 'brand'])
+    for (const f of ['_headers', 'omniship-project.json', 'LICENSE', 'brand', 'catalog'])
       cpSync(f, `dist/${f}`, { recursive: true, filter: (from) => !from.endsWith('.md') });
     const license = (name: string) => {
       const dir = `node_modules/${name}`;

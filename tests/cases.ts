@@ -1,7 +1,9 @@
 // Frames the tests build: every catalog entry at least once, small and large,
 // pictures and screens, one-piece and jigsaw.
+import './catalog.ts';
 import type { Draft, Four } from '../src/types.ts';
-import { clean, DEFAULTS, STARTERS, CORNERS, ORNAMENTS, CRESTS, PROFILES, EDGES, FITS, SIDES, STYLES, RIMS, MANY, HOOKS, FEET, INSIDES, feetFor, hooksFor } from '../src/catalog.ts';
+import { clean, DEFAULTS, STARTERS, CORNERS, CARVINGS, PROFILES, EDGES, FITS, STYLES, RIMS, MANY, HOOKS, FEET, INSIDES, feetFor, hooksFor } from '../src/catalog.ts';
+const { corner: ORNAMENTS, top: CRESTS, side: SIDES } = CARVINGS;
 const four = (x: string): Four<string> => [x, x, x, x]; const mk = (name: string, r: Draft) => ({ name, recipe: clean({ ...DEFAULTS, ...r }) });
 const style = (id: string) => STYLES.find((s) => s.id === id)!.set;
 export const CASES = [

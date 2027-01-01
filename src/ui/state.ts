@@ -1,17 +1,15 @@
 // Everything the screens share: the frame being made, where its maker is, and what the builder made of it.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { clean, STARTERS } from '../catalog.ts';
-import { createEngine, type Engine } from '../engine.ts';
+import type { Engine } from '../engine.ts';
 import { draft } from '../store.ts';
 import type { Draft, Format, Measure, Recipe, Result, Unit } from '../types.ts';
 import type { View } from '../scene/view.ts';
 import { useBackdrop } from './backdrop.ts';
 import { STEPS } from './steps/index.ts';
 
-const loading = createEngine();
-
 /** Builds the newest recipe, one at a time, skipping the ones that came and went while it was busy. */
-function useBuilt(recipe: Recipe) {
+function useBuilt(loading: Promise<Engine>, recipe: Recipe) {
   const [built, setBuilt] = useState<{ result?: Result; failed: string; engine?: Engine }>({ failed: '' });
   const [wait, setWait] = useState('Getting the workshop ready…');
   const job = useRef({ busy: false, recipe }).current;
@@ -61,7 +59,7 @@ function start() {
   };
 }
 
-export function useFrames() {
+export function useFrames(engine: Promise<Engine>) {
   const [first] = useState(start);
   const [recipe, setRecipe] = useState(first.recipe);
   const [step, setStep] = useState(first.step);
@@ -71,7 +69,7 @@ export function useFrames() {
   const [open, setOpen] = useState(false);
   const [rule, setRule] = useState<string | null>(null); // the detail being measured
   const [shelf, setShelf] = useState<'browse' | 'save' | null>(null);
-  const built = useBuilt(recipe);
+  const built = useBuilt(engine, recipe);
   const { turn, ...backdrop } = useBackdrop(recipe.frameColor);
   useEffect(() => {
     draft.set({ step, unit, recipe });

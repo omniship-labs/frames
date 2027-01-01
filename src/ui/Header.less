@@ -5,22 +5,22 @@
 h1 {
   .unseen();
   margin: 0;
-  font: 700 1.125rem var(--head);
+  font: var(--fw-bold) 1.125rem var(--font-display);
 }
 header {
   position: absolute;
   z-index: 1;
   display: flex;
-  gap: 4px;
-  border-radius: 99px;
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
   top: 4px;
   right: 8px;
   color: var(--backdrop-ink);
   button {
     border: 0;
     background: none;
-    padding: 0 12px;
-    font: 600 ~'min(1rem, 5.6vw)' var(--head);
+    padding: 0 var(--space-3);
+    font: var(--fw-semibold) ~'min(1rem, 5.6vw)' var(--font-display);
     &:hover {
       background: none;
       .underlined(5px);
@@ -31,7 +31,7 @@ header {
     &:hover {
       background: var(--backdrop-ink);
       color: var(--backdrop);
-      border-radius: 99px;
+      border-radius: var(--radius-pill);
     }
   }
   :focus-visible {
@@ -64,7 +64,7 @@ header {
       font-size: 1.0625rem;
     }
     button {
-      font-size: 1rem;
+      font-size: var(--text-base);
       padding: 0 11px;
     }
     [aria-pressed='true'] {
@@ -115,10 +115,10 @@ header {
   button {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     border: 0;
-    padding: 0 18px 0 8px;
-    font-weight: 500;
+    padding: 0 18px 0 var(--space-2);
+    font-weight: var(--fw-medium);
   }
   i {
     width: 28px;

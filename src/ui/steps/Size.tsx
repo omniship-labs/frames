@@ -15,7 +15,6 @@ import {
   SIZES,
   STAND,
   WHOLE,
-  type Size,
 } from '../../catalog.ts';
 import type { Draft, Holds, P2, Recipe, ShapeId } from '../../types.ts';
 import { Choose, Picks, Slide, Units } from '../fields.tsx';
@@ -120,8 +119,7 @@ export function SizeStep() {
     </label>
   );
   const near = (a: number, b: number) => Math.abs(a - b) < 0.3;
-  const common: Size[] =
-    r.holds === 'stand' || r.holds === 'screen' ? [] : SIZES[r.shape === 'rect' ? 'picture' : r.shape];
+  const common = r.holds === 'stand' || r.holds === 'screen' ? [] : SIZES.filter((o) => o.shape === r.shape);
   const shape = (id: ShapeId) => {
     const now = single(id);
     size({

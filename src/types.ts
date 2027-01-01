@@ -30,7 +30,31 @@ export type Cap = [number, number, number, number, number, number];
 /** One raised shape: an outline, or a stroke with round ends. See ornaments.ts. */
 export type Mark = { on?: number; top?: 'flat' | 'sharp'; bite?: P2[]; lean?: { dir: P2; by: number } } & ({ poly: P2[]; cap?: undefined } | { cap: Cap; poly?: undefined });
 export type Move = [number, number, number, number, number, number];
+/** A drawing in the catalog: steps, or shapes of its own. See `marks` in ornaments.ts. */
+export type Step = Mark | Drawing;
+export type Drawing = (string | number | number[] | P2[] | Step)[];
+export type Place = 'corner' | 'top' | 'side';
 export interface Group { key: string; where: number | 'top' | 'side' | 'edge'; list: Mark[]; move: Move }
+
+// --- the catalog: a row for each thing to choose ------------------------------------
+export interface Item { id: string; name: string }
+export interface Carving extends Item { kind?: string; art?: Drawing }
+export interface Wood { gap: number; wave: number; knots: number; pores: number; run: number; crack?: number }
+/** A carved edge: one length of it, its flower at the corners and its middle, and how long each is. */
+export interface Edge extends Item { long: number; corner: number; middle: number; run: Drawing; flower: Drawing; centre: Drawing }
+export type Look = Pick<Recipe, 'crest' | 'sides' | 'rim' | 'edge' | 'profile' | 'rail' | 'foot' | 'frameColor' | 'mat'> & { ornaments: string };
+/** The tables in catalog/, as they come. */
+export interface Tables {
+  kinds: Item[];
+  sizes: (Item & { shape: ShapeId; w: number; h?: number })[];
+  moldings: (Item & { line: P2[]; thin?: boolean })[];
+  finishes: (Item & { color?: string; wood?: Wood })[];
+  carvings: (Item & { part: Place; kind: string; art: Drawing })[];
+  edges: Edge[];
+  styles: (Item & { kind: string } & Partial<Look>)[];
+  starters: ({ name: string } & Draft)[];
+  colors: { part: 'backdrop' | 'frame' | 'mat'; name: string; color: string; dark?: string }[];
+}
 
 // --- solids ------------------------------------------------------------------------
 export type Kernel = ManifoldToplevel;

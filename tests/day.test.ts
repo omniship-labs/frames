@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { apart, BACKDROPS, clock, contrast, day, deeper, next } from '../src/day.ts';
-import { COLORS } from '../src/colors.ts';
-import { STARTERS, STYLES } from '../src/catalog.ts';
+import './catalog.ts';
+import { apart, backdrops, clock, contrast, day, deeper, next } from '../src/day.ts';
+import { COLORS as ALL, STARTERS, STYLES } from '../src/catalog.ts';
+const COLORS = ALL.filter((o) => o.part === 'backdrop');
 
 const minutes = Array.from({ length: 1440 }, (_, m) => m / 60);
 test('words on the wall stay readable every minute of the day', () => {
@@ -27,7 +28,7 @@ test('any hour works, and the clock reads the local time', () => {
   assert.deepEqual(day(25), day(1)); assert.deepEqual(day(-1), day(23)); assert.equal(clock(new Date(2026, 0, 1, 18, 30)), 18.5);
 });
 test('a colour that is picked stays all day, and words on it stay readable', () => {
-  for (const { id } of BACKDROPS.slice(2)) for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark, id); assert.equal(d.wall, day(12, dark, id).wall); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${id} ${h}`); }
+  for (const { id } of backdrops().slice(2)) for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark, id); assert.equal(d.wall, day(12, dark, id).wall); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${id} ${h}`); }
   assert.equal(day(3, false, 'black').wall, '#000000'); assert.equal(day(12, false, 'blue').wall, day(12).wall); assert.deepEqual(day(9, false, 'nonsense'), day(9));
 });
 test('the picked colours are the ones that were asked for', () => {
@@ -42,11 +43,11 @@ test('the cycle visits every colour, and never lands on one like the frame itsel
   assert.notEqual(next(day(12, false, 'coral').wall, '#94d6b4'), 'mint');
 });
 test('words stay readable all the way through a fade', () => {
-  const ids = BACKDROPS.map((o) => o.id).filter((id) => id !== 'cycle');
+  const ids = backdrops().map((o) => o.id).filter((id) => id !== 'cycle');
   for (const dark of [false, true]) for (const h of [0, 7, 12]) for (const a of ids) for (const b of ids) { const was = day(h, dark, a); for (let t = 0; t <= 1; t += 0.05) { const d = day(h, dark, b, was, t); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${a} ${b} ${t}`); } assert.deepEqual(day(h, dark, b, was, 1), day(h, dark, b)); }
 });
 test('the list of colours is well formed, and each one works in both modes', () => {
-  for (const [name, light, dark] of COLORS) { assert.ok(name.trim() && [light, dark || light].every((c) => /^#[0-9a-f]{6}$/i.test(c)), `${name}: write it like '#69d2e7'`); assert.ok(contrast('#ffffff', dark || deeper(light)) >= 4.5, name); }
-  const ids = BACKDROPS.map((o) => o.id); assert.equal(new Set(ids).size, ids.length, 'two colours have the same name');
-  COLORS.forEach(([a, p], i) => COLORS.slice(0, i).forEach(([b, q]) => assert.ok(apart(p, q) > 0.015, `${a} looks the same as ${b}`)));
+  for (const { name, color: light, dark } of COLORS) { assert.ok(name.trim() && [light, dark || light].every((c) => /^#[0-9a-f]{6}$/i.test(c)), `${name}: write it like '#69d2e7'`); assert.ok(contrast('#ffffff', dark || deeper(light)) >= 4.5, name); }
+  const ids = backdrops().map((o) => o.id); assert.equal(new Set(ids).size, ids.length, 'two colours have the same name');
+  COLORS.forEach(({ name: a, color: p }, i) => COLORS.slice(0, i).forEach(({ name: b, color: q }) => assert.ok(apart(p, q) > 0.015, `${a} looks the same as ${b}`)));
 });

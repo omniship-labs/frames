@@ -72,7 +72,7 @@
 }
 .dim,
 .tag {
-  font: 600 1rem var(--head);
+  font: var(--fw-semibold) 1rem var(--font-display);
   white-space: nowrap;
 }
 .dim {
@@ -80,7 +80,7 @@
   min-height: 28px;
   padding: 0 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: var(--backdrop-ink);
   &,
   &:hover {
@@ -100,7 +100,7 @@
 }
 .tag {
   padding: 2px 9px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--backdrop-ink);
   color: var(--backdrop);
 }
@@ -120,7 +120,7 @@
   left: 14px;
   right: 14px;
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   @media @wide {
     top: 22px;
     left: 24px;
@@ -136,7 +136,7 @@
   max-width: 100%;
   display: flex;
   gap: 2px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   [data-close] & {
     background: var(--backdrop);
   } // the frame is close behind it
@@ -144,9 +144,9 @@
     min-height: 40px;
     padding: 0 15px;
     border: 0;
-    border-radius: 99px;
+    border-radius: var(--radius-pill);
     font-size: ~'min(0.9375rem, 4.4vw)';
-    font-weight: 500;
+    font-weight: var(--fw-medium);
     position: relative;
     white-space: nowrap;
     &,
@@ -168,7 +168,7 @@
     .underlined();
   }
   [aria-pressed='true'] {
-    font-weight: 700;
+    font-weight: var(--fw-bold);
     &::before {
       content: '';
       position: absolute;

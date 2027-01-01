@@ -1,57 +1,50 @@
 // The catalog and the recipe: everything a frame is made from, as plain data.
+// What changes with taste (styles, carvings, moldings, colours, sizes) comes
+// from the tables in catalog/, which `fill` puts in the lists below. What the
+// builder has to know how to make (shapes, hooks, stands) is written here.
 // A recipe is a small JSON object. It is all that gets saved or shared; the
 // 3D files are rebuilt from it. No DOM and no 3D code in here, so the page,
 // the tests and the showcase server all use the same file.
 
-import type { Draft, Four, Holds, P2, Recipe, ShapeId } from './types.ts';
+import type { Carving, Draft, Edge, Four, Holds, Item, Look, P2, Place, Recipe, ShapeId, Tables } from './types.ts';
 
 /** A list of choices from `{ id: name }`. */
 const list = <K extends string>(names: Record<K, string>) => Object.entries<string>(names).map(([id, name]) => ({ id: id as K, name }));
 
-export interface Size { id: string; name: string; w: number; h?: number }
-export const SIZES: Record<'picture' | Exclude<ShapeId, 'rect'>, Size[]> = {
-  arch: [
-    { id: 'a46', name: '4 × 6 in', w: 101.6, h: 152.4 },
-    { id: 'a57', name: '5 × 7 in', w: 127, h: 177.8 },
-    { id: 'a69', name: '6 × 9 in', w: 152.4, h: 228.6 },
-    { id: 'a810', name: '8 × 10 in', w: 203.2, h: 254 },
-  ],
-  hexagon: [
-    { id: 'hex4', name: '4 in', w: 101.6 },
-    { id: 'hex6', name: '6 in', w: 152.4 },
-    { id: 'hex8', name: '8 in', w: 203.2 },
-    { id: 'hex10', name: '10 in', w: 254.0 },
-  ],
-  heart: [
-    { id: 'hea4', name: '4 in', w: 101.6 },
-    { id: 'hea6', name: '6 in', w: 152.4 },
-    { id: 'hea8', name: '8 in', w: 203.2 },
-    { id: 'hea10', name: '10 in', w: 254.0 },
-  ],
-  picture: [
-    { id: '4x6', name: '4 × 6 in', w: 101.6, h: 152.4 },
-    { id: '5x7', name: '5 × 7 in', w: 127, h: 177.8 },
-    { id: '8x10', name: '8 × 10 in', w: 203.2, h: 254 },
-    { id: '11x14', name: '11 × 14 in', w: 279.4, h: 355.6 },
-    { id: 'sq4', name: '4 in square', w: 101.6, h: 101.6 },
-    { id: 'sq8', name: '8 in square', w: 203.2, h: 203.2 },
-    { id: 'a5', name: 'A5', w: 148, h: 210 },
-    { id: 'a4', name: 'A4', w: 210, h: 297 },
-  ],
-  oval: [
-    { id: 'o4x6', name: '4 × 6 in', w: 101.6, h: 152.4 },
-    { id: 'o5x7', name: '5 × 7 in', w: 127, h: 177.8 },
-    { id: 'o8x10', name: '8 × 10 in', w: 203.2, h: 254 },
-    { id: 'o11x14', name: '11 × 14 in', w: 279.4, h: 355.6 },
-  ],
-  circle: [
-    { id: 'r4', name: '4 in', w: 101.6, h: 101.6 },
-    { id: 'r6', name: '6 in', w: 152.4, h: 152.4 },
-    { id: 'r8', name: '8 in', w: 203.2, h: 203.2 },
-    { id: 'r10', name: '10 in', w: 254, h: 254 },
-  ],
-};
+// --- from the tables ----------------------------------------------------------------
+export type Style = Item & { kind?: string; set: Look };
+const NONE = { id: 'none', name: 'None' };
+export let KINDS: Tables['kinds'] = [];
+export let SIZES: Tables['sizes'] = [];
+export let PROFILES: Tables['moldings'] = [];
+/** Surfaces of the rails: grain cut in, or raised rows. The preview takes `color` when someone picks one and hasn't chosen a colour yet. */
+export let EDGES: Tables['finishes'] = [];
+/** Carved into the corners, and the middle of the top and side rails, and printed as part of the frame. */
+export let CARVINGS: Record<Place, Carving[]> = { corner: [], top: [], side: [] };
+/** The outer edge of the frame, carved all the way round. */
+export let RIMS: (Edge | (Item & { run?: undefined }))[] = [];
+/** One tap for a whole style, named the way frame shops name them. */
+export let STYLES: Style[] = [];
+/** The carving alone, to put on any frame. */
+export let SETS: (Item & { kind?: string; set: Pick<Look, 'ornaments' | 'crest' | 'sides' | 'rim'> })[] = [];
+/** Frames to start from. Made for the app, not sent in by anyone. */
+export let STARTERS: { name: string; recipe: Recipe }[] = [];
+export let COLORS: Tables['colors'] = [];
 
+/** Put the tables in the lists. */
+export function fill(t: Tables) {
+  const bare = { ornaments: 'none', crest: 'none', sides: 'none', rim: 'none' };
+  KINDS = t.kinds; SIZES = t.sizes; PROFILES = t.moldings; COLORS = t.colors;
+  EDGES = [{ id: 'none', name: 'Plain' }, ...t.finishes];
+  const of = (part: Place): Carving[] => [NONE, ...t.carvings.filter((o) => o.part === part)];
+  CARVINGS = { corner: of('corner'), top: of('top'), side: of('side') };
+  RIMS = [{ id: 'none', name: 'Straight' }, ...t.edges];
+  STYLES = t.styles.map(({ id, name, kind, ...set }) => ({ id, name, kind, set: { ...bare, edge: 'none', profile: DEFAULTS.profile, rail: DEFAULTS.rail, foot: DEFAULTS.foot, frameColor: DEFAULTS.frameColor, mat: 0, ...set } }));
+  SETS = [{ id: 'plain', name: 'None', set: bare }, ...STYLES.filter((o) => o.set.crest !== 'none' || o.set.rim !== 'none').map(({ id, name, kind, set: { ornaments, crest, sides, rim } }) => ({ id, name, kind, set: { ornaments, crest, sides, rim } }))];
+  STARTERS = t.starters.map(({ name, ...recipe }) => ({ name, recipe: clean({ ...DEFAULTS, ...recipe }) }));
+}
+
+// --- what the builder knows how to make -----------------------------------------------
 const TALL: Record<string, number> = { circle: 1, hexagon: Math.sqrt(3) / 2, heart: (3 / Math.SQRT2 + 1) / (2 + Math.SQRT2) };
 export const SHAPES = list({ rect: 'Rectangle', oval: 'Oval', circle: 'Circle', arch: 'Arch', hexagon: 'Hexagon', heart: 'Heart' }).map((o) => ({ ...o, tall: TALL[o.id] as number | undefined }));
 /** The shapes that can hold something. `tall` is the height of a shape that has only one size, for each 1 across. */
@@ -73,29 +66,7 @@ export function cells({ many = '1x1', between = 0, w, h }: { many?: string; betw
   return { cols, rows, at, w: cols * px - between, h: rows * py - between };
 }
 
-export const PROFILES = list({ scoop: 'Scoop', ogee: 'Classic', palace: 'Palace', swan: 'Swan', round: 'Round', step: 'Stepped', bevel: 'Bevel', flat: 'Flat', panel: 'Panel', band: 'Sunk band', reverse: 'Reverse' });
-
 export const CORNERS = list({ square: 'Square', round: 'Rounded', cut: 'Cut', scoop: 'Scoop', deco: 'Deco step', block: 'Block', disc: 'Disc', clover: 'Clover', diamond: 'Diamond' });
-
-// Each of these is a whole set: corners, top and sides.
-const THEMES = { lotus: 'Lotus', peacock: 'Peacock', jharokha: 'Jharokha', tanjore: 'Tanjore', gothic: 'Gothic', celtic: 'Celtic', venetian: 'Venetian', tulip: 'Folk tulips', lily: 'Lily', deco: 'Art deco', vineyard: 'Vineyard', seaside: 'Seaside', woodland: 'Woodland', night: 'Night sky', meadow: 'Meadow', winter: 'Winter', pets: 'Pets' };
-
-// Carved into the corners, printed as part of the frame.
-export const ORNAMENTS = list({ none: 'None', leaf: 'Leaves', fan: 'Fan', bloom: 'Bloom', star: 'Stars', heart: 'Hearts', bead: 'Beads', regency: 'Regency', royal: 'Royal', acanthus: 'Acanthus', filigree: 'Filigree', rose: 'Roses', ...THEMES });
-
-// Carved into the middle of the top rail.
-export const CRESTS = list({ none: 'None', sunrise: 'Sunrise', crown: 'Crown', laurel: 'Laurel', ears: 'Cat ears', bow: 'Bow', moon: 'Moon', heart: 'Heart', regency: 'Regency', royal: 'Royal', fleur: 'Fleur-de-lis', shell: 'Shell', roses: 'Roses', ...THEMES });
-
-// Carved into the middle of the left and right rails.
-export const SIDES = list({ none: 'None', regency: 'Regency', royal: 'Royal', gem: 'Jewel', shell: 'Shell', rose: 'Rose', laurel: 'Laurel', bead: 'Beads', ...THEMES });
-
-// The outer edge of the frame, carved all the way round.
-export const RIMS = list({ none: 'Straight', scrolls: 'Scrolls and flowers' });
-
-// Surfaces of the rails: grain cut in, or raised rows. `tint` is the colour the preview
-// takes when someone picks one and hasn't chosen a colour yet.
-const TINTS: Record<string, string> = { oak: '#c79a62', walnut: '#7a5138', pine: '#e2c08c', barn: '#8d8b86', marble: '#e8e6e1' };
-export const EDGES = list({ none: 'Plain', oak: 'Oak', walnut: 'Walnut', pine: 'Pine', barn: 'Barnwood', marble: 'Marble', reeded: 'Reeded', diamond: 'Diamond', pearl: 'Pearls', rope: 'Rope', leaf: 'Leaf row', egg: 'Egg and dart', scroll: 'Vine scroll', duo: 'Rope and pearls', vine: 'Leaf band and pearls', key: 'Greek key', ridge: 'Flutes', line: 'Lines' }).map((o) => ({ ...o, tint: TINTS[o.id] }));
 
 export const STANDS = list({ hang: 'Hang', lean: 'Lean', both: 'Both' });
 
@@ -113,54 +84,6 @@ export const FITS = list({ snug: 'Snug', normal: 'Normal', loose: 'Loose' });
 export const GAPS = { snug: 0.15, normal: 0.22, loose: 0.32 };
 
 export const BEDS = [180, 220, 256, 300, 350].map((id) => ({ id, name: `${id} mm` }));
-
-/** The kinds of carving and whole looks, so a list shows a handful at a time. */
-export const GROUPS = [
-  { id: 'simple', name: 'Simple', has: ['modern', 'gallery', 'traditional', 'vintage', 'rustic', 'leaf', 'fan', 'bloom', 'star', 'heart', 'bead', 'sunrise', 'crown', 'laurel', 'ears', 'bow', 'moon', 'gem'] },
-  { id: 'classic', name: 'Classic', has: ['antique', 'baroque', 'regency', 'royal', 'rococo', 'rosy', 'acanthus', 'filigree', 'rose', 'roses', 'fleur', 'shell'] },
-  { id: 'india', name: 'India', has: ['peacock', 'lotus', 'jharokha', 'tanjore'] },
-  { id: 'europe', name: 'Europe', has: ['gothic', 'celtic', 'venetian', 'tulip', 'lily', 'deco'] },
-  { id: 'nature', name: 'Nature', has: ['vineyard', 'seaside', 'woodland', 'night', 'meadow', 'winter', 'pets'] },
-];
-export const groupOf = (id = '') => GROUPS.find((g) => g.has.includes(id))?.id;
-
-// One tap for a whole style, named the way frame shops name them.
-const BARE = { ornaments: 'none', crest: 'none', sides: 'none', rim: 'none', mat: 0 };
-const set = (ornaments: string, crest = ornaments, sides = crest) => ({ ...BARE, ornaments, crest, sides });
-const look = (id: string, name: string, carving: typeof BARE, edge: string, profile: string, rail: number, foot: Recipe['foot'], frameColor: string) => ({ id, name, set: { ...carving, edge, profile, rail, foot, frameColor } });
-export type Style = ReturnType<typeof look>;
-export const STYLES = [
-  look('modern', 'Modern', BARE, 'none', 'flat', 20, 'block', '#2b2b2f'),
-  look('gallery', 'Gallery', { ...BARE, mat: 25.4 }, 'none', 'flat', 20, 'open', '#2b2b2f'),
-  look('traditional', 'Traditional', BARE, 'pearl', 'ogee', 24, 'open', '#7a5138'),
-  look('vintage', 'Vintage', BARE, 'duo', 'scoop', 26, 'scroll', '#c9a24a'),
-  look('rustic', 'Rustic', BARE, 'barn', 'flat', 26, 'block', '#8d8b86'),
-  look('regency', 'Regency', set('regency'), 'pearl', 'scoop', 26, 'scroll', '#f4f1ea'),
-  look('royal', 'Royal', set('royal'), 'rope', 'palace', 26, 'scroll', '#c9a24a'),
-  look('antique', 'Antique', BARE, 'vine', 'band', 30, 'scroll', '#c9a24a'),
-  look('baroque', 'Baroque', { ...BARE, rim: 'scrolls' }, 'pearl', 'panel', 23, 'scroll', '#bf9748'),
-  look('rococo', 'Rococo', set('acanthus', 'shell', 'shell'), 'scroll', 'swan', 26, 'scroll', '#c9a24a'),
-  look('rosy', 'Rose garden', set('rose', 'roses', 'rose'), 'leaf', 'ogee', 26, 'open', '#e7a9b4'),
-  look('lotus', 'Lotus', set('lotus'), 'none', 'scoop', 26, 'scroll', '#e58aa0'),
-  look('peacock', 'Peacock', set('peacock'), 'rope', 'ogee', 26, 'open', '#17807e'),
-  look('jharokha', 'Jharokha', set('jharokha'), 'pearl', 'flat', 28, 'block', '#c9764a'),
-  look('tanjore', 'Tanjore', set('tanjore'), 'pearl', 'palace', 28, 'scroll', '#c9a24a'),
-  look('gothic', 'Gothic', set('gothic'), 'none', 'bevel', 26, 'block', '#6f7680'),
-  look('celtic', 'Celtic', set('celtic'), 'none', 'flat', 26, 'block', '#2f6b4a'),
-  look('venetian', 'Venetian', set('venetian'), 'pearl', 'swan', 28, 'scroll', '#a9432f'),
-  look('tulip', 'Folk tulips', set('tulip'), 'none', 'flat', 24, 'open', '#3c6fb0'),
-  look('lily', 'Lily', set('lily'), 'none', 'swan', 26, 'scroll', '#6f8f5a'),
-  look('deco', 'Art deco', set('deco'), 'none', 'flat', 26, 'block', '#3f9184'),
-  look('vineyard', 'Vineyard', set('vineyard'), 'none', 'ogee', 26, 'open', '#6d3b5e'),
-  look('seaside', 'Seaside', set('seaside'), 'rope', 'round', 26, 'open', '#8cc3cf'),
-  look('woodland', 'Woodland', set('woodland'), 'oak', 'flat', 26, 'block', '#7a5138'),
-  look('night', 'Night sky', set('night'), 'none', 'scoop', 26, 'open', '#4c5db4'),
-  look('meadow', 'Meadow', set('meadow'), 'none', 'round', 26, 'open', '#e8b63c'),
-  look('winter', 'Winter', set('winter'), 'none', 'bevel', 26, 'open', '#dfe8ee'),
-  look('pets', 'Pets', set('pets'), 'none', 'round', 26, 'block', '#d98a4e'),
-];
-/** The carving alone, to put on any frame. */
-export const SETS = [{ id: 'plain', name: 'None', set: { ornaments: 'none', crest: 'none', sides: 'none', rim: 'none' } }, ...STYLES.filter((o) => o.set.crest !== 'none' || o.set.rim !== 'none').map(({ id, name, set: { ornaments, crest, sides, rim } }) => ({ id, name, set: { ornaments, crest, sides, rim } }))];
 
 /** The smallest and largest of each size, in mm. */
 export const LIMITS = {
@@ -210,9 +133,9 @@ export function clean(input: unknown): Recipe {
     v: 1, holds, shape, w, h, many, between,
     rail: num(r.rail, LIMITS.rail, d.rail), cover: num(r.cover, LIMITS.cover, d.cover),
     extra: num(r.extra, LIMITS.extra, 0), relief: num(r.relief, LIMITS.relief, d.relief),
-    profile: pick(PROFILES, r.profile, d.profile),
-    corners: four(CORNERS, r.corners, 'square'), ornaments: four(ORNAMENTS, r.ornaments, 'none'),
-    crest: pick(CRESTS, r.crest, 'none'), sides: pick(SIDES, r.sides, 'none'), rim: pick(RIMS, r.rim, 'none'), edge: pick(EDGES, r.edge, 'none'),
+    profile: pick(PROFILES, r.profile, pick(PROFILES, d.profile, PROFILES[0].id)),
+    corners: four(CORNERS, r.corners, 'square'), ornaments: four(CARVINGS.corner, r.ornaments, 'none'),
+    crest: pick(CARVINGS.top, r.crest, 'none'), sides: pick(CARVINGS.side, r.sides, 'none'), rim: pick(RIMS, r.rim, 'none'), edge: pick(EDGES, r.edge, 'none'),
     mat: ['screen', 'object', 'stand'].includes(holds) || !((r.mat as number) >= 4) ? (many === '1x1' ? 0 : 25.4) : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
     pane: holds === 'cloth' || holds === 'stand' ? 0 : num(r.pane, LIMITS.pane, 0), thick: holds === 'cloth' ? num(r.thick, LIMITS.cloth, CLOTH.thick) : holds === 'stand' ? num(r.thick, LIMITS.own, STAND.thick) : num(r.thick, LIMITS.thick, d.thick),
     room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : holds === 'object' ? num(r.room, LIMITS.deep, OBJECT.room) : 0, inside: pick(INSIDES, r.inside, 'plain'),
@@ -221,28 +144,3 @@ export function clean(input: unknown): Recipe {
     frameColor: color(r.frameColor, d.frameColor),
   };
 }
-
-const all = (x: string): Four<string> => [x, x, x, x];
-
-/** Frames to start from. Made for the app, not sent in by anyone. */
-const START: { name: string; recipe: Draft }[] = [
-  { name: 'Gallery', recipe: { profile: 'ogee', frameColor: '#f4f1ea' } },
-  { name: 'Drawing room', recipe: { foot: 'scroll', profile: 'scoop', ornaments: all('regency'), crest: 'regency', sides: 'regency', edge: 'pearl', rail: 26, frameColor: '#f24e1e' } },
-  { name: 'Salon', recipe: { foot: 'scroll', profile: 'panel', rim: 'scrolls', edge: 'pearl', rail: 23, frameColor: '#bf9748' } },
-  { name: 'Museum', recipe: { foot: 'open', profile: 'flat', rail: 20, mat: 38.1, w: 127, h: 177.8, frameColor: '#2b2b2f' } },
-  { name: 'Family wall', recipe: { foot: 'block', profile: 'flat', rail: 20, many: '2x2', w: 101.6, h: 152.4, mat: 38.1, frameColor: '#7a5138', edge: 'walnut' } },
-  { name: 'Keepsake box', recipe: { holds: 'object', ...OBJECT, w: 177.8, h: 177.8, inside: 'pegs', profile: 'ogee', rail: 22, edge: 'none', matColor: '#e9dfc8', frameColor: '#7a5138' } },
-  { name: 'Throne', recipe: { foot: 'scroll', profile: 'palace', corners: all('block'), ornaments: all('royal'), crest: 'royal', sides: 'royal', edge: 'rope', relief: 5, rail: 26, frameColor: '#c9a24a' } },
-  { name: 'Cameo', recipe: { foot: 'scroll', shape: 'oval', profile: 'ogee', crest: 'roses', sides: 'rose', edge: 'leaf', rail: 26, frameColor: '#e7a9b4' } },
-  { name: 'Porthole', recipe: { shape: 'circle', w: 152.4, h: 152.4, profile: 'round', edge: 'rope', frameColor: '#4f7fa8' } },
-  { name: 'Chapel', recipe: { foot: 'open', shape: 'arch', w: 127, h: 177.8, profile: 'ogee', crest: 'laurel', edge: 'oak', rail: 24, frameColor: '#b98a55' } },
-  { name: 'Honeycomb', recipe: { foot: 'open', shape: 'hexagon', w: 152.4, profile: 'bevel', edge: 'line', rail: 20, frameColor: '#e0a63a' } },
-  { name: 'Sweetheart', recipe: { foot: 'scroll', shape: 'heart', w: 152.4, profile: 'round', edge: 'pearl', rail: 22, frameColor: '#d9566b' } },
-  { name: 'Cabin', recipe: { foot: 'block', profile: 'bevel', edge: 'walnut', frameColor: '#7a5138' } },
-  { name: 'Speakeasy', recipe: { foot: 'step', profile: 'step', corners: all('deco'), ornaments: all('fan'), frameColor: '#17403a' } },
-  { name: 'Garden', recipe: { foot: 'scroll', profile: 'swan', corners: all('scoop'), ornaments: all('leaf'), crest: 'laurel', sides: 'laurel', rail: 24, frameColor: '#7d9a78' } },
-  { name: 'Whiskers', recipe: { profile: 'round', corners: all('round'), crest: 'ears', edge: 'pearl', frameColor: '#2b2b2f' } },
-  { name: 'Barn', recipe: { foot: 'easel', profile: 'flat', edge: 'barn', rail: 26, mat: 25.4, matColor: '#e9dfc8', frameColor: '#8d8b86' } },
-  { name: 'Clubhouse', recipe: { profile: 'flat', corners: all('clover'), edge: 'ridge', frameColor: '#c8452f' } },
-];
-export const STARTERS = START.map((s) => ({ name: s.name, recipe: clean({ ...DEFAULTS, ...s.recipe }) }));

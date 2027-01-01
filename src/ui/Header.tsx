@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { BACKDROPS, day } from '../day.ts';
+import { backdrops, day } from '../day.ts';
 import { hourNow } from './backdrop.ts';
 import './Header.less';
 import { useApp } from './state.ts';
@@ -15,7 +15,7 @@ export function Header() {
     id === 'time'
       ? pie(['#ef927b', '#93c6e6'])
       : id === 'cycle'
-        ? pie(BACKDROPS.slice(2, -1).map((o) => wall(o.id)))
+        ? pie(backdrops().slice(2, -1).map((o) => wall(o.id)))
         : wall(id);
   return (
     <>
@@ -32,7 +32,7 @@ export function Header() {
         </button>
       </header>
       <div id="behind" popover="auto" role="group" aria-label="Backdrop" ref={menu}>
-        {BACKDROPS.map(({ id, name }) => (
+        {backdrops().map(({ id, name }) => (
           <button
             key={id}
             type="button"

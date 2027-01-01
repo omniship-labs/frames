@@ -6,7 +6,11 @@
 //   POST /frames            { name, by?, recipe } -> waits for approval
 //   GET  /review            waiting frames            (needs the review key)
 //   POST /review/<id>       { ok: true | false }      (needs the review key)
-import { clean } from '../src/catalog.ts';
+import { clean, fill, STYLES } from '../src/catalog.ts';
+import { fetchCatalog } from '../src/load.ts';
+
+/** The same tables as the page has, fetched once. */
+const catalog = async (site = 'https://frames.omniship.dev') => { if (!STYLES.length) fill(await fetchCatalog(new URL('/catalog/index.json', site))); };
 
 const MAX = 4000; const PER_DAY = 10; const ALL_DAY = 500; const PAGE = 60;
 const text = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, n) : '');
@@ -41,6 +45,7 @@ export default {
       const n = await db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(who = ?), 0) AS mine FROM frames WHERE day = ?').bind(who, day).first() || { n: 0, mine: 0 };
       if (n.mine >= PER_DAY || n.n >= ALL_DAY) return say({ error: 'That is plenty for today. Try again tomorrow.' }, 429);
       await db.prepare("UPDATE frames SET who = '' WHERE day < ? AND who <> ''").bind(day).run();
+      await catalog(env.SITE);
       const r = await db.prepare('INSERT INTO frames (name, maker, recipe, state, day, who) VALUES (?, ?, ?, 0, ?, ?)').bind(name, text(b.by, 30), JSON.stringify(clean(b.recipe)), day, who).run();
       return say({ id: r.meta.last_row_id, waiting: true }, 201);
     }

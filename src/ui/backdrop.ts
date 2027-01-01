@@ -1,6 +1,6 @@
 // The backdrop: one flat colour behind everything, that moves on as you choose and as time passes.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { BACKDROPS, clock, type Day, day, next } from '../day.ts';
+import { backdrops, clock, type Day, day, next } from '../day.ts';
 import { backdrop } from '../store.ts';
 
 const dusk = matchMedia('(prefers-color-scheme: dark)');
@@ -26,7 +26,7 @@ const asked = /^(\d{1,2}):(\d\d)$/.exec(new URLSearchParams(location.search).get
 export const hourNow = () => (asked ? +asked[1] + +asked[2] / 60 : clock());
 
 export function useBackdrop(frame: string) {
-  const [behind, setBehind] = useState(() => BACKDROPS.find((o) => o.id === backdrop.get())?.id ?? 'cycle');
+  const [behind, setBehind] = useState(() => backdrops().find((o) => o.id === backdrop.get())?.id ?? 'cycle');
   const night = useNight();
   const lit = useRef(useState(() => day(hourNow(), night, behind === 'cycle' ? 'time' : behind))[0]); // what is on show, for the light in the 3D view
   const [paper, setPaper] = useState(lit.current);

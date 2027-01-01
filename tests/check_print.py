@@ -16,9 +16,15 @@ from shapely import Polygon, unary_union
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else 'out'); slicer = shutil.which('prusa-slicer')
 
-SEEN = Path(os.environ.setdefault('SEEN_PLATES', '') or tempfile.mkdtemp())  # plates already sliced: many frames share a back or a fit test
+# What has passed before, as empty files named by hash: many frames share a back, and most changes leave most frames alone.
+# A change to this file makes everything new again.
+SEEN = Path(os.environ.setdefault('SEEN_PLATES', '') or tempfile.mkdtemp()); SEEN.mkdir(parents=True, exist_ok=True)
+RULES = Path(__file__).read_bytes() + (shutil.which('prusa-slicer') or '').encode()
+def mark(*data): return SEEN / hashlib.sha1(RULES + b''.join(data)).hexdigest()
 
 def check(case):
+    whole = mark(*(f.read_bytes() for f in sorted(case.rglob('*')) if f.is_file()))
+    if whole.exists(): return f'{case.name:18} same as before', []
     bad = []; gcode = Path(tempfile.mkdtemp()) / 'plate.gcode'
     want = json.loads((case / 'expect.json').read_text()); bed = json.loads((case / 'stl/my-frame.json').read_text())['bed']
     worst = 0
@@ -49,7 +55,7 @@ def check(case):
     if slicer:
         n = 0
         for f in sorted([*(case / 'stl/plates').iterdir(), *(case / 'stl').glob('fit-test*.stl')]):
-            key = SEEN / hashlib.sha1(f.read_bytes() + str(bed).encode()).hexdigest(); n += 1
+            key = mark(f.read_bytes(), str(bed).encode()); n += 1
             if key.exists(): continue
             def cut(infill):
                 r = subprocess.run([slicer, '-g', str(f), '-o', str(gcode), '--dont-arrange', '--center', f'{bed/2},{bed/2}', '--bed-shape', f'0x0,{bed}x0,{bed}x{bed},0x{bed}', '--max-print-height', '250',
@@ -66,6 +72,7 @@ def check(case):
             else: key.touch()
             gcode.unlink(missing_ok=True)
         line += f'  {n} plates sliced'
+    if not bad: whole.touch()
     return line, bad
 
 

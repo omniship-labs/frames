@@ -1,6 +1,7 @@
 // What someone saves stays in their browser, and comes back as it was.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import './catalog.ts';
 import { clean } from '../src/catalog.ts';
 
 const shelf = (start: Record<string, string>, full = false) => { const m = new Map(Object.entries(start)); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { if (full) throw new Error('full'); m.set(k, String(v)); }, removeItem: (k: string) => m.delete(k) }; };

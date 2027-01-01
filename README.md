@@ -51,9 +51,10 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 
 | File | What it does |
 |---|---|
-| `src/catalog.ts` | The catalog, the limits, and `clean()`, which turns anything into a valid recipe |
-| `src/ornaments.ts` | The ornament shapes, as 2D outlines that get raised |
-| `src/mouldings.ts`, `src/grain.ts` | The shape of the rail, and the grain cut into it |
+| `catalog/` | Styles, carvings, moldings, finishes, sizes and colors: tables with a row for each, read when the page opens. To add one, add a row. Its README says how, and how to move them to a service |
+| `src/catalog.ts`, `src/load.ts` | Puts the tables in place, with the limits, and `clean()`, which turns anything into a valid recipe |
+| `src/ornaments.ts` | The steps that carvings are drawn with, as 2D outlines that get raised |
+| `src/mouldings.ts`, `src/grain.ts` | The rail at its real size, and the grain cut into it |
 | `src/measures.ts` | What every detail measures, and where the Measure view draws it |
 | `src/geometry.ts` | Recipe in, solid parts out. All the printing and locking decisions are here |
 | `src/shapes.ts` | The outlines that are not rectangles, and how far out or in they go |
@@ -64,9 +65,8 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/worker.ts`, `src/engine.ts` | Run the geometry off the main thread |
 | `src/scene/` | The 3D view, in React Three Fiber. `Scene.tsx` puts it together, and `view.ts` says where things stand and where to look from |
 | `src/ui/` | The screens. Each component has its styles next to it in a `.less` file, `steps/` has the questions, and `state.ts` what they share |
-| `src/ui/base.less` | All colours, sizes and fonts, as tokens at the top |
+| `src/ui/base.less` | frames' own colours, as tokens at the top. Fonts, text sizes, spacing and corners are OmniShip's, from [design-beacon](https://github.com/omniship-labs/design-beacon) |
 | `src/day.ts` | The colours of the backdrop and the light on the frame, from the time of day, one that stays, or a cycle that moves on as you choose |
-| `src/colors.ts` | The list of backdrop colours. Add a line with a name and a hex code to add one |
 | `src/store.ts` | Saved frames (this browser) and the showcase client |
 | `showcase/` | The showcase server: a small Cloudflare Worker and database |
 | `vite.config.ts`, `_headers` | The build, and the site's security policy |
@@ -90,6 +90,9 @@ warning. (The slicer also calls a solid layer over its own sparse infill a long
 bridge, so that one is checked again with solid infill.)
 
     npm run files && python3 tests/check_print.py out
+
+On GitHub that runs on one machine, and only for frames whose files have changed since
+they last passed.
 
 Or one frame: `node tests/write-files.ts out throne`.
 

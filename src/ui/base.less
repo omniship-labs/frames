@@ -2,24 +2,22 @@
   url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
 @import 'mixins';
 
-// Every color, size and font is a token here. The backdrop's own colors come from
-// the time of day (day.ts); the ones below only hold until it has run.
+// Fonts, weights, text sizes, spacing and corners are OmniShip's own tokens, from
+// @omniship-labs/design-beacon. The colors here are frames' own, on top of them.
+// The backdrop's come from the time of day (day.ts); the ones below only hold until it has run.
 :root {
   color-scheme: light dark;
   --backdrop: light-dark(#93c6e6, #2a6fa8);
   --backdrop-ink: light-dark(#0b1220, #fff);
-  --panel: light-dark(#fff, #161616);
-  --ink: light-dark(#0e1726, #fafafa);
+  --panel: light-dark(var(--osl-white), #161616);
+  --ink: light-dark(var(--osl-ink), #fafafa);
   --soft: light-dark(#4b596b, #bdbdbd);
   --line: light-dark(#76869a, #858585);
   --hair: light-dark(#dde5ee, #333);
   --tint: light-dark(#edf3f9, #262626);
-  --sel: light-dark(#0e1726, #fafafa);
-  --on-sel: light-dark(#fff, #161616);
+  --sel: var(--ink);
+  --on-sel: var(--panel);
   --beacon: light-dark(#c43a0e, #ff7d57);
-  --font: 'IBM Plex Sans', system-ui, sans-serif;
-  --head: 'Space Grotesk', 'IBM Plex Sans', system-ui, sans-serif;
-  --r: 12px;
 
   &[data-theme='light'] {
     color-scheme: light;
@@ -53,7 +51,7 @@ body {
   margin: 0;
   background: var(--panel);
   color: var(--ink);
-  font: 1rem/1.45 var(--font);
+  font: 1rem/1.45 var(--font-sans);
   overflow: hidden;
 }
 [hidden] {
@@ -66,18 +64,18 @@ body {
 }
 
 h2 {
-  font: 700 clamp(1.625rem, 3vw, 2.125rem)/1.1 var(--head);
+  font: var(--fw-bold) clamp(1.625rem, 3vw, 2.125rem)/1.1 var(--font-display);
   letter-spacing: -0.01em;
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   text-wrap: balance;
 }
 h2 + p {
   margin-top: -4px !important;
 }
 h3 {
-  font-size: 1rem;
-  margin: 20px 0 8px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  margin: 20px 0 var(--space-2);
+  font-weight: var(--fw-semibold);
 }
 .note {
   .quiet();
@@ -91,9 +89,9 @@ select {
 }
 button {
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--line);
-  border-radius: var(--r);
+  border-radius: var(--radius-md);
   background: var(--panel);
   cursor: pointer;
   &:hover {
@@ -104,12 +102,12 @@ button {
   &,
   &:hover {
     .chosen();
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
   }
 }
 .go {
   .chosen();
-  font: 600 1.0625rem var(--head);
+  font: var(--fw-semibold) 1.0625rem var(--font-display);
   &:hover {
     background: var(--sel);
     filter: brightness(1.25);
@@ -118,7 +116,7 @@ button {
 .big {
   min-height: 54px;
   font-size: 1.125rem;
-  padding: 0 24px;
+  padding: 0 var(--space-5);
 }
 @media (forced-colors: active) {
   [aria-pressed='true'],
@@ -153,11 +151,11 @@ main {
   left: 12px;
   top: -80px;
   z-index: 9;
-  padding: 12px 18px;
-  border-radius: var(--r);
+  padding: var(--space-3) 18px;
+  border-radius: var(--radius-md);
   background: var(--sel);
   color: var(--on-sel);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   &:focus {
     top: 12px;
   }

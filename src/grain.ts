@@ -7,12 +7,12 @@
 /** Small repeatable random numbers, so a frame looks the same every time. */
 export function random(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-import type { P2, P3 } from './types.ts';
+import { EDGES } from './catalog.ts';
+import type { P2, P3, Wood } from './types.ts';
 
 const W = 0.52; // half width at the face
 const { sin, exp, abs, min, max, PI } = Math;
 
-interface Wood { gap: number; wave: number; knots: number; pores: number; run: number; crack?: number }
 function wood(len: number, half: number, rnd: () => number, { gap, wave, knots, pores, run, crack }: Wood) {
   const f = [0.021 + rnd() * 0.01, 0.047 + rnd() * 0.02]; const ph = [rnd() * 6.3, rnd() * 6.3]; const eyes: P3[] = [];
   if (knots) for (let x = -len / 2 + 25 + rnd() * 40; x < len / 2 - 20; x += knots * (0.7 + rnd() * 0.7)) eyes.push([x, (rnd() - 0.5) * half * 0.9, 1.3 + rnd() * 0.9]);
@@ -66,23 +66,21 @@ function key(len: number, half: number) {
   return out;
 }
 
-const WOOD: Record<string, Wood> = {
-  oak: { gap: 1.95, wave: 0.55, knots: 0, pores: 34, run: 74 },
-  walnut: { gap: 2.25, wave: 1.7, knots: 105, pores: 0, run: 88 },
-  barn: { gap: 2.7, wave: 0.7, knots: 84, pores: 0, run: 150, crack: 3 },
-  pine: { gap: 3, wave: 1, knots: 62, pores: 0, run: 120 },
-};
+const woodOf = (kind: string) => EDGES.find((o) => o.id === kind)?.wood;
 
 /** Grooves for a strip `len` long and 2 * half wide. */
 export function grain(kind: string, len: number, half: number, seed: number): P3[][] {
   const rnd = random(seed * 7919 + 17);
-  if (WOOD[kind]) return wood(len, half, rnd, WOOD[kind]);
+  const w = woodOf(kind); if (w) return wood(len, half, rnd, w);
   if (kind === 'marble') return marble(len, half, rnd);
   if (kind === 'reeded') { const n = max(2, Math.round((half * 2) / 2.5)); return Array.from({ length: n + 1 }, (_, i) => long(len, -half + (2 * half * i) / n)); }
   if (kind === 'diamond') return diamond(len, half); if (kind === 'key') return key(len, half);
   return [];
 }
-export const GRAINS = ['oak', 'walnut', 'pine', 'barn', 'marble', 'reeded', 'diamond', 'key'];
+/** Finishes cut in as grooves. The woods are in catalog/finishes.json. */
+export const grained = (kind: string) => !!woodOf(kind) || ['marble', 'reeded', 'diamond', 'key'].includes(kind);
+/** Finishes that stand out in rows. */
+export const ROWS = ['pearl', 'rope', 'leaf', 'egg', 'scroll', 'duo', 'vine'];
 
 /** A closed mesh from its points and triangles, turned inside out if that is what it takes to have its inside inside. */
 export function closed(pos: number[], tri: number[]) {

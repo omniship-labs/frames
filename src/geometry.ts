@@ -11,13 +11,13 @@
 
 import type { CrossSection } from 'manifold-3d';
 import { cells, clean, GAPS } from './catalog.ts';
-import { closed, grain, GRAINS, gutter } from './grain.ts';
+import { closed, grain, grained, gutter, ROWS } from './grain.ts';
 import { mark } from './mark.ts';
 import { measures } from './measures.ts';
 import { heightAt, moulding } from './mouldings.ts';
 import { outlineOf } from './shapes.ts';
 import { stand } from './stand.ts';
-import { circle, CORNER_ART, CREST_ART, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, SIDE_ART, edgeArt } from './ornaments.ts';
+import { carving, circle, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, edgeArt } from './ornaments.ts';
 import type { Built, Cap, Four, Group, Info, Keep, Kernel, Latch, Mark, Measure, Mesh, P2, P3, Part, Plan, Print, Recipe, Solid } from './types.ts';
 
 const EDGE = 1.4; // how thick the frame is right at the picture
@@ -38,7 +38,6 @@ const BOARD = 8; // how deep the board under a cloth is
 const FACE = 2; // and its flat front
 const RIM = 2.4; // and the wall round it
 const MARK = 0.4; // how deep the maker's mark is pressed into the back
-const ROWS = ['pearl', 'rope', 'leaf', 'egg', 'scroll', 'duo', 'vine'];
 const TAB = 13.5; // and its height
 const BED_EDGE = 4; // rim of the print bed kept for a 3 mm brim
 // A standard keyhole for a #6 or #8 screw: the head goes in the round end and
@@ -92,8 +91,9 @@ export function plan(input: unknown): Plan {
     const lobes = p.corners.map((c) => (LOBED.includes(c) ? lobeReach(rail) : 0));
     const free = rail - p.cover - R; // rail width beside the back
     // Ornament scale: as wide as the rail likes, as long as the sides allow.
-    const long = Math.max(0, ...p.ornaments.map((o) => (CORNER_ART[o] ? reachOf(CORNER_ART[o]()) + 2 : 0)));
-    const topL = CREST_ART[p.crest] ? reachOf(CREST_ART[p.crest]()) + 2 : 0; const sideL = SIDE_ART[p.sides] ? reachOf(SIDE_ART[p.sides]()) + 2 : 0;
+    const room = (art?: Mark[]) => (art ? reachOf(art) + 2 : 0);
+    const long = Math.max(0, ...p.ornaments.map((o) => room(carving('corner', o))));
+    const topL = room(carving('top', p.crest)); const sideL = room(carving('side', p.sides));
     const roomX = p.shape === 'hexagon' ? f!.flat!(G) - rail / 2 : round ? 1.1 * (OX - rail / 2) : OX - rail / 2; const straight = p.shape === 'arch' ? (f!.spring! + OB) / 2 : 0; const roomY = straight ? straight * 0.9 : round ? 1.1 * (OY - rail / 2) : OY - rail / 2;
     const s = Math.max(0.6, Math.min(1.5, rail / 20, roomX / (long + topL || 1), roomY / (long + sideL || 1)));
     const groups = placeArt({ corners: p.ornaments, crest: p.crest, sides: p.sides, OX, OY, mid: rail / 2, s, round: round && p.shape !== 'hexagon', bow: f?.bow, sideY: straight ? f!.spring! - straight : 0 });
@@ -425,7 +425,7 @@ export function build(M: Kernel, input: unknown): Built {
         return [0.22, 0.78].map((v) => { const u = v * rail; const z = heightAt(d.shape, u); const c = (g: number) => inset(d, u - g, 113).flat(); const top = Math.min(lift(u, 1), z) - 0.5; if (f) return t(union(loft([[G - u + 1.1, top, 113], [G - u + 1, z, 113], [G - u + 0.2, z + 1, 113]])).subtract(union(loft([[G - u - 1.1, top - 0.1, 113], [G - u - 1, z, 113], [G - u - 0.2, z + 1.1, 113]])))); const out = hull([...at(c(1.1), top), ...at(c(1), z), ...at(c(0.2), z + 1)]); const inn = hull([...at(c(-1.1), top - 0.1), ...at(c(-1), z), ...at(c(-0.2), z + 1.1)]); return t(out.subtract(inn)); });
       }
       const flute = p.edge === 'ridge';
-      if (!flute && !GRAINS.includes(p.edge)) return [];
+      if (!flute && !grained(p.edge)) return [];
       const list: Solid[] = []; const u0 = rail / 2; const half = rail / 2 - 1.1; const rows = [[0, 1, OX, OY], [0, -1, OX, OY], [1, 0, OY, OX], [-1, 0, OY, OX]];
       if (flute) { // hollows across the rail
         const a = 0.3 * rail; const b = 0.8 * rail; const step = 5.2; const across = (to: (u: number) => P3) => gouge([a, a + 1.6, (a + b) / 2, b - 1.6, b].map((u, i): P3 => [u, 0, i % 4 ? 1.35 : 0.4]), to, 1);

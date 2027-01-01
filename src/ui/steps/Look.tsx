@@ -1,6 +1,6 @@
 // How the frame looks.
 import { useState } from 'react';
-import { CRESTS, DEFAULTS, EDGES, ORNAMENTS, PROFILES, RIMS, SETS, SIDES, STYLES } from '../../catalog.ts';
+import { CARVINGS, DEFAULTS, EDGES, PROFILES, RIMS, SETS, STYLES } from '../../catalog.ts';
 import type { Four } from '../../types.ts';
 import { Choose, Looks, Picks, Slide, Sorted, wear } from '../fields.tsx';
 import { CrestIcon, EdgeIcon, type Icon, OrnamentIcon, ProfileIcon, RimIcon, SideIcon } from '../icons.tsx';
@@ -43,8 +43,8 @@ export function Finish() {
   } = useApp();
   // A wood brings its own color, unless someone has picked one.
   const pick = (edge: string) => {
-    const plain = frameColor === DEFAULTS.frameColor || EDGES.some((x) => x.tint === frameColor);
-    change({ edge, ...(plain ? { frameColor: EDGES.find((x) => x.id === edge)?.tint || DEFAULTS.frameColor } : {}) });
+    const plain = frameColor === DEFAULTS.frameColor || EDGES.some((x) => x.color === frameColor);
+    change({ edge, ...(plain ? { frameColor: EDGES.find((x) => x.id === edge)?.color || DEFAULTS.frameColor } : {}) });
   };
   return (
     <>
@@ -66,7 +66,7 @@ function Corners() {
   const now = spot !== 'all' ? ornaments[spot] : ornaments.every((x) => x === ornaments[0]) ? ornaments[0] : undefined;
   return (
     <>
-      <Sorted of={ORNAMENTS} now={now}>
+      <Sorted of={CARVINGS.corner} now={now}>
         {(list) => (
           <Picks
             className="tiles"
@@ -104,10 +104,10 @@ const Sort = ({
 }: {
   k: 'crest' | 'sides';
   label: string;
-  of: typeof CRESTS | typeof SIDES;
+  of: typeof CARVINGS.top;
   Icon: Icon;
 }) => (
-  <Sorted<{ id: string; name: string }> of={of} now={useApp().recipe[k]}>
+  <Sorted of={of} now={useApp().recipe[k]}>
     {(list) => <Choose k={k} label={label} of={list} Icon={Icon} />}
   </Sorted>
 );
@@ -128,10 +128,10 @@ export function Carving() {
         />
       ),
     ],
-    crest: ['Top', () => <Sort k="crest" label="Top" of={CRESTS} Icon={CrestIcon} />],
+    crest: ['Top', () => <Sort k="crest" label="Top" of={CARVINGS.top} Icon={CrestIcon} />],
     ...(r.shape === 'hexagon'
       ? {}
-      : { sides: ['Sides', () => <Sort k="sides" label="Sides" of={SIDES} Icon={SideIcon} />] }),
+      : { sides: ['Sides', () => <Sort k="sides" label="Sides" of={CARVINGS.side} Icon={SideIcon} />] }),
     ...(round(r) ? {} : { ornaments: ['Corners', () => <Corners />] }),
     rim: [
       'Edge',

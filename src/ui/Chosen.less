@@ -3,7 +3,7 @@
 // A strip of tabs on a phone, all of them in view on a computer.
 #steps {
   .list();
-  padding: 14px 12px 6px;
+  padding: 14px var(--space-3) 6px;
   display: flex;
   gap: 6px;
   overflow-x: auto;
@@ -19,7 +19,7 @@
     justify-items: start;
     width: 100%;
     min-height: 52px;
-    padding: 6px 4px 4px;
+    padding: 6px var(--space-1) var(--space-1);
     border: 0;
     border-top: 3px solid var(--hair);
     border-radius: 0;
@@ -34,16 +34,16 @@
     border-color: var(--line);
   }
   b {
-    font: 600 0.9375rem var(--font);
+    font: var(--fw-semibold) 0.9375rem var(--font-sans);
     color: var(--ink);
   }
   [aria-current] {
     border-color: var(--ink);
     color: var(--ink);
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
   }
   @media @wide {
-    padding: 10px 22px 8px;
+    padding: 10px 22px var(--space-2);
   }
   @media @large {
     display: grid;

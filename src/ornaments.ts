@@ -1,5 +1,5 @@
 // Ornament shapes as 2D outlines. Each is raised into a rounded heap on the
-// front of the frame.
+// front of the frame. What each carving is made of is in catalog/carvings.json.
 //
 // A shape is one of
 //   { poly }        a convex outline, counter-clockwise
@@ -15,8 +15,9 @@
 //
 // Everything here was drawn for this app from general historical motifs.
 
+import { CARVINGS, RIMS } from './catalog.ts';
 import type { Outline, Ride, Spot } from './shapes.ts';
-import type { Cap, Four, Group, Mark, Move, P2, P3 } from './types.ts';
+import type { Cap, Drawing, Four, Group, Mark, Move, P2, P3, Place, Step } from './types.ts';
 
 export const circle = (cx: number, cy: number, r: number, n = 40) => Array.from({ length: n }, (_, i): P2 => {
   const a = (i / n) * Math.PI * 2 + 0.043 + (n % 11) * 0.0017; // turned a touch, so no two outlines share a point
@@ -109,48 +110,6 @@ const crown = (): Mark[] => [
 ];
 const beads = (list: P2[], y = 0) => list.map(([x, r]) => dot(x, y, r, 20));
 
-/** What each kind of carving is made of. */
-type Art = Record<string, () => Mark[]>;
-export const CORNER_ART: Art = {
-  leaf: () => [...both([[4, 15], [13, 13.6], [22, 12]].flatMap(([u, l]) => [petal(u + 3.4, 3, l, 7, 0.6), petal(u + 3.4, -3, l, 7, -0.6)]).concat([petal(33, 0, 13, 6.4, 0)])), dot(0, 0, 5, 30)],
-  fan: () => [...Array.from({ length: 7 }, (_, k) => ray((k / 6) * (PI / 2), 6, k % 2 ? 19 : 25, 2.9)), dot(0, 0, 6.6, 36)],
-  bloom: () => [...Array.from({ length: 6 }, (_, k) => { const a = (k * PI) / 3 + PI / 12; return petal(6.6 * cos(a), 6.6 * sin(a), 11.4, 8, a + PI); }), dot(0, 0, 3.8, 26), ...both([petal(19, 2, 12, 6.6, 0.35), petal(28, -1.4, 10, 5.6, -0.3)])],
-  star: () => [...star(0, 0, 11, (5 * PI) / 4), ...both([...star(20, 0, 6.4, 0), ...star(33, 0, 4.6, 0)])],
-  heart: () => [...heart(0, 0, 9, PI * 0.75), ...both([...heart(20, 0, 5.6, 0), ...heart(32, 0, 4.4, 0)])],
-  bead: () => [dot(0, 0, 8.4, 44), ...both(beads([[13.5, 4], [21.4, 3.55], [28.4, 3.1], [34.6, 2.65]]))],
-  regency: () => [...both([...put(scroll(25, 3.4), 8, 0.6), petal(16.5, -5.2, 9, 4.4, -0.35), petal(24, 5, 8, 4, 0.3), ...beads([[40.5, 2.2], [45.4, 1.8]], 0.4)]), ...put(palmette(16), 2.6, 2.6, (3 * PI) / 4)],
-  royal: () => [...both([...put(acanthus(27, 3, 5), 9, 0), jewel(42, 0, 4, 3.2), ...beads([[48.4, 1.8]])]), ...put(fleur(21), 4.6, 4.6, (3 * PI) / 4)],
-  acanthus: () => [...both(put(acanthus(38, 7, 6), 3, 0)), ...on([...put(palmette(11, 5, 1.2, 0.32), 2, 2, (3 * PI) / 4)])],
-  filigree: () => [...both([...put(scroll(20, 4.4, 1.3, 4.4), 4, 1.4), ...put(scroll(13, -3.4, 1.25, 3.4), 27, 0.4), ...curve([9, -2.4], [14, -8], [20, -7], [22, -4.4], 1.15, 1.15, 6), ...beads([[45.4, 1.8]])]), ...on(put(gem(5.2, 5.2), 0, 0)), ...both(curve([-1, -4], [2, -9.4], [8, -9.6], [10.5, -6.6], 1.2, 1.2, 6))],
-  rose: () => [...both([petal(13.5, 4, 13, 6.6, 0.5), petal(13.5, -4, 13, 6.6, -0.5), ...put(rose(5.4), 25, 0, 0.4), petal(34.5, 2.2, 9.6, 5, 0.35), petal(34.5, -2.2, 9.6, 5, -0.35)]), ...on(rose(10))],
-};
-
-export const CREST_ART: Art = {
-  sunrise: () => [...Array.from({ length: 9 }, (_, k) => ray((k / 8) * PI, 7, k % 2 ? 15.5 : 21, 2.7)), poly(circle(0, 0, 9, 48).map(([x, y]) => [x, Math.max(-3.4, y)]))],
-  crown: () => [...[[-13, 14, 7], [0, 20, 7.6], [13, 14, 7]].flatMap(([x, h, w]) => [slab([[x - w, 1], [x + w, 1], [x * 1.14, h]]), dot(x * 1.14, h, 3, 24)]), { ...slab(rect(-20.5, -4.6, 20.5, 3.4)), on: 1 }],
-  laurel: () => [...twin([6, 13, 20, 27].flatMap((u, j) => { const y = j * j * 0.5; const a = 0.2 + j * 0.13; return [petal(u + 1.6, y + 3, 12.6, 6, a + 0.6), petal(u + 2.4, y - 2.8, 12.6, 6, a - 0.5)]; })), dot(0, 0, 4.6, 30)],
-  ears: () => twin([slab([[29, 1], [7, 1], ...circle(21.5, 23, 1.8, 14)]), { ...poly([[24, 6.4], [13.6, 6.4], ...circle(20.6, 16.4, 0.9, 10)]), on: 1 }]),
-  bow: () => [...twin([poly([[6, 0], [2, -2], ...circle(13, -9, 2.2, 14)]), poly([[1, -2.4], [1, 2.4], ...circle(18, 5.4, 5.4, 26), ...circle(18, -3.4, 4.4, 26)])]), dot(0, 0, 5, 30)],
-  moon: () => [{ poly: circle(0, 5, 12, 60), bite: circle(6, 9.4, 9.6, 52) }, ...twin([...star(22, 0, 6.6), ...star(34, 0, 4.4)])],
-  heart: () => [...heart(0, 3.4, 12), ...heart(-20, 0, 6), ...heart(20, 0, 6)],
-  regency: () => [...twin([...put(scroll(20, 3.6), 9, 0), petal(15.5, -5.2, 9, 4.4, -0.3), petal(21, 5.4, 9, 4.4, 0.35), ...beads([[36.4, 2.1], [41, 1.7]])]), ...put(palmette(23, 9, 1.42, 0.22), 0, -3)],
-  royal: () => [...twin([...put(fleur(15), 28.5, -2.4), ...curve([19, -5], [23, -8.4], [31, -8.4], [35.5, -4.6], 1.25, 1.25, 6), ...beads([[40, 1.9]], -1)]), ...put(crown(), 0, -2)],
-  shell: () => [...twin([...put(scroll(17, 3.2), 13, -1.6), petal(18.4, 4.6, 9, 4.6, 0.5), ...beads([[36.6, 2]], -1.4)]), ...put(shell(20, 9), 0, -3)],
-  roses: () => [...twin([petal(13.5, 6, 13, 6.4, 0.6), petal(12.5, -5, 11, 5.6, -0.5), ...put(rose(6.8), 22, 0, 0.5), petal(32.4, 2.4, 10.6, 5.4, 0.35), petal(32.2, -2.8, 9.6, 4.8, -0.4)]), ...on(put(rose(11), 0, 3))],
-  fleur: () => [...twin([...put(scroll(22, 3.4), 10, -1.4), petal(17, 5, 9, 4.4, 0.4), jewel(38, -1.4, 3.6, 2.9)]), ...put(fleur(27), 0, -2.6)],
-};
-
-// Middle of the left and right rails.
-export const SIDE_ART: Art = {
-  bead: () => [dot(0, 0, 5.6, 32), ...twin(beads([[9.6, 3.2], [16.2, 2.8], [22, 2.4]]))],
-  laurel: () => [...twin([5, 11.6, 18].flatMap((u) => [petal(u + 1.6, 3, 11.4, 5.6, 0.55), petal(u + 1.6, -3, 11.4, 5.6, -0.55)])), dot(0, 0, 4.2, 28)],
-  regency: () => [...twin([...put(scroll(14, 3), 6.4, -0.6, 0, 1), ...beads([[26, 1.9]])]), ...put(palmette(14, 7), 0, -2.6)],
-  royal: () => [...twin([...curve([6, -4.4], [10, -8], [18, -6], [21, -1], 1.6, 1.25, 8), ...volute(17.4, 0.4, 3.6, -0.2, 1), jewel(27, -0.6, 3.4, 2.8)]), ...put(fleur(18), 0, -3.4)],
-  gem: () => [...Array.from({ length: 14 }, (_, i) => dot(9.6 * cos((i * PI) / 7), 7.6 * sin((i * PI) / 7), 1.55, 14)), ...twin([jewel(16.6, 0, 3.6, 3), ...beads([[22.6, 1.8]])]), ...gem(6.6, 4.8)],
-  shell: () => [...twin([...put(scroll(12, 2.6, 1.4, 3.6), 8.6, -1.4), ...beads([[26, 1.9]], -1)]), ...put(shell(13.5, 7), 0, -3)],
-  rose: () => [...twin([petal(11.4, 3.2, 11.4, 5.6, 0.45), petal(11.4, -3.2, 11.4, 5.6, -0.45), petal(20.4, 0, 9.4, 4.8, 0)]), ...on(rose(8))],
-};
-
 // --- themes ---------------------------------------------------------------------
 const lens = (cx: number, cy: number, len: number, wid: number, ang: number, n = 9) => { // a leaf with a point at both ends, starting at (cx, cy)
   const q = [...Array.from({ length: n }, (_, i) => [(len * i) / (n - 1), (wid / 2) * sin((PI * i) / (n - 1))]), ...Array.from({ length: n - 2 }, (_, i) => [len * (1 - (i + 1) / (n - 1)), (-wid / 2) * sin((PI * (i + 1)) / (n - 1))])];
@@ -179,7 +138,9 @@ const grapes = (r: number, rows = 4) => Array.from({ length: rows }, (_, i) => A
 const vineleaf = (r: number) => [...[-2.1, -1.05, 0, 1.05, 2.1].map((a, i) => lens(0, 0, r * [0.75, 0.95, 1.12, 0.95, 0.75][i], r * 0.62, PI / 2 - a)), ...on([-1.05, 0, 1.05].map((a) => line([0, 0], [sin(a) * r * 0.74, cos(a) * r * 0.74], 0.75, 0.6)))];
 const butterfly = (r: number) => [...twin([petal(r * 0.5, r * 0.34, r * 0.98, r * 0.66, 0.62 + PI), petal(r * 0.38, -r * 0.34, r * 0.7, r * 0.52, -0.75 + PI), ...on([dot(r * 0.6, r * 0.42, r * 0.15, 14), dot(r * 0.44, -r * 0.4, r * 0.11, 12)]), ...curve([0, r * 0.4], [r * 0.08, r * 0.7], [r * 0.2, r * 0.86], [r * 0.34, r * 0.9], 0.7, 0.8, 5)]), ...on([line([0, r * 0.42], [0, -r * 0.5], r * 0.1, r * 0.07)], 2)];
 const daisy = (r: number, n = 9) => [...Array.from({ length: n }, (_, i) => { const a = (i * 2 * PI) / n; return petal(r * 0.62 * cos(a), r * 0.62 * sin(a), r * 0.76, r * 0.42, a + PI); }), ...on([dot(0, 0, r * 0.3, 20)])];
-const out45 = (3 * PI) / 4; // from the corner towards the picture is up the page here
+const crescent = (a: [number, number, number, number], b: [number, number, number, number]): Mark => ({ poly: circle(...a), bite: circle(...b) });
+const knot = () => weave((t) => { const a = t * 6 * PI; const r = 6.4 + 3 * cos((4 * a) / 3); return [r * cos(a + 0.4), r * sin(a + 0.4), sin((4 * a) / 3)]; }, 72, 1.25);
+const trefoil = () => weave((t) => { const a = t * 2 * PI; return [4.3 * (sin(a) + 2 * sin(2 * a)), 4.3 * (cos(a) - 2 * cos(2 * a)) + 5, -sin(3 * a)]; }, 54, 1.6);
 const braid = (x0: number, x1: number, h: number, w: number, turns: number) => [0, 1].flatMap((k) => weave((t) => { const a = PI * (turns * t + k); return [x0 + (x1 - x0) * t, h * sin(a), cos(a) * (Math.floor(turns * t + 0.5) % 2 ? 1 : -1) * (k ? 1 : 1)]; }, turns * 6, w));
 
 const feather = (l: number) => [...curve([0, 0], [l * 0.3, l * 0.1], [l * 0.55, -l * 0.08], [l * 0.72, 0], 1.3, 1.12, 7), ...[0.2, 0.36, 0.52].flatMap((t) => [1, -1].map((s) => lens(l * t, 0, l * 0.24, l * 0.09, s * 0.6))), petal(l * 0.82, 0, l * 0.42, l * 0.34, PI), ...on([dot(l * 0.86, 0, l * 0.115, 18)]), ...on([dot(l * 0.88, 0, l * 0.055, 12)], 2)];
@@ -195,91 +156,47 @@ const cscroll = (l: number, h: number, w = 1.7) => [...curve([0, 0], [l * 0.1, h
 const tulip = (h: number) => [...[-0.34, 0.34].map((a) => lens(sin(a) * h * 0.1, h * 0.28, h * 0.72, h * 0.34, PI / 2 - a)), ...on([lens(0, h * 0.26, h * 0.66, h * 0.32, PI / 2)]), line([0, 0], [0, h * 0.4], 1.25), ...[-1, 1].map((s) => lens(0, 0, h * 0.52, h * 0.17, PI / 2 - s * 0.95))];
 const bird = (l: number) => [petal(0, 0, l * 0.62, l * 0.4, 0.25 + PI), dot(l * 0.3, l * 0.2, l * 0.145, 20), cut([[l * 0.4, l * 0.27], [l * 0.4, l * 0.13], [l * 0.6, l * 0.17]]), poly([[-l * 0.16, l * 0.06], [-l * 0.16, -l * 0.12], [-l * 0.62, -l * 0.04], [-l * 0.56, l * 0.18]]), ...on([petal(-l * 0.04, l * 0.02, l * 0.36, l * 0.19, 0.5 + PI), dot(l * 0.32, l * 0.22, l * 0.04, 10)])];
 
-Object.assign(CORNER_ART, {
-  peacock: () => [...both([...put(feather(26), 9, 0.4, 0.04), ...beads([[39.6, 1.9], [44, 1.6]])]), ...put(peacock(14), 2.4, 2.4, out45)],
-  jharokha: () => [...both([...put(jali(5.2), 18.4, 0), ...put(jali(4.4), 28.6, 0), ...put(lotus(5.6), 35.4, 0, -PI / 2).slice(0, 5), dot(12, 0, 1.5), dot(23.6, 0, 1.4), dot(33.6, 0, 1.4)]), ...daisy(7.4, 12), ...on(ring(0, 0, 3.4, 0.9, 14))],
-  tanjore: () => [...both([jewel(17, 0, 4.4, 3.9), ...on([]), ...beads([[23.4, 1.7]]), ...put(gem(4.2, 3.4), 29.2, 0), ...beads([[35.2, 1.7]]), jewel(40, 0, 3.2, 2.8), ...[13.6, 20.4, 26, 32.6].flatMap((x) => [dot(x, 3.9, 1.2, 12), dot(x, -3.9, 1.2, 12)])]), ...gemring(6, 6, 12)],
-  venetian: () => [...both([...put(cscroll(20, 7.6), 8, -3.6), ...put(cscroll(15, -6), 25, 3), ...beads([[43.2, 2], [47.8, 1.6]]), petal(18, 1.4, 9, 4.2, 0.2)]), ...on(gem(7.4, 7.4))],
-  tulip: () => [...both([...put(heart(0, 0, 4.4), 21, 0, -PI / 2), ...put(tulip(12.5), 27.4, 0, -PI / 2), ...beads([[14.6, 1.7]])]), ...put(tulip(20), 5.4, 5.4, out45)],
-  lotus: () => [...both([...put(paisley(17), 15, 0.6, -PI / 2 + 0.25), ...put(lotus(8.5), 31, 0, -PI / 2), ...beads([[42.6, 1.8]])]), ...put(lotus(17), 0.8, 0.8, out45)],
-  seaside: () => [...both([...put(shell(7.4, 7), 17.5, 2.4, PI), ...put(starfish(5.4), 28.6, 0, 0.3), ...beads([[36.4, 2], [41.2, 1.6]])]), ...starfish(11.5, PI / 4)],
-  woodland: () => [...both([...put(oakleaf(24), 6, 0.5, 0.06), ...put(acorn(10), 34.5, -0.4, PI / 2, 1)]), ...on(put(acorn(15), 6.2, 6.2, out45 + PI))],
-  night: () => [...both([...star(18.5, 1.6, 5, 0.3), ...star(28.6, -2.2, 3.7, 0), ...beads([[36, 1.6]], 1.6)]), { poly: circle(0, 0, 9.6, 54), bite: circle(4.6, 4.6, 7.9, 48) }],
-  lily: () => [...both([...curve([5, -1], [16, -9], [24, 6], [36, -1.4], 1.7, 1.15, 13), ...volute(36, 1.6, 3.2, -PI / 2, 1, 1.15), ...curve([14, -3.6], [18, -8], [26, -8.6], [30, -5.4], 1.15, 1.15, 7), lens(21, 1.4, 11, 4.4, 0.5)]), ...put(lily(19), 1, 1, out45)],
-  deco: () => [...both([[9, 7.4], [15.4, 6], [21.4, 4.6], [27.2, 3.2]].map(([u, h], i) => slab(rect(u, -h, u + 4.6 - i * 0.4, h))).concat([jewel(36.4, 0, 3.6, 3.2)])), ...Array.from({ length: 5 }, (_, k) => ray((k / 4) * (PI / 2), 2, k % 2 ? 8 : 10.5, 2)), dot(-1, -1, 6.2, 36)],
-  gothic: () => [...both([...put(foil(6, 4, 0), 20, 0), ...on([jewel(20, 0, 1.9, 1.9)]), jewel(28.6, 0, 2.6, 2.6), ...put(foil(4.6, 3, 0), 36, 0)]), ...foil(11.5, 4, 0), ...on([jewel(0, 0, 3, 3)])],
-  celtic: () => [...both([...braid(13.5, 36, 3.1, 1.25, 4), dot(37.2, 0, 2.3, 18)]), ...weave((t) => { const a = t * 6 * PI; const r = 6.4 + 3 * cos((4 * a) / 3); return [r * cos(a + 0.4), r * sin(a + 0.4), sin((4 * a) / 3)]; }, 72, 1.25)],
-  pets: () => [...both([...put(paw(5.2), 17, 2.2, -PI / 2 + 0.3), ...put(paw(5.2), 28, -2.2, -PI / 2 - 0.2), ...beads([[36.4, 1.9]])]), ...put(paw(10.6), 0.6, 0.6, out45)],
-  winter: () => [...both([...put(fir(15), 8.6, 2.4, 0.32), ...put(fir(13), 9.4, -3, -0.28), ...on([dot(10.6, -0.4, 2.1), dot(13.8, 0.4, 1.8)]), ...put(flake(5.6), 29.4, 0, 0)]), ...flake(10.4)],
-  vineyard: () => [...both([...curve([5, 0], [14, -8], [22, 7], [33, 0], 1.35, 1.15, 12), ...put(vineleaf(7.2), 21.6, 1.2, -PI / 2 + 0.5), ...volute(33.4, 2.8, 2.9, -PI / 2, 1, 1.15)]), ...on(put(grapes(2.5, 4), 3.6, 3.6, out45))],
-  meadow: () => [...both([...put(daisy(5.6), 17.4, 1, 0.2), ...put(butterfly(6.4), 30, 0, -PI / 2 + 0.3), lens(22.4, 1, 8, 3.4, 0.5), ...beads([[39.6, 1.7]])]), ...daisy(9.6, 11)],
-});
-Object.assign(CREST_ART, {
-  peacock: () => [...twin([...put(feather(26), 17.4, -4.2, 0.12), ...put(lotus(8), 13.6, -5.4, -0.3)]), ...put(peacock(27), 0, -4)],
-  jharokha: () => [...twin([slab(rect(11.6, -7, 34, -4.4)), ...put(dome(4.8, 12.6), 17.6, -4.4), ...put(dome(3.9, 10), 28.6, -4.4), dot(23.2, -2.6, 1.5), line([9.2, -5], [9.2, 5.6], 1.3), dot(36.6, -5.6, 1.7)]), slab(rect(-11, -7, 11, -4.6)), ...put(cusped(7.2, 11, 7, 1.15), 0, -3.4), ...put(lotus(6.4), 0, -3.8), slab(rect(-12.6, 7.4, 12.6, 10)), ...put(dome(9, 19), 0, 9.8)].map((e) => remap(e, ([x, y]) => [x * 1.1, y * 1.1 + 1.4], 1.1)),
-  tanjore: () => [...twin([...curve([11, -4], [18, 9], [28, 6], [27, -1], 1.7, 1.3, 11), ...volute(23.8, -1.4, 3.4, 0, -1, 1.2), ...put(gem(3.6, 3), 17.4, -3.4), jewel(33.4, -2.6, 3.6, 3.1), ...beads([[39, 1.7]], -2.8), petal(24.6, 8.6, 8, 4, 0.3)]), ...put(gemring(8.4, 9.6, 18), 0, 4), ...on([jewel(0, 18.6, 2.6, 3.6)])],
-  venetian: () => [...twin([...put(cscroll(22, 10), 6.6, -3.4, 0.1), ...put(cscroll(15.4, -6), 25.4, 0.2, -0.12), ...beads([[43, 2]], -1.4), petal(17.4, 8, 11, 5, 0.3), lens(27, 4, 8, 3.6, 0.7)]), ...on(put(gemring(7.6, 9.2, 16), 0, 3.4)), ...put(palmette(9.5, 5), 0, 13.6)],
-  tulip: () => [...twin([...put(bird(17), 19, 2.4).map((e) => remap(e, ([x, y]) => [38 - x, y])), ...put(tulip(12), 33.4, -5.4, -0.5)]), ...put(heart(0, 0, 7.4), 0, 0.6), ...put(tulip(14.5), 0, 7.6)],
-  lotus: () => [...twin([...put(paisley(18), 18, -4.4, 0.5), ...put(lotus(9.5), 30.5, -4.6, -0.2), ...beads([[39.6, 1.8]], -3)]), ...put(lotus(27), 0, -5.4)],
-  seaside: () => [...twin([...put(wave(17, 11), 10, -3.4), ...put(wave(13, 8), 25.4, -3.6), ...beads([[41, 1.8]], -4)]), ...on(put(starfish(14.5), 0, 4.4))],
-  woodland: () => [...twin([...put(oakleaf(25), 4, -1, 0.42), ...put(oakleaf(20), 13, -4.6, 0), ...on(put(acorn(12), 25, -6.4, -0.4))]), ...on(put(acorn(19), 0, -4))],
-  night: () => [...twin([...star(20.4, 3.4, 5.8, PI / 2 + 0.2), ...star(30.4, -1.8, 4.2, PI / 2), ...beads([[37.6, 1.6]], 0.6)]), ...put(planet(8.8), 0, 5)],
-  lily: () => [...twin([...curve([3, -4], [14, -11], [20, 8], [33, -1], 2, 1.2, 14), ...volute(33.6, -4.2, 3.4, PI / 2, -1, 1.2), ...curve([11, -4.6], [16, -9], [24, -8.4], [27, -4.4], 1.15, 1.15, 7), lens(18.6, 1.6, 12, 4.8, 0.62), ...put(lily(11), 9, 0, -0.75)]), ...put(lily(28), 0, -5)],
-  deco: () => [...twin([[5.4, 20], [10.8, 15.5], [16.2, 11], [21.6, 7], [27, 3.6]].map(([x, h]) => slab([[x - 2, -7], [x + 2.2, -7], [x + 2.2, h - 1.6], [x - 2, h]])).concat([jewel(34.4, -2.4, 3.6, 3.2)])), { ...slab([[-2.9, -7.6], [2.9, -7.6], [2.9, 23], [0, 26.5], [-2.9, 23]]), on: 1 }, ...on([jewel(0, 1, 2, 5)], 2)],
-  gothic: () => [...twin([...put(cusp(6, 14, 1.3), 14.4, -6), ...put(foil(4.6, 3, PI / 2), 14.4, 0), ...put(cusp(4.6, 10, 1.2), 26.4, -6), jewel(26.4, -2, 1.9, 3), jewel(35.4, -3.4, 2.8, 2.8)]), ...cusp(8.6, 21, 1.5).map((e) => remap(e, ([x, y]) => [x, y - 6])), ...foil(6.4, 4, 0).map((e) => remap(e, ([x, y]) => [x, y + 2.2])), ...put(fleur(8.5), 0, 16.4)],
-  celtic: () => [...twin([...braid(12.4, 33, 3.4, 1.3, 4), dot(34.4, 0, 2.4, 18)].map((e) => remap(e, ([x, y]) => [x, y - 2.4]))), ...weave((t) => { const a = t * 2 * PI; return [4.3 * (sin(a) + 2 * sin(2 * a)), 4.3 * (cos(a) - 2 * cos(2 * a)) + 5, -sin(3 * a)]; }, 54, 1.6)],
-  pets: () => [...twin([...put(bone(20), 24.6, -2.6, 0.12)]), ...put(paw(14.5), 0, 4)],
-  winter: () => [...twin([...put(fir(22), 10, 0.6, 0.34), ...put(fir(19), 11, -4.8, -0.06), ...on([dot(12, -1.6, 2.4), dot(15.4, 0.4, 2)])]), ...on(put(flake(14.5), 0, 4.6))],
-  vineyard: () => [...twin([...put(vineleaf(10.5), 13.4, 1.4, -0.6), ...curve([14, -2], [22, -8], [27, 4], [35, -2.4], 1.3, 1.15, 10), ...volute(35, -4.8, 2.8, PI / 2, -1, 1.15), ...put(grapes(2, 3), 25.4, 3.4)]), ...on(put(grapes(3.1, 5), 0, 13))],
-  meadow: () => [...twin([...put(daisy(7), 19, -0.6, 0.3), ...put(daisy(4.8), 30.4, -2.4), lens(23, -4, 9, 3.6, -0.2), lens(11, -3.6, 9, 3.8, 0.2)]), ...on(put(butterfly(17.5), 0, 4.4))],
-});
-Object.assign(SIDE_ART, {
-  peacock: () => [...twin(put(feather(19), 6, 0)), ...put(peacock(12.5), 0, -4.4)],
-  jharokha: () => [...twin([...put(jali(4.8), 13.4, 0), ...put(jali(3.9), 22.8, 0)]), ...daisy(7.6, 10), ...on(ring(0, 0, 3.4, 0.9, 12))],
-  tanjore: () => [...twin([jewel(14, 0, 3.6, 3.2), ...beads([[19.4, 1.6]]), ...put(gem(3.2, 2.7), 24.4, 0)]), ...gemring(5.4, 4.8, 12)],
-  venetian: () => [...twin([...put(cscroll(15, 6), 6, -2.6), ...beads([[24.6, 1.9]])]), ...on(gem(6, 5.4))],
-  tulip: () => [...twin(put(tulip(15.5), 6.2, 0, -PI / 2)), ...put(heart(0, 0, 5.4), 0, 0.4)],
-  lotus: () => [...twin([...put(paisley(11.5), 12.4, -0.6, -PI / 2 + 0.3), ...beads([[25.4, 1.8]])]), ...put(lotus(13.5), 0, -5)],
-  seaside: () => [...twin([...put(shell(6.6, 7), 12.6, -2.4), ...beads([[21.4, 2], [26, 1.6]])]), ...starfish(8.8)],
-  woodland: () => [...twin(put(oakleaf(20), 4, 0, 0)), ...on(put(acorn(12), 0, -6.4))],
-  night: () => [...twin([...star(12, 0, 4.6, 0), ...beads([[19, 1.8]]), ...star(24.6, 0, 3.2, 0)]), { poly: circle(0, 0, 7.4, 48), bite: circle(3.4, 2.6, 5.9, 44) }],
-  lily: () => [...twin([...curve([2, -3.6], [9, -8], [13, 6], [22, 0], 1.5, 1.15, 10), ...volute(22, -2.6, 2.6, PI / 2, -1, 1.12)]), ...put(lily(14.5), 0, -5.4)],
-  deco: () => [...twin([[7, 6.6], [12, 5], [16.8, 3.4]].map(([x, h]) => slab(rect(x - 1.9, -h, x + 1.9, h))).concat([jewel(23.4, 0, 3, 2.6)])), ...on([jewel(0, 0, 3.8, 8)])],
-  gothic: () => [...twin([...put(foil(4.6, 4), 12.4, 0), jewel(20.6, 0, 2.6, 2.6)]), ...foil(8, 4, 0), ...on([jewel(0, 0, 2.2, 2.2)])],
-  celtic: () => [...braid(-20, 20, 3.6, 1.35, 7), ...twin([dot(21.4, 0, 2.4, 18)])],
-  pets: () => [...put(bone(21), 0, 0), ...twin(put(paw(4.6), 18.4, 0, -PI / 2))],
-  winter: () => [...twin([...put(fir(14), 7.4, 0, 0), ...on([dot(8, 0, 1.9)])]), ...on(flake(8))],
-  vineyard: () => [...twin([...put(vineleaf(7.4), 11.4, -0.4, -PI / 2), ...beads([[22.6, 1.8]])]), ...on(put(grapes(2.1, 4), 0, 4.6))],
-  meadow: () => [...twin([...put(daisy(5), 14.6, 0), ...beads([[23, 1.7]])]), ...butterfly(9)],
-});
-
 // --- a carved edge ------------------------------------------------------------
 // The edge of the frame itself: (0, 0) is on the outer edge, x along it, y outwards.
 // `run` is one length of it, from the middle of a side towards a corner.
 const frond = (x: number, y: number, l: number, a: number, w = 0.42) => [petal(x + (l * cos(a)) / 2, y + (l * sin(a)) / 2, l, l * w, a + PI)];
 const blossom = (r: number, n = 6) => [...fold(r, n, PI / 2, 0.6, 0.42, 0.42), ...on(fold(r, n, PI / 2 + PI / n, 0.36, 0.28, 0.3)), ...on([dot(0, 0, r * 0.2, 18)], 2)];
-const scrollRun = () => [
-  ...curve([1, -4.4], [3, 6.4], [13, 10.6], [17.2, 3.6], 1.7, 1.35, 12, 0.6), ...volute(14.2, 2.6, 3.1, 0.35, -1, 1.35), // a C that curls back under itself
-  ...on([...frond(4.2, 0.8, 9, 2.0, 0.56), ...frond(7.6, 3.6, 8.6, 1.62, 0.6), ...frond(11.4, 4.6, 7.8, 1.05, 0.58)]),
-  ...curve([15.4, -4.6], [22, -7], [27, 1], [33, 3.4], 1.75, 1.3, 11, 0.4), ...volute(33.6, 0.4, 3, PI / 2, -1, 1.3), // and an S that runs on from it
-  ...on([...frond(19.6, -5, 9.6, 1.3, 0.56), ...frond(23.6, -3.4, 10.4, 0.92, 0.54), ...frond(19.6, -5.4, 8, -0.06, 0.46)]), dot(18.8, 0.6, 1.4, 12),
-];
-export const EDGE_ART: Record<string, { long: number; run: () => Mark[]; corner: number; middle: number; flower: () => Mark[]; centre: () => Mark[] }> = {
-  scrolls: { long: 38, run: scrollRun, corner: 9.4, middle: 10, flower: () => put(blossom(8.8), -1.6, -1.6), centre: () => [...put(blossom(8.2), 0, 0.4), ...twin([...frond(5, -3, 9, 0.02, 0.5), ...frond(4.6, 1.6, 8.8, 0.72, 0.56)])] },
+
+// --- drawings from the catalog --------------------------------------------------
+// A drawing is a list of steps, and a step is a name from here with its numbers, like ["petal", 7, 3, 15, 7, 0.6].
+// `on`, `put`, `twin`, `both` and `first` take a drawing first. A shape of its own can stand in place of a step.
+const STEPS: Record<string, (...a: never[]) => Mark | Mark[]> = {
+  poly, slab, cut, dot, petal, star, heart, ray, curve, volute, scroll, palmette, fleur, acanthus, fold, rose, shell, gem, jewel, crown, beads, lens,
+  line, ring, paisley, lotus, starfish, wave, oakleaf, acorn, planet, lily, cusp, foil, paw, bone, flake, fir, grapes, vineleaf, butterfly, daisy,
+  crescent, knot, trefoil, braid, feather, peacock, cusped, dome, jali, gemring, cscroll, tulip, bird, frond, blossom,
 };
+const AROUND: Record<string, (list: Mark[], ...a: never[]) => Mark[]> = { on, put, twin, both, first: (list, n: never) => list.slice(0, n) };
+function draw(art: Drawing): Mark[] {
+  if (typeof art[0] !== 'string') return (art as Step[]).flatMap((e) => (Array.isArray(e) ? draw(e) : [e]));
+  const [name, ...a] = art as [string, ...never[]];
+  if (Object.hasOwn(AROUND, name)) return AROUND[name](draw(a[0]), ...(a.slice(1) as never[]));
+  if (!Object.hasOwn(STEPS, name)) throw new Error(`No step is called ${name}`);
+  return [STEPS[name](...a)].flat();
+}
+const drawn = new WeakMap<Drawing, Mark[]>();
+/** The shapes of a drawing. Each is worked out once. */
+export function marks(art: Drawing) { let m = drawn.get(art); if (!m) drawn.set(art, (m = draw(art))); return m; }
+/** The carving called `id` for the corners, the top or the sides. */
+export const carving = (part: Place, id: string) => { const row = CARVINGS[part].find((o) => o.id === id); return row?.art && marks(row.art); };
+
 /**
  * The carving that makes up the edge, all the way round. `skip` is where a stand
  * holds the bottom: nothing is carved there. Each shape gets a `lean`: which way
  * the frame is, and how far, so it can grow out of the frame as it prints.
  */
 export function edgeArt(name: string, { OX, OY, s, skip = [], f = null, G = 0 }: { OX: number; OY: number; s: number; skip?: P2[]; f?: Outline | null; G?: number }): Group[] {
-  const E = EDGE_ART[name]; if (!E || f?.lobe) return []; const out: Group[] = []; const far = (q: P2[], k: number) => Math.max(...q.map((v) => v[k])); const near = (q: P2[], k: number) => Math.min(...q.map((v) => v[k]));
+  const E = RIMS.find((o) => o.id === name); if (!E?.run || f?.lobe) return []; const out: Group[] = []; const far = (q: P2[], k: number) => Math.max(...q.map((v) => v[k])); const near = (q: P2[], k: number) => Math.min(...q.map((v) => v[k]));
   const side = (O: number) => { // one side of the frame, O long from its middle to its corner
     const free = O / s - E.corner - E.middle; const n = Math.max(1, Math.round(free / E.long)); const by = Math.min(1.3, free / n / E.long);
-    const run = free < E.long * 0.62 ? [] : twin(Array.from({ length: n }, (_, i) => E.run().map((e) => remap(e, ([x, y]) => [E.middle + (x + 0.5 + i * E.long) * by, y]))).flat());
-    return { list: [...run, ...E.centre()].map((e) => remap(e, ([x, y]) => [x * s, y * s], s)), id: `${n}:${by.toFixed(4)}` };
+    const run = free < E.long * 0.62 ? [] : twin(Array.from({ length: n }, (_, i) => marks(E.run).map((e) => remap(e, ([x, y]) => [E.middle + (x + 0.5 + i * E.long) * by, y]))).flat());
+    return { list: [...run, ...marks(E.centre)].map((e) => remap(e, ([x, y]) => [x * s, y * s], s)), id: `${n}:${by.toFixed(4)}` };
   };
-  const flower = E.flower().map((e) => remap(e, ([x, y]) => [x * s, y * s], s)); const { SQRT1_2: h, SQRT2 } = Math;
+  const flower = marks(E.flower).map((e) => remap(e, ([x, y]) => [x * s, y * s], s)); const { SQRT1_2: h, SQRT2 } = Math;
   if (!f) {
     for (const [where, O, move] of [['side', OY, [0, 1, 1, 0, OX, 0]], ['side', OY, [0, 1, -1, 0, -OX, 0]], ['top', OX, [1, 0, 0, 1, 0, OY]], ['bottom', OX, [1, 0, 0, -1, 0, -OY]]] as ['side' | 'top' | 'bottom', number, Move][]) {
       const { list, id } = side(O); const kept = list.map((e): Mark => ({ ...e, lean: { dir: [0, -1], by: Math.max(0, far(outline(e), 1)) } })).filter((e) => where !== 'bottom' || !skip.some(([a, b]) => far(outline(e), 0) > a && near(outline(e), 0) < b));
@@ -334,15 +251,16 @@ export function around(a: number, b: number, step: number) {
 export function placeArt({ corners, crest, sides, OX, OY, mid, s, round, bow, sideY = 0 }: { corners: Four<string>; crest: string; sides: string; OX: number; OY: number; mid: number; s: number; round: boolean; bow?: number; sideY?: number }): Group[] {
   const SX = [-1, 1, 1, -1]; const SY = [1, 1, -1, -1]; const out: Group[] = []; const k = ([x, y]: P2): P2 => [x * s, y * s];
   const thick = (e: Mark): Mark => (e.cap ? { ...e, cap: e.cap.map((v, i) => (i % 3 === 2 ? Math.max(1.12, v) : v)) as Cap } : e);
-  const sized = (art: () => Mark[]) => art().map((e) => thick(remap(e, k, s)));
-  if (!round) corners.forEach((name, i) => { if (CORNER_ART[name]) out.push({ key: `c:${name}`, where: i, list: sized(CORNER_ART[name]), move: [-SX[i], 0, 0, -SY[i], SX[i] * (OX - mid) + 0.011, SY[i] * (OY - mid) - 0.007] }); });
+  const sized = (art: Mark[]) => art.map((e) => thick(remap(e, k, s)));
+  if (!round) corners.forEach((name, i) => { const art = carving('corner', name); if (art) out.push({ key: `c:${name}`, where: i, list: sized(art), move: [-SX[i], 0, 0, -SY[i], SX[i] * (OX - mid) + 0.011, SY[i] * (OY - mid) - 0.007] }); });
   const bend = (list: Mark[], a0: number) => { const r = rider(OX - mid, bow === undefined ? OY - mid : OX - mid, a0); const c = r(0).p; return list.map((e) => remap(e, ([x, y]) => { const { p, n } = r(-x); return [p[0] + n[0] * y - c[0] * 0, p[1] + n[1] * y]; })); };
-  if (CREST_ART[crest]) {
-    const list = sized(CREST_ART[crest]);
+  const top = carving('top', crest); const side = carving('side', sides);
+  if (top) {
+    const list = sized(top);
     out.push(round ? { key: `t:${crest}:${OX}:${OY}:${mid}:${bow}`, where: 'top', list: bend(list, PI / 2), move: [1, 0, 0, 1, 0, bow || 0] } : { key: `t:${crest}`, where: 'top', list, move: [1, 0, 0, 1, 0, OY - mid] });
   }
-  if (SIDE_ART[sides]) {
-    const list = sized(SIDE_ART[sides]); const bends = round && bow === undefined; const bent = bends ? bend(list, 0) : list;
+  if (side) {
+    const list = sized(side); const bends = round && bow === undefined; const bent = bends ? bend(list, 0) : list;
     for (const q of [1, -1]) out.push(bends ? { key: `s:${sides}:${OX}:${OY}:${mid}`, where: 'side', list: bent, move: [q, 0, 0, 1, 0, 0] } : { key: `s:${sides}`, where: 'side', list, move: [0, 1, q, 0, q * (OX - mid), sideY] });
   }
   return out;

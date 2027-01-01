@@ -1,19 +1,17 @@
 // Small flat drawings for the choices, drawn from the same shapes that get carved, so a tile always matches the frame.
 import { memo } from 'react';
-import { cells, DEFAULTS } from '../catalog.ts';
-import { GRAINS, grain } from '../grain.ts';
+import { cells, DEFAULTS, EDGES } from '../catalog.ts';
+import { grain, grained } from '../grain.ts';
 import { moulding } from '../mouldings.ts';
 import {
+  carving,
   circle,
-  CORNER_ART,
-  CREST_ART,
   edgeArt,
   moved,
   outline,
   placeArt,
   rect,
   remap,
-  SIDE_ART,
 } from '../ornaments.ts';
 import { outlineOf } from '../shapes.ts';
 import type { Mark, P2, Recipe } from '../types.ts';
@@ -57,10 +55,10 @@ const Carved = ({
     </g>
   </Art>
 );
-export const OrnamentIcon: Icon = ({ id }) => <Carved list={CORNER_ART[id]?.()} box="-14 -14 66 62" />;
-export const CrestIcon: Icon = ({ id }) => <Carved list={CREST_ART[id]?.()} box="-44 -28 88 46" up />;
+export const OrnamentIcon: Icon = ({ id }) => <Carved list={carving('corner', id)} box="-14 -14 66 62" />;
+export const CrestIcon: Icon = ({ id }) => <Carved list={carving('top', id)} box="-44 -28 88 46" up />;
 export const SideIcon: Icon = ({ id }) => (
-  <Carved list={SIDE_ART[id]?.().map((e) => remap(e, ([x, y]) => [y, x]))} box="-14 -31 34 62" />
+  <Carved list={carving('side', id)?.map((e) => remap(e, ([x, y]) => [y, x]))} box="-14 -31 34 62" />
 );
 /** A piece of the edge: a flower with a scroll on either side, over the rail. */
 export const RimIcon: Icon = ({ id }) =>
@@ -80,7 +78,7 @@ export const ProfileIcon: Icon = ({ id }) => (
   <Art box="0 0 56 40">
     <path
       d={draw([
-        ...moulding(id, 44, id === 'flat' ? 4 : 5.4).map(([u, z]): P2 => [6 + u, 8 + z * 1.15]),
+        ...moulding(id, 44, 5.4).map(([u, z]): P2 => [6 + u, 8 + z * 1.15]),
         [50, 34],
         [6, 34],
       ])}
@@ -165,7 +163,7 @@ const Grain = memo(({ id }: { id: string }) => (
     ))}
   </Art>
 ));
-export const EdgeIcon: Icon = ({ id }) => (GRAINS.includes(id) ? <Grain id={id} /> : EDGE[id] || <Art />);
+export const EdgeIcon: Icon = ({ id }) => (grained(id) ? <Grain id={id} /> : EDGE[id] || <Art />);
 
 // --- the shape, and how many pictures ------------------------------------------------------------
 const SHAPE: Record<string, string> = {
@@ -351,7 +349,7 @@ export const FramePicture = memo(({ recipe: r }: { recipe: Recipe }) => {
   const hint =
     HINT[r.edge] ||
     HINT[
-      ['oak', 'walnut', 'pine', 'barn'].includes(r.edge)
+      EDGES.find((o) => o.id === r.edge)?.wood
         ? 'grain'
         : ['flat', 'bevel'].includes(r.profile)
           ? 'plain'
