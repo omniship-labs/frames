@@ -6,7 +6,8 @@ import { useApp } from './state.ts';
 
 /** The name, and the buttons that are always there. */
 export function Header() {
-  const { behind, night, setBehind, rule, ruler, setShelf } = useApp();
+  const { behind, night, setBehind, rule, ruler, setShelf, reset, undo, turn } = useApp();
+  const again = undo || reset;
   const menu = useRef<HTMLDivElement>(null);
   const wall = (id: string) => day(hourNow(), night, id).wall; // each colour as it would be now
   const pie = (colors: string[]) =>
@@ -21,6 +22,17 @@ export function Header() {
     <>
       <header>
         <h1>frames</h1>
+        {again && (
+          <button
+            type="button"
+            onClick={() => {
+              again();
+              turn();
+            }}
+          >
+            {undo ? 'Undo' : 'Reset'}
+          </button>
+        )}
         <button id="back-drop" type="button" popoverTarget="behind">
           <span>Backdrop</span>
         </button>

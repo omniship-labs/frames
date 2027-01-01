@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './catalog.ts';
-import { clean } from '../src/catalog.ts';
+import { clean, STARTERS } from '../src/catalog.ts';
 
 const shelf = (start: Record<string, string>, full = false) => { const m = new Map(Object.entries(start)); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { if (full) throw new Error('full'); m.set(k, String(v)); }, removeItem: (k: string) => m.delete(k) }; };
 const load = async (store: unknown, tag: string): Promise<typeof import('../src/store.ts')> => { Object.assign(globalThis, { localStorage: store }); return import(`../src/store.ts?${tag}`); };
@@ -19,4 +19,8 @@ test('a new frame goes first, and removing it leaves the rest', async () => {
 test('a full or missing store is no crash', async () => {
   const s = shelf({ frames: saved }, true); const full = await load(s, 'full'); assert.equal(full.mine.add('Opa', clean({})), false); assert.equal(full.mine.list().length, 1);
   const { mine } = await load(undefined, 'none'); assert.deepEqual(mine.list(), []);
+});
+test('starting over gives the frame everyone begins with, and keeps the printer', async () => {
+  const { fresh } = await load(shelf({}), 'fresh'); assert.deepEqual(fresh(), STARTERS[1].recipe);
+  const mess = clean({ holds: 'screen', shape: 'oval', w: 300, h: 200, rail: 40, crest: 'crown', bed: 180, fit: 'loose' }); assert.deepEqual(fresh(mess), { ...STARTERS[1].recipe, bed: 180, fit: 'loose' }); assert.deepEqual(fresh(fresh(mess)), fresh(mess));
 });
