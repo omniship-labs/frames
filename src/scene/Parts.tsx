@@ -261,9 +261,10 @@ export function Frame({
   return (
     <Moving value={{ info, view, now }}>
       <group rotation-y={Math.PI} visible={view !== 'print'}>
-        {parts.map(({ id, kind, mesh }) => (
+        {/* Copies of a part, like the two feet, share an id. A key of their own lets the old ones leave. */}
+        {parts.map(({ id, kind, mesh }, i) => (
           <Solid
-            key={id}
+            key={`${id}:${i}`}
             kind={kind}
             mesh={mesh}
             info={info}
