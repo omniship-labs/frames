@@ -1,0 +1,132 @@
+@import 'mixins';
+
+// The backdrop holds the frame and nothing else, so a phone keeps the name for screen
+// readers and for the last step. A wider screen has room for it beside the choices.
+h1 {
+  .unseen();
+  margin: 0;
+  font: var(--fw-bold) 1.125rem var(--font-display);
+}
+header {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+  top: 4px;
+  right: 8px;
+  color: var(--backdrop-ink);
+  button {
+    border: 0;
+    background: none;
+    padding: 0 var(--space-3);
+    font: var(--fw-semibold) ~'min(1rem, 5.6vw)' var(--font-display);
+    &:hover {
+      background: none;
+      .underlined(5px);
+    }
+  }
+  [aria-pressed='true'] {
+    &,
+    &:hover {
+      background: var(--backdrop-ink);
+      color: var(--backdrop);
+      border-radius: var(--radius-pill);
+    }
+  }
+  :focus-visible {
+    outline-offset: -3px;
+  }
+  [data-close] > & {
+    background: var(--backdrop);
+  } // the frame is close behind it
+
+  @media @wide {
+    main > &,
+    main[data-close] > & {
+      grid-area: 1/2;
+      position: static;
+      background: var(--panel);
+      border-radius: 0;
+      margin: 0 0 -1px;
+      align-items: center;
+      padding: 14px 14px 0 26px;
+      gap: 0;
+      color: var(--ink);
+    }
+    h1 {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      margin-right: auto;
+      flex: none;
+      font-size: 1.0625rem;
+    }
+    button {
+      font-size: var(--text-base);
+      padding: 0 11px;
+    }
+    [aria-pressed='true'] {
+      &,
+      &:hover {
+        .chosen();
+      }
+    }
+  }
+}
+@media @middle {
+  #back-drop {
+    width: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    &::before {
+      content: '';
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--backdrop);
+    }
+    span {
+      .unseen();
+    }
+  }
+}
+
+#behind {
+  position: fixed;
+  inset: 52px 8px auto auto;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 14px 36px #0005;
+  &:popover-open {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px;
+    max-height: calc(100% - 60px);
+    overflow: auto;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    border: 0;
+    padding: 0 18px 0 var(--space-2);
+    font-weight: var(--fw-medium);
+  }
+  i {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid light-dark(#0006, #fff8);
+  }
+  @media @wide {
+    inset: 62px 26px auto auto;
+  }
+}

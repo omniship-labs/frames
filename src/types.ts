@@ -1,0 +1,99 @@
+// The shapes of the data that the parts of the app hand to each other.
+import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
+import type { BEDS, FEET, FITS, HOOKS, INSIDES, MANY, SHAPES, STANDS } from './catalog.ts';
+import type { Outline } from './shapes.ts';
+
+export type P2 = [number, number];
+export type P3 = [number, number, number];
+export type Four<T> = [T, T, T, T];
+type Id<L extends readonly { id: unknown }[]> = L[number]['id'];
+
+// --- what someone picks ---------------------------------------------------------
+export type Holds = 'picture' | 'screen' | 'cloth' | 'object' | 'stand';
+export type ShapeId = Id<typeof SHAPES>;
+export type Hook = Id<typeof HOOKS>;
+/** A whole frame, as its maker's choices. This is what gets saved and shared. */
+export interface Recipe {
+  v: 1; holds: Holds; shape: ShapeId; w: number; h: number; many: Id<typeof MANY>; between: number;
+  rail: number; cover: number; extra: number; relief: number; profile: string;
+  corners: Four<string>; ornaments: Four<string>; crest: string; sides: string; rim: string; edge: string;
+  mat: number; matColor: string; pane: number; thick: number; room: number; inside: Id<typeof INSIDES>; cable: boolean;
+  stand: Id<typeof STANDS>; hook: Hook; foot: Id<typeof FEET>; light: boolean; fit: Id<typeof FITS>; bed: Id<typeof BEDS>; frameColor: string;
+}
+/** Anything that `clean` can turn into a recipe. */
+export type Draft = Partial<Recipe>;
+export type Format = 'stl' | 'obj';
+export type Unit = 'in' | 'mm';
+
+// --- carving ----------------------------------------------------------------------
+export type Cap = [number, number, number, number, number, number];
+/** One raised shape: an outline, or a stroke with round ends. See ornaments.ts. */
+export type Mark = { on?: number; top?: 'flat' | 'sharp'; bite?: P2[]; lean?: { dir: P2; by: number } } & ({ poly: P2[]; cap?: undefined } | { cap: Cap; poly?: undefined });
+export type Move = [number, number, number, number, number, number];
+/** A drawing in the catalog: steps, or shapes of its own. See `marks` in ornaments.ts. */
+export type Step = Mark | Drawing;
+export type Drawing = (string | number | number[] | P2[] | Step)[];
+export type Place = 'corner' | 'top' | 'side';
+export interface Group { key: string; where: number | 'top' | 'side' | 'edge'; list: Mark[]; move: Move }
+
+// --- the catalog: a row for each thing to choose ------------------------------------
+export interface Item { id: string; name: string }
+export interface Carving extends Item { kind?: string; art?: Drawing }
+export interface Wood { gap: number; wave: number; knots: number; pores: number; run: number; crack?: number }
+/** A carved edge: one length of it, its flower at the corners and its middle, and how long each is. */
+export interface Edge extends Item { long: number; corner: number; middle: number; run: Drawing; flower: Drawing; centre: Drawing }
+export type Look = Pick<Recipe, 'crest' | 'sides' | 'rim' | 'edge' | 'profile' | 'rail' | 'foot' | 'frameColor' | 'mat'> & { ornaments: string };
+/** The tables in catalog/, as they come. */
+export interface Tables {
+  kinds: Item[];
+  sizes: (Item & { shape: ShapeId; w: number; h?: number })[];
+  moldings: (Item & { line: P2[]; thin?: boolean })[];
+  finishes: (Item & { color?: string; wood?: Wood })[];
+  carvings: (Item & { part: Place; kind: string; art: Drawing })[];
+  edges: Edge[];
+  styles: (Item & { kind: string } & Partial<Look>)[];
+  starters: ({ name: string } & Draft)[];
+  colors: { part: 'backdrop' | 'frame' | 'mat'; name: string; color: string; dark?: string }[];
+}
+
+// --- solids ------------------------------------------------------------------------
+export type Kernel = ManifoldToplevel;
+export type Solid = Manifold;
+/** Notes a solid or a flat section down, so it can be freed later. */
+export type Keep = <T extends Manifold | CrossSection>(m: T) => T;
+export interface Mesh { pos: Float32Array; idx: Uint32Array }
+export type Kind = 'frame' | 'back' | 'mat' | 'tray' | 'board' | 'clamp' | 'spacer' | 'bar' | 'foot' | 'base';
+export interface Print { mesh: Mesh; size: P3; count: number; hole: P2 | null }
+export interface Part { id: string; name: string; kind: Kind | 'ghost'; mesh: Mesh; print: Print | null; volume: number; ok: boolean; solid: Solid }
+export interface Stand { id: string; name: string; kind: 'foot' | 'base'; solids: Solid[]; print: Solid; count: number; at: number; tilt: number }
+
+// --- the frame, worked out ------------------------------------------------------------
+export interface Line { a: P3; b: P3; off: P3 }
+export type Side = 'front' | 'back' | 'side' | 'print';
+export interface Measure { id: string; group: string; name: string; view: Side; mm: number[]; lines: Line[]; part?: string }
+export interface Latch { c: number; dir: number; long: number; way?: string }
+export interface Picture { w: number; h: number; at: P2[]; z: number }
+/** What the page and the guide need to know about a finished frame. */
+export interface Info {
+  recipe: Recipe; outer: P3; size: P3; depth: number; front: number; rail: number; split: boolean; notes: string[]; fits: boolean; volume: number;
+  hang: number; hook: Hook | 'none'; at: number[]; strips: P2[]; screws: number; apart: number; cable: boolean; foot: number; tilt: number; zc: number; round: boolean; pivot: number;
+  latches: Latch[]; lugs: number[]; snaps: Latch[]; deep: number; sheet: P2; usable: number; picture: Picture; measures: Measure[];
+  pegs?: P3[]; shelf?: number | null; barY?: number; cordY?: number; low?: number; half?: number; key?: number; wider?: number; reach?: number; gap?: number;
+}
+export interface Built { info: Info; parts: Part[]; free: () => void }
+/** One part on a print bed, with its middle at (x, y). */
+export interface Placed { name: string; kind: Part['kind']; mesh: Mesh; x: number; y: number }
+export interface Guide { steps: string[]; print: string[]; need: string[]; beds: number; bed: number }
+/** What the builder sends back to the page. */
+export interface Result { info: Info; guide: Guide; parts: (Pick<Part, 'id' | 'name' | 'kind' | 'mesh'> & { print: Pick<Print, 'size' | 'count'> | null })[]; beds: Placed[][] }
+
+/** The sizes that follow from a recipe, before anything is built. */
+export interface Plan {
+  p: Recipe; recipe: Recipe; f: Outline | null; round: boolean; set: ReturnType<typeof import('./catalog.ts').cells>; notes: string[];
+  G: number; W: number; H: number; OX: number; OY: number; OB: number; CW: number; CH: number; CB: number; R: number; D: number; gap: number; usable: number; wider: number; rim: number; body: number; stack: number; rail: number; free: number; knob: number; s: number;
+  shape: P2[]; sight: number; za: number; pic: number; zc: number; lobes: number[]; over: number[]; groups: Group[]; art: { poly: P2[]; where: Group['where'] }[]; split: boolean; fits: boolean;
+  hook: Hook | 'none'; keyed: boolean; keyY: number; tuck: number; reachX: number; lowest: number; tight: boolean; hangX: number; stripY: number; hang: number[]; cableAt: number | null;
+  cutsX: number[]; cutsY: number[]; backX: number[]; backY: number[]; lugs: number[]; latches: Latch[]; snaps: Latch[]; lugHalf: number;
+  // found while building
+  cordY: number; barY: number; strips: P2[]; stripLong: number; pegs: P3[]; shelf: number | null; screws: number; footAt: number; tilt: number;
+}

@@ -1,0 +1,38 @@
+.sizes {
+  button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 50px;
+    padding: 6px var(--space-3);
+    border: 0;
+    border-top: 1px solid var(--hair);
+    border-radius: 0;
+    text-align: left;
+  }
+  span + span {
+    display: grid;
+    justify-items: end;
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  b {
+    font-weight: var(--fw-semibold);
+  }
+  small {
+    font-size: var(--text-sm);
+    color: var(--soft);
+  }
+  [aria-pressed='true'] {
+    border-radius: var(--radius-md);
+    border-color: var(--sel);
+    + button {
+      border-color: transparent;
+    }
+    small {
+      color: inherit;
+    }
+  }
+}

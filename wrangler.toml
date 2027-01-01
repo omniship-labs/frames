@@ -1,12 +1,12 @@
 name = "frames"
-main = "showcase/worker.js"
+main = "showcase/worker.ts"
 compatibility_date = "2026-12-01"
 workers_dev = false
 routes = [{ pattern = "frames.omniship.dev", custom_domain = true }]
 
-# The site itself. .assetsignore lists what is served.
+# The site itself, from npm run build.
 [assets]
-directory = "."
+directory = "dist"
 
 [vars]
 SITE = "https://frames.omniship.dev"

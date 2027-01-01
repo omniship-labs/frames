@@ -1,0 +1,49 @@
+@import 'mixins';
+
+#panel {
+  grid-area: 2/1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px light-dark(transparent, #ffffff1c);
+  @media @wide {
+    grid-area: 2/2;
+  }
+}
+#ask {
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) 20px;
+  outline: 0;
+  overscroll-behavior: contain;
+  > p {
+    .quiet();
+  }
+  @media @wide {
+    padding: 20px 26px 28px;
+  }
+}
+footer {
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--hair);
+  button {
+    min-height: 50px;
+  }
+  .go {
+    flex: 1;
+  }
+  @media @wide {
+    padding: 14px 26px 20px;
+  }
+}
+@media @tiny {
+  #panel,
+  #ask {
+    display: block;
+    overflow: visible;
+  }
+}

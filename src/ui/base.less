@@ -1,0 +1,163 @@
+@import 'mixins';
+
+// Fonts, weights, text sizes, spacing and corners are OmniShip's own tokens, from
+// @omniship-labs/design-beacon. The colors here are frames' own, on top of them.
+// The backdrop's come from the time of day (day.ts); the ones below only hold until it has run.
+:root {
+  color-scheme: light dark;
+  --backdrop: light-dark(#93c6e6, #2a6fa8);
+  --backdrop-ink: light-dark(#0b1220, #fff);
+  --panel: light-dark(var(--osl-white), #161616);
+  --ink: light-dark(var(--osl-ink), #fafafa);
+  --soft: light-dark(#4b596b, #bdbdbd);
+  --line: light-dark(#76869a, #858585);
+  --hair: light-dark(#dde5ee, #333);
+  --tint: light-dark(#edf3f9, #262626);
+  --sel: var(--ink);
+  --on-sel: var(--panel);
+  --beacon: light-dark(#c43a0e, #ff7d57);
+
+  &[data-theme='light'] {
+    color-scheme: light;
+  }
+  &[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  @media (prefers-contrast: more) {
+    --soft: var(--ink);
+    --line: var(--ink);
+    --hair: var(--line);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+html,
+body,
+#app {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font: 1rem/1.45 var(--font-sans);
+  overflow: hidden;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+h2 {
+  font: var(--fw-bold) clamp(1.625rem, 3vw, 2.125rem)/1.1 var(--font-display);
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-3);
+  text-wrap: balance;
+}
+h2 + p {
+  margin-top: -4px !important;
+}
+b {
+  font-weight: var(--fw-semibold);
+}
+h3 {
+  font-size: var(--text-base);
+  margin: 20px 0 var(--space-2);
+  font-weight: var(--fw-semibold);
+}
+.note {
+  .quiet();
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  cursor: pointer;
+  &:hover {
+    background: var(--tint);
+  }
+}
+[aria-pressed='true'] {
+  &,
+  &:hover {
+    .chosen();
+    font-weight: var(--fw-semibold);
+  }
+}
+.go {
+  .chosen();
+  font: var(--fw-semibold) 1.0625rem var(--font-display);
+  &:hover {
+    background: var(--sel);
+    filter: brightness(1.25);
+  }
+}
+.big {
+  min-height: 54px;
+  font-size: 1.125rem;
+  padding: 0 var(--space-5);
+}
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  .go {
+    .forced();
+  }
+}
+
+// The page: the frame above the sheet on a phone, beside it on anything wider.
+main {
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 46%) minmax(0, 1fr);
+  position: relative;
+  overflow: hidden;
+  background: var(--backdrop);
+  @media @wide {
+    grid-template: auto minmax(0, 1fr) ~'/' minmax(0, 1fr) clamp(340px, 37vw, 520px);
+  }
+}
+@media @tiny {
+  body {
+    overflow: auto;
+  }
+  main {
+    display: block;
+    height: auto;
+  }
+}
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -80px;
+  z-index: 9;
+  padding: var(--space-3) 18px;
+  border-radius: var(--radius-md);
+  background: var(--sel);
+  color: var(--on-sel);
+  font-weight: var(--fw-semibold);
+  &:focus {
+    top: 12px;
+  }
+}

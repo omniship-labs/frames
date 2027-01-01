@@ -1,0 +1,19 @@
+[
+{"id":"oak","name":"Oak","color":"#c79a62","wood":{"gap":1.95,"wave":0.55,"knots":0,"pores":34,"run":74}},
+{"id":"walnut","name":"Walnut","color":"#7a5138","wood":{"gap":2.25,"wave":1.7,"knots":105,"pores":0,"run":88}},
+{"id":"pine","name":"Pine","color":"#e2c08c","wood":{"gap":3,"wave":1,"knots":62,"pores":0,"run":120}},
+{"id":"barn","name":"Barnwood","color":"#8d8b86","wood":{"gap":2.7,"wave":0.7,"knots":84,"pores":0,"run":150,"crack":3}},
+{"id":"marble","name":"Marble","color":"#e8e6e1"},
+{"id":"reeded","name":"Reeded"},
+{"id":"diamond","name":"Diamond"},
+{"id":"pearl","name":"Pearls"},
+{"id":"rope","name":"Rope"},
+{"id":"leaf","name":"Leaf row"},
+{"id":"egg","name":"Egg and dart"},
+{"id":"scroll","name":"Vine scroll"},
+{"id":"duo","name":"Rope and pearls"},
+{"id":"vine","name":"Leaf band and pearls"},
+{"id":"key","name":"Greek key"},
+{"id":"ridge","name":"Flutes"},
+{"id":"line","name":"Lines"}
+]

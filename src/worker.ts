@@ -1,0 +1,35 @@
+import Module from 'manifold-3d';
+import { fill } from './catalog.ts';
+import { bundle, guide, plates, zip } from './export.ts';
+import { build, testRecipe } from './geometry.ts';
+import type { Format, Kernel, Recipe, Result, Tables } from './types.ts';
+
+let kernel: Promise<Kernel> | undefined;
+const ready = () => (kernel ??= Module().then((m) => { m.setup(); return m; }));
+
+/** What the builder can do. The page asks for these by name, through engine.ts. */
+export const jobs = {
+  hello: async (catalog: Tables) => { fill(catalog); return Boolean(await ready()); },
+  build: async (recipe: Recipe): Promise<Result> => {
+    const r = build(await ready(), recipe);
+    try {
+      const beds = plates(r.parts, r.info.recipe.bed);
+      return {
+        info: r.info, guide: guide(r.info, r.parts, beds),
+        parts: r.parts.map(({ id, name, kind, mesh, print }) => ({ id, name, kind, mesh, print: print && { size: print.size, count: print.count } })),
+        beds: beds.map((b) => b.map(({ name, kind, mesh, x, y }) => ({ name, kind, mesh, x, y }))),
+      };
+    } finally { r.free(); }
+  },
+  zip: async (recipe: Recipe, format: Format) => {
+    const M = await ready(); const r = build(M, recipe); const t = build(M, testRecipe(recipe));
+    try { return await zip(bundle(r, t, format)); } finally { t.free(); r.free(); }
+  },
+};
+export type Jobs = typeof jobs;
+
+if (typeof document === 'undefined' && typeof self !== 'undefined' && 'postMessage' in self) {
+  self.onmessage = async ({ data: { id, job, args } }: MessageEvent<{ id: number; job: keyof Jobs; args: never[] }>) => {
+    try { self.postMessage({ id, out: await (jobs[job] as (...a: never[]) => unknown)(...args) }); } catch (e) { self.postMessage({ id, error: e instanceof Error ? e.message : String(e) }); }
+  };
+}

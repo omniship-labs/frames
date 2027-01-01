@@ -1,0 +1,197 @@
+@import 'mixins';
+
+// --- groups of buttons ---------------------------------------------------------------
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  > button:not(.swatch, .go, .big) {
+    border-radius: var(--radius-pill);
+  }
+  &.fit {
+    gap: 6px;
+    margin-bottom: 14px;
+    button {
+      padding-inline: clamp(10px, 3.1vw, 16px);
+    }
+  }
+}
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  button {
+    border-radius: var(--radius-pill);
+  }
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0 0 var(--space-3);
+  button {
+    border: 0;
+    border-radius: 0;
+    padding: 10px 0 6px;
+    font-weight: var(--fw-regular);
+    &,
+    &:hover {
+      background: none;
+      color: var(--ink);
+    }
+  }
+  [aria-pressed='true'] {
+    &,
+    &:hover {
+      font-weight: var(--fw-semibold);
+      background: linear-gradient(var(--ink) 0 0) ~'bottom / 100% 2px' no-repeat;
+    }
+  }
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(~'min(5.75rem, 100%)', 1fr));
+  gap: var(--space-2);
+  button {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: center;
+    align-content: center;
+    padding: 10px 6px;
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    border-color: light-dark(#c3cfdb, #4d4d4d);
+    @media (prefers-contrast: more) {
+      border-color: var(--ink);
+    }
+  }
+  svg {
+    width: 64px;
+    height: 52px;
+    display: block;
+    fill: var(--soft);
+    stroke: var(--panel);
+    stroke-width: 0.6;
+  }
+  [aria-pressed='true'] {
+    --panel: var(--sel);
+    border-color: var(--sel);
+    svg {
+      fill: var(--on-sel);
+    }
+  }
+  &.looks svg {
+    width: 88px;
+    height: 84px;
+  }
+  &.spaced {
+    margin-bottom: 14px;
+  }
+  &.three {
+    grid-template-columns: repeat(auto-fit, minmax(~'min(5.25rem, 100%)', 1fr));
+    max-width: 420px;
+    margin-bottom: 14px;
+  }
+  &.pill button {
+    border-radius: var(--radius-pill);
+  }
+}
+.corners {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px;
+  width: max-content;
+  button {
+    padding: 0 var(--space-3);
+    font-size: var(--text-sm);
+  }
+}
+
+// --- boxes to fill in, slide and tick ----------------------------------------------------
+label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.9375rem;
+  font-weight: var(--fw-semibold);
+}
+input {
+  &[type='number'],
+  &[type='text'] {
+    height: 3.375rem;
+    width: 6.4em;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    font: var(--fw-semibold) 1.5rem var(--font-display);
+    color: var(--ink);
+  }
+  &[type='text'] {
+    width: 100%;
+    font-size: 1.0625rem;
+    height: 2.875rem;
+  }
+  &[type='range'] {
+    width: 100%;
+    height: 34px;
+    accent-color: var(--sel);
+  }
+  &[type='color'] {
+    width: 52px;
+    height: 44px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+  }
+}
+.size {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+.slide {
+  margin: 14px 0 0;
+  max-width: 460px;
+  span {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  b {
+    font-weight: var(--fw-semibold);
+  }
+  &.first {
+    margin: 0 0 var(--space-4);
+  }
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: var(--fw-medium);
+  font-size: var(--text-base);
+  input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--sel);
+  }
+}
+.swatch {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--c) !important;
+  border: 1px solid light-dark(#0006, #fff8);
+  forced-color-adjust: none;
+  &[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 3px var(--panel),
+      0 0 0 6px var(--sel);
+  }
+}
