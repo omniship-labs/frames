@@ -5,7 +5,7 @@ bed, and no face hanging flatter than 45 degrees except short bridges. Then,
 with PrusaSlicer installed, slices every plate with supports off and a 3 mm brim and fails if
 the slicer says anything floats, breaks or needs supports.
 
-  node tests/write-files.mjs out && python3 tests/check_print.py out
+  node tests/write-files.ts out && python3 tests/check_print.py out
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor

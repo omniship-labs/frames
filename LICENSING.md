@@ -19,8 +19,8 @@ and the names and logos of frames and OmniShip Labs are not part of either.
 
 ## Other people's code
 
-three.js (MIT) and Manifold (Apache-2.0) are in `vendor/` under their own
-licenses, which sit beside them.
+React and three.js (MIT) and Manifold (Apache-2.0) come from npm under their own
+licenses. [THIRD_PARTY.md](THIRD_PARTY.md) lists them.
 
 > Note: [LICENSE](LICENSE) is kept as the verbatim AGPL-3.0 text (no preamble)
 > so that GitHub and other tooling detect the license correctly. The copyright

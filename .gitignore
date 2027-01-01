@@ -1,4 +1,4 @@
 out/
-site/
+dist/
 node_modules/
 .wrangler/

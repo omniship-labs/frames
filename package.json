@@ -5,10 +5,30 @@
   "type": "module",
   "description": "Pick a size, style it, and download a frame that prints without supports and locks without tools.",
   "scripts": {
-    "start": "python3 -m http.server 8080",
-    "test": "node --test tests/*.test.mjs",
-    "site": "node scripts/site.mjs",
-    "files": "node tests/write-files.mjs out"
+    "start": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "types": "tsc",
+    "test": "node --test tests/*.test.ts",
+    "files": "node tests/write-files.ts out"
   },
-  "license": "AGPL-3.0"
+  "license": "AGPL-3.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "manifold-3d": "3.5.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.170.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
 }

@@ -12,7 +12,7 @@ Not deployed. To put it live:
     npx wrangler d1 execute frames --remote --file showcase/schema.sql
     npx wrangler secret put REVIEW_KEY        # who can approve
     npx wrangler secret put SALT              # any long random text
-    npx wrangler deploy
+    npm run build && npx wrangler deploy
 
 The app offers sharing only at the address in the `showcase` meta tag in
 `index.html`, empty for now, which must match `SITE` in `wrangler.toml`.

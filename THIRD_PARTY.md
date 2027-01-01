@@ -1,9 +1,11 @@
-# Other people's work in this repo
+# Other people's work in the app
 
 | What | Version | Licence |
 |---|---|---|
-| `vendor/three.module.min.js`, `vendor/OrbitControls.js` ([three.js](https://github.com/mrdoob/three.js)) | 0.170.0 | MIT, `vendor/three-LICENSE` |
-| `vendor/manifold.js`, `vendor/manifold.wasm` ([Manifold](https://github.com/elalish/manifold)) | 3.5.5 | Apache-2.0, `vendor/manifold-LICENSE` |
+| [React](https://github.com/facebook/react) | 19.3.1 | MIT |
+| [three.js](https://github.com/mrdoob/three.js) | 0.170.0 | MIT |
+| [Manifold](https://github.com/elalish/manifold) | 3.5.5 | Apache-2.0 |
 
-Both allow commercial use. Everything else, the ornaments included, was made for
-this app. The Familjen Grotesk font loads from Google Fonts (OFL).
+All come from npm, and their licences are in the built site's `LICENSES.txt`. All
+allow commercial use. Everything else, the ornaments included, was made for this app.
+The fonts load from Google Fonts (OFL).
