@@ -15,7 +15,7 @@ const NAMES = ['top left', 'top right', 'bottom right', 'bottom left']; // as se
 interface Sizes { KEY: { head: number; shank: number; drop: number; deep: number }; PANEL: number; HOOK: number; PAD: number; TAB: number; CABLE: number; LAP: number; BEVEL: number }
 /** `k` holds geometry's own constants, `box` the finished frame's [min, max]. */
 export function measures(d: Plan, k: Sizes, box: [P3, P3], parts: Part[]) {
-  const { p, OX, OY, OB, W, H, rail, zc, D, za, pic, round, free, f, G } = d; const { KEY, PANEL, HOOK, PAD, TAB, LAP, BEVEL } = k; const [PW, PH] = [p.w / 2, p.h / 2]; const several = d.set.at.length > 1; const [cx, cy] = [d.set.at[0][0], d.set.at.at(-1)![1]]; const [lo, hi] = box; const list: Measure[] = [];
+  const { p, OX, OY, W, H, rail, zc, D, pic, round, free, f } = d; const { KEY, HOOK, PAD, TAB, LAP, BEVEL } = k; const [PW, PH] = [p.w / 2, p.h / 2]; const several = d.set.at.length > 1; const [cx, cy] = [d.set.at[0][0], d.set.at.at(-1)![1]]; const [lo, hi] = box; const list: Measure[] = [];
   const far = Math.max(hi[0] - lo[0], hi[1] - lo[1]); const gap = far * 0.05 + 2; const sight = d.sight; const circle = p.shape === 'circle'; const odd = ['arch', 'hexagon', 'heart'].includes(p.shape); const size = (g: number) => (f ? f.ext(g) : { x: W + g, t: H + g, b: H + g }); const own = f && outlineOf(p.shape, p.w, p.h); // g out from the edge of the mat, or of the picture
   const line = (a: P3, b: P3, off: P3 = [0, 0, 0]): Line => ({ a, b, off }); const span = ({ a, b }: Line) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const put = (group: string, id: string, name: string, view: Side, ...lines: Line[]) => list.push({ id, group, name, view, mm: lines.map(span), lines });

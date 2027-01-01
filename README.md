@@ -31,7 +31,7 @@ print guide.
 
 ## Run it
 
-TypeScript and React, built with Vite. It needs Node 22.18 or newer.
+TypeScript and React, with React Three Fiber for the 3D view and Less for the styles, built with Vite. It needs Node 22.18 or newer.
 
     npm install
     npm start          # opens on http://localhost:5173
@@ -62,9 +62,9 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/export.ts` | STL, OBJ, bed layout, print guide, zip |
 | `src/types.ts` | The shape of a recipe, a part and everything else that gets passed around |
 | `src/worker.ts`, `src/engine.ts` | Run the geometry off the main thread |
-| `src/view.ts` | The 3D preview |
-| `src/ui/` | The screens, in React. `steps.tsx` has the questions, one component each, and `state.ts` what they share |
-| `src/icons.ts`, `src/style.css` | The small drawings, and the look. All colours, sizes and fonts are tokens at the top of `style.css` |
+| `src/scene/` | The 3D view, in React Three Fiber. `Scene.tsx` puts it together, and `view.ts` says where things stand and where to look from |
+| `src/ui/` | The screens. Each component has its styles next to it in a `.less` file, `steps/` has the questions, and `state.ts` what they share |
+| `src/ui/base.less` | All colours, sizes and fonts, as tokens at the top |
 | `src/day.ts` | The colours of the backdrop and the light on the frame, from the time of day, one that stays, or a cycle that moves on as you choose |
 | `src/colors.ts` | The list of backdrop colours. Add a line with a name and a hex code to add one |
 | `src/store.ts` | Saved frames (this browser) and the showcase client |

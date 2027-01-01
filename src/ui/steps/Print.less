@@ -1,0 +1,26 @@
+@import '../mixins';
+
+.parts {
+  .list();
+  display: grid;
+  gap: 12px;
+  li {
+    border-top: 1px solid var(--hair);
+    padding-top: 10px;
+  }
+  b {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  span {
+    color: var(--soft);
+  }
+}
+.do {
+  padding-left: 1.3em;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  max-width: 62ch;
+}

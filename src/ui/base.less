@@ -1,0 +1,164 @@
+@import (css)
+  url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import 'mixins';
+
+// Every color, size and font is a token here. The backdrop's own colors come from
+// the time of day (day.ts); the ones below only hold until it has run.
+:root {
+  color-scheme: light dark;
+  --backdrop: light-dark(#93c6e6, #2a6fa8);
+  --backdrop-ink: light-dark(#0b1220, #fff);
+  --panel: light-dark(#fff, #161616);
+  --ink: light-dark(#0e1726, #fafafa);
+  --soft: light-dark(#4b596b, #bdbdbd);
+  --line: light-dark(#76869a, #858585);
+  --hair: light-dark(#dde5ee, #333);
+  --tint: light-dark(#edf3f9, #262626);
+  --sel: light-dark(#0e1726, #fafafa);
+  --on-sel: light-dark(#fff, #161616);
+  --beacon: light-dark(#c43a0e, #ff7d57);
+  --font: 'IBM Plex Sans', system-ui, sans-serif;
+  --head: 'Space Grotesk', 'IBM Plex Sans', system-ui, sans-serif;
+  --r: 12px;
+
+  &[data-theme='light'] {
+    color-scheme: light;
+  }
+  &[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  @media (prefers-contrast: more) {
+    --soft: var(--ink);
+    --line: var(--ink);
+    --hair: var(--line);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+html,
+body,
+#app {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font: 1rem/1.45 var(--font);
+  overflow: hidden;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+h2 {
+  font: 700 clamp(1.625rem, 3vw, 2.125rem)/1.1 var(--head);
+  letter-spacing: -0.01em;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+h2 + p {
+  margin-top: -4px !important;
+}
+h3 {
+  font-size: 1rem;
+  margin: 20px 0 8px;
+  font-weight: 600;
+}
+.note {
+  .quiet();
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  cursor: pointer;
+  &:hover {
+    background: var(--tint);
+  }
+}
+[aria-pressed='true'] {
+  &,
+  &:hover {
+    .chosen();
+    font-weight: 600;
+  }
+}
+.go {
+  .chosen();
+  font: 600 1.0625rem var(--head);
+  &:hover {
+    background: var(--sel);
+    filter: brightness(1.25);
+  }
+}
+.big {
+  min-height: 54px;
+  font-size: 1.125rem;
+  padding: 0 24px;
+}
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  .go {
+    .forced();
+  }
+}
+
+// The page: the frame above the sheet on a phone, beside it on anything wider.
+main {
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 46%) minmax(0, 1fr);
+  position: relative;
+  overflow: hidden;
+  background: var(--backdrop);
+  @media @wide {
+    grid-template: auto minmax(0, 1fr) ~'/' minmax(0, 1fr) clamp(340px, 37vw, 520px);
+  }
+}
+@media @tiny {
+  body {
+    overflow: auto;
+  }
+  main {
+    display: block;
+    height: auto;
+  }
+}
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -80px;
+  z-index: 9;
+  padding: 12px 18px;
+  border-radius: var(--r);
+  background: var(--sel);
+  color: var(--on-sel);
+  font-weight: 600;
+  &:focus {
+    top: 12px;
+  }
+}

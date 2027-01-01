@@ -1,0 +1,66 @@
+@import 'mixins';
+
+// A strip of tabs on a phone, all of them in view on a computer.
+#steps {
+  .list();
+  padding: 14px 12px 6px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  li {
+    flex: none;
+    min-width: 74px;
+  }
+  button,
+  .out {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 4px 4px;
+    border: 0;
+    border-top: 3px solid var(--hair);
+    border-radius: 0;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--soft);
+    text-align: left;
+    white-space: nowrap;
+  }
+  button:hover {
+    background: none;
+    border-color: var(--line);
+  }
+  b {
+    font: 600 0.9375rem var(--font);
+    color: var(--ink);
+  }
+  [aria-current] {
+    border-color: var(--ink);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  @media @wide {
+    padding: 10px 22px 8px;
+  }
+  @media @large {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+    li {
+      min-width: 0;
+    }
+    b {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+  }
+  @media (forced-colors: active) {
+    [aria-current] {
+      .forced();
+    }
+  }
+}

@@ -135,7 +135,7 @@ export function plan(input: unknown): Plan {
   d.notes = notes;
 
   // Where to cut, keeping clear of corners, carvings, keyholes and cable.
-  const { OX, OY, OB, art, CB, CH } = d;
+  const { OX, OY, OB, art, CH } = d;
   d.cableAt = p.cable && d.stack >= 3 ? 0 : null;
   if (round) {
     // Cut through the middle, where the rim runs straight.
@@ -260,7 +260,7 @@ function face(d: Plan, x: number, y: number) {
 
 /** Just a stand, for a frame someone already has: its outside size and how thick it is. */
 function onlyStand(M: Kernel, p: Recipe): Built {
-  const { Manifold, CrossSection } = M; const bin: { delete: () => void }[] = []; const t: Keep = (m) => { bin.push(m); return m; }; const round = p.shape !== 'rect'; const [OX, OY, D] = [p.w / 2, p.h / 2, p.thick]; const usable = p.bed - 2 * BED_EDGE;
+  const { CrossSection } = M; const bin: { delete: () => void }[] = []; const t: Keep = (m) => { bin.push(m); return m; }; const round = p.shape !== 'rect'; const [OX, OY, D] = [p.w / 2, p.h / 2, p.thick]; const usable = p.bed - 2 * BED_EDGE;
   try {
     const f = outlineOf(p.shape, p.w, p.h); const s = stand(M, t, { foot: p.foot, D, OX, OY, tall: 2 * OY, rim: f ? (g) => ({ pieces: f.pieces(g, 128), bot: (x) => f.bot(x) }) : null, drop: 0, front: 0, keep: Math.min(12, OX * 0.2) + 4, cable: null, usable, slack: 1 }); const edge = Math.min(20, OX * 0.3, OY * 0.3);
     const shape = (g: number) => (round ? ellipse(OX - g, OY - g, 180) : rect(g - OX, g - OY, OX - g, OY - g)); const ghost = t(t(t(new CrossSection([shape(0)], 'Positive')).subtract(t(new CrossSection([shape(edge)], 'Positive')))).extrude(D)); // their frame, for the picture only
@@ -280,7 +280,7 @@ export function build(M: Kernel, input: unknown): Built {
   const wanted = clean(input); if (wanted.holds === 'stand') return onlyStand(M, wanted);
   const { Manifold, CrossSection } = M;
   const d = plan(input);
-  const { p, gap, W, H, OX, OY, OB, za, pic, zc, D, CW, CH, CB, R, G, rail, free, round, sight, f } = d; const smooth = p.shape === 'oval' || p.shape === 'circle';
+  const { p, gap, W, H, OX, OY, OB, za, pic, zc, D, CW, CH, R, G, rail, free, round, sight, f } = d; const smooth = p.shape === 'oval' || p.shape === 'circle';
   const bin: { delete: () => void }[] = [];
   const t: Keep = (m) => { bin.push(m); return m; };
   const hull = (pts: P3[]) => t(Manifold.hull(pts));

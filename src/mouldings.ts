@@ -37,4 +37,3 @@ export function heightAt(pts: P2[], u: number) {
   for (let i = 1; i < pts.length; i++) { const [u0, a] = pts[i - 1]; const [u1, b] = pts[i]; if (u <= u1) return a + ((b - a) * (u - u0)) / (u1 - u0); }
   return pts.at(-1)![1];
 }
-export const MOULDINGS = Object.keys(SHAPES);

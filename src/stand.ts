@@ -6,7 +6,7 @@
 // table is at height 0.
 import type { CrossSection as Flat, Mat4 } from 'manifold-3d';
 import { circle, hullPoly, rect } from './ornaments.ts';
-import type { Keep, Kernel, P2, Solid, Stand } from './types.ts';
+import type { Keep, Kernel, P2, Stand } from './types.ts';
 
 const TILT = (10 * Math.PI) / 180; const cos = Math.cos(TILT); const sin = Math.sin(TILT);
 const curve = (a: P2, b: P2, c: P2, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const s = i / n; return [0, 1].map((k) => a[k] * (1 - s) ** 2 + 2 * b[k] * s * (1 - s) + c[k] * s * s) as P2; });
