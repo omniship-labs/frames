@@ -2,7 +2,7 @@
 // few hundred bytes. Mine live in this browser. The showcase needs the small
 // server in showcase/; its address goes in the page's showcase meta tag, and
 // while that is empty the app offers no sharing.
-import { clean } from './catalog.ts';
+import { clean, STARTERS } from './catalog.ts';
 import type { Recipe, Unit } from './types.ts';
 
 export interface Saved { id?: string; name: string; by?: string; recipe: Recipe }
@@ -12,6 +12,9 @@ const KEY = 'frames'; const mem: Kept = {};
 const read = (): Kept => { try { return JSON.parse(localStorage.getItem(KEY)!) || {}; } catch { return mem; } };
 const write = (change: Kept) => { const v = Object.assign(mem, read(), change); try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch { return false; } };
 const tidy = <F extends { recipe: Recipe }>(f: F): F => ({ ...f, recipe: clean(f.recipe) });
+
+/** The frame everyone starts with. Someone's printer stays as they set it. */
+export const fresh = (now?: Recipe) => clean({ ...STARTERS[1].recipe, ...(now && { bed: now.bed, fit: now.fit }) });
 
 /** The frame someone is working on, or null the first time. `old` is one from before frames had raised carving. */
 export const draft = {

@@ -1,8 +1,8 @@
 // Everything the screens share: the frame being made, where its maker is, and what the builder made of it.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { clean, STARTERS } from '../catalog.ts';
+import { clean } from '../catalog.ts';
 import type { Engine } from '../engine.ts';
-import { draft } from '../store.ts';
+import { draft, fresh } from '../store.ts';
 import type { Draft, Format, Measure, Recipe, Result, Unit } from '../types.ts';
 import type { View } from '../scene/view.ts';
 import { useBackdrop } from './backdrop.ts';
@@ -48,10 +48,10 @@ const home = (step: number): View => STEPS[step].view || (STEPS[step].name === '
 /** Where to begin: the frame from last time, or a carved one. */
 function start() {
   const last = draft.get();
-  let recipe = last?.recipe || STARTERS[1].recipe;
+  let recipe = last?.recipe || fresh();
   // A plain frame left from before frames had raised carving opens in the new style, at its own size.
   if (last?.old && recipe.holds === 'picture' && recipe.crest === 'none' && recipe.ornaments.every((x) => x === 'none'))
-    recipe = clean({ ...STARTERS[1].recipe, w: recipe.w, h: recipe.h });
+    recipe = clean({ ...fresh(), w: recipe.w, h: recipe.h });
   return {
     recipe,
     step: near(recipe, Math.min(last?.step || 0, STEPS.length - 1), 1),
@@ -69,6 +69,7 @@ export function useFrames(engine: Promise<Engine>) {
   const [open, setOpen] = useState(false);
   const [rule, setRule] = useState<string | null>(null); // the detail being measured
   const [shelf, setShelf] = useState<'browse' | 'save' | null>(null);
+  const [before, setBefore] = useState<{ recipe: Recipe; step: number } | null>(null); // the frame as it was, until the new one is changed
   const built = useBuilt(engine, recipe);
   const { turn, ...backdrop } = useBackdrop(recipe.frameColor);
   useEffect(() => {
@@ -87,6 +88,13 @@ export function useFrames(engine: Promise<Engine>) {
     setStep(to);
     see(home(to));
   };
+  const load = (r: Recipe, to = step) => {
+    setRecipe(r);
+    setBefore(null);
+    setShelf(null);
+    go(to, r);
+  };
+  const clear = JSON.stringify(recipe) === JSON.stringify(fresh(recipe));
   return {
     ...built,
     ...backdrop,
@@ -107,12 +115,20 @@ export function useFrames(engine: Promise<Engine>) {
     see,
     go,
     /** Change some choices. What can't go together is put right by `clean`. */
-    change: (patch: Draft) => setRecipe((r) => clean({ ...r, ...patch })),
-    load: (r: Recipe, to = step) => {
-      setRecipe(r);
-      setShelf(null);
-      go(to, r);
+    change: (patch: Draft) => {
+      setRecipe((r) => clean({ ...r, ...patch }));
+      setBefore(null);
     },
+    load,
+    /** Start over, or null when there is nothing to clear. */
+    reset: clear
+      ? null
+      : () => {
+          load(fresh(recipe), 0);
+          setBefore({ recipe, step });
+        },
+    /** Bring back the frame from before the reset, until the new one is changed. */
+    undo: before ? () => load(before.recipe, before.step) : null,
     ruler: (id: string | null) => {
       setRule(id);
       setOpen(false);

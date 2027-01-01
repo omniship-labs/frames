@@ -5,7 +5,7 @@ on:
   pull_request:
   push: # other changes to main are tested by deploy.yml
     branches: [main]
-    paths: ['src/*.ts', '!src/day.ts', '!src/engine.ts', '!src/store.ts', 'catalog/*.json', '!catalog/colors.json', 'tests/**', 'package-lock.json']
+    paths: ['src/*.ts', '!src/day.ts', '!src/engine.ts', '!src/store.ts', 'catalog/*.json', '!catalog/colors.json', 'tests/cases.ts', 'tests/catalog.ts', 'tests/write-files.ts', 'tests/check_print.py', 'package-lock.json']
 permissions: { contents: read }
 concurrency: { group: 'test-${{ github.ref }}', cancel-in-progress: true } # a newer push makes the older run pointless
 jobs:
@@ -14,19 +14,25 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 2 } # a pull request is checked out as a merge, so the commit before is main
+      - id: shapes # whether a pull request touches anything that shapes the parts
+        run: |
+          git diff --quiet HEAD^1 HEAD -- ':(glob)src/*.ts' ':(glob)catalog/*.json' tests/cases.ts tests/catalog.ts tests/write-files.ts tests/check_print.py package-lock.json \
+            ':!src/day.ts' ':!src/engine.ts' ':!src/store.ts' ':!catalog/colors.json' || echo changed=yes >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
       - run: npm test
       - id: sliced # a frame that has passed is an empty file in here, named by its hash
+        if: github.event_name == 'push' || steps.shapes.outputs.changed
         uses: actions/cache@v4
         with:
           path: .sliced
           key: sliced-${{ hashFiles('src/*.ts', '!src/day.ts', '!src/engine.ts', '!src/store.ts', 'catalog/*.json', '!catalog/colors.json', 'tests/cases.ts', 'tests/catalog.ts', 'tests/write-files.ts', 'tests/check_print.py', 'package-lock.json') }}
           restore-keys: sliced-
       - name: Slice the frames that changed
-        if: steps.sliced.outputs.cache-hit != 'true'
+        if: (github.event_name == 'push' || steps.shapes.outputs.changed) && steps.sliced.outputs.cache-hit != 'true'
         env: { SEEN_PLATES: .sliced }
         run: |
           sudo apt-get update -qq && sudo apt-get install -yqq prusa-slicer
