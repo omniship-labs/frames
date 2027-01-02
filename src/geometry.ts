@@ -14,7 +14,7 @@ import { arms, between, REACH, tabWidth, turned } from './arms.ts';
 import { cells, clean, GAPS } from './catalog.ts';
 import { closed, grain, grained, gutter, ROWS } from './grain.ts';
 import { mark } from './mark.ts';
-import { measures } from './measures.ts';
+import { measures, standing } from './measures.ts';
 import { heightAt, moulding } from './mouldings.ts';
 import { strips as tape, stripAt } from './tape.ts';
 import { place, type Placed8 } from './place.ts';
@@ -22,7 +22,7 @@ import { RELIEFS, repeat, shapeOf } from './relief.ts';
 import { outlineOf } from './shapes.ts';
 import { stand } from './stand.ts';
 import { carving, circle, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, edgeArt } from './ornaments.ts';
-import type { Built, Cap, Four, Group, Import, Info, Keep, Kernel, Latch, Mark, Measure, Mesh, P2, P3, Part, Plan, Print, Recipe, Solid } from './types.ts';
+import type { Built, Cap, Four, Group, Import, Info, Keep, Kernel, Latch, Mark, Mesh, P2, P3, Part, Plan, Print, Recipe, Solid } from './types.ts';
 
 const EDGE = 1.4; // how thick the frame is right at the picture
 const SHELF = 1.2; // how far the back reaches past the picture
@@ -142,7 +142,7 @@ export function plan(input: unknown): Plan {
     const far0 = ({ sawtooth: round && wide ? 25.4 : 0, cord: f?.lobe || (p.shape === 'hexagon' ? Math.min(OX * 0.3, f!.flat!(G) - CORD.half - 3) : 0) || (round ? OX * 0.3 : Math.min(OX * 0.62, 150)), bar: round && wide ? 25.4 : 0 } as Record<string, number>)[hook] || 0; const sagging = f ? Math.max(OY - f.top(Math.min(OX * 0.95, far0 + reachX), G), turn ? OX - f.side(Math.min(OY * 0.95, (hook === 'cord' ? OY * 0.3 : tall ? 25.4 : 0) + reachX), G) : 0) : 0; 
     const need = ({ sawtooth: SAW.tall + SAW.tooth, cord: CORD.tall, bar: RAIL.low + 2 * RAIL.thick + RAIL.slack } as Record<string, number>)[hook]; const taped = hook === 'strips' || (p.tape && hook !== 'none'); const fitsTape = !taped || tape({ f, OX, OY, G, R, free, busy: [], high: hook === 'strips' }).at.length > 0; const fitsRail = hook === 'strips' || lowest + need + 1.2 <= OY - sagging;
     const keyed = fitsTape && (hook === 'none' || (hook === 'keyhole' ? tuck <= (f?.lobe ? 0.01 : KEY.tuck) : fitsRail)); const keyY = heartY || CH + KEY.wall + KEY.head - tuck;
-    d = { f, G, OB, CB, hangX: far0, hook, reachX, lowest, tight, taped, set, wider, rim, body, round, groups, CW, CH, R, keyed, keyY, tuck, recipe, p, gap, usable, W, H, OX, OY, lobes, over, art, own, lost: all8.length - own.length, s, split, stack, shape, sight, za, pic, zc, D, free, knob, rail } as Plan; // the rest follows below
+    d = { f, G, OB, CB, hangX: far0, hook, reachX, lowest, tight, taped, set, wider, rim, body, round, groups, CW, CH, R, keyed, keyY, tuck, recipe, p, gap, usable, W, H, OX, OY, lobes, over, art, own, lost: all8.length - own.length, s, split, stack, shape, sight, za, pic, zc, extra, D, free, knob, rail } as Plan; // the rest follows below
     if (((!split || knob >= 6) && keyed) || rail > 60) break;
   }
   if (rail > p.rail) notes.push(`The rail is ${rail} mm wide here, to hold ${d.taped && p.hook !== 'strips' ? 'the sticky strips' : p.stand === 'lean' ? 'the joints' : { keyhole: 'the keyhole for the screw', sawtooth: 'the sawtooth', cord: 'the cord', strips: 'the sticky strips', bar: 'the wall bar' }[p.hook]}.`);
@@ -309,8 +309,7 @@ function onlyStand(M: Kernel, p: Recipe): Built {
     const parts: Piece[] = [{ id: 'yours', name: 'Your frame', kind: 'ghost', solid: ghost }, ...s.solids.map((m, i) => ({ id: s.id, name: s.name, kind: s.kind, solid: m, print: i ? null : s.print, count: s.count }))];
     const out = parts.map((q): Part => ({ id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: q.print ? toPrint(t, q.print, q, usable) : null, volume: q.solid.volume(), ok: sound(q.solid, t), solid: q.solid }));
     const real = out.filter((q) => q.print || q.kind !== 'ghost'); const fits = real.every((q) => !q.print || (q.print.size[0] <= usable + 0.01 && q.print.size[1] <= usable + 0.01));
-    const info: Info = { measures: [], recipe: p, brim: BRIM, first: [], outer: [p.w, p.h, D], size: [p.w, p.h, D], depth: D, front: 0, rail: edge, split: false, notes: fits ? [] : ['This stand is bigger than your print bed. Pick a bigger bed or another design.'], fits, volume: real.reduce((a, q) => a + q.volume, 0), hang: 0, hook: 'none', at: [], side: [], lift: 0, strips: [], screws: 0, apart: 0, cable: false, foot: s.at, tilt: s.tilt, zc: D, round, pivot: OY, latches: [], lugs: [], snaps: [], deep: 1, sheet: [p.w, p.h], usable, picture: { w: p.w - 2 * edge, h: p.h - 2 * edge, at: [[0, 0]], z: D * 0.4 } };
-    const line = (a: P3, b: P3, off: P3) => ({ a, b, off }); const g = Math.max(p.w, p.h) * 0.05 + 2; info.measures = [{ id: 'outside', group: 'Your frame', name: 'Outside', view: 'front', mm: round && p.w === p.h ? [p.w] : [p.w, p.h], lines: [line([OX, -OY, 0], [-OX, -OY, 0], [0, -g, 0]), ...(round && p.w === p.h ? [] : [line([-OX, -OY, 0], [-OX, OY, 0], [-g, 0, 0])])] }, { id: 'depth', group: 'Your frame', name: 'Front to back', view: 'side', mm: [D], lines: [line([-OX, OY, 0], [-OX, OY, D], [0, g * 0.6, 0])] }, ...out.filter((q) => q.print).map((q): Measure => ({ id: `part-${q.id}`, group: 'On the print bed', name: q.print!.count > 1 ? `${q.name}, each` : q.name, view: 'print', part: q.print!.count > 1 ? `${q.id}-1` : q.id, mm: q.print!.size, lines: [] }))];
+    const info: Info = { ...standing(p, edge, f), recipe: p, brim: BRIM, first: [], outer: [p.w, p.h, D], size: [p.w, p.h, D], depth: D, front: 0, rail: edge, split: false, notes: fits ? [] : ['This stand is bigger than your print bed. Pick a bigger bed or another design.'], fits, volume: real.reduce((a, q) => a + q.volume, 0), hang: 0, hook: 'none', at: [], side: [], lift: 0, strips: [], screws: 0, apart: 0, cable: false, foot: s.at, tilt: s.tilt, zc: D, round, pivot: OY, latches: [], lugs: [], snaps: [], deep: 1, sheet: [p.w, p.h], usable, picture: { w: p.w - 2 * edge, h: p.h - 2 * edge, at: [[0, 0]], z: D * 0.4 } };
     return { info, parts: out, free: () => empty(bin) };
   } catch (e) { empty(bin); throw e; }
 }
@@ -799,7 +798,7 @@ export function build(M: Kernel, input: unknown): Built {
       volume: out.reduce((a, q) => a + q.volume, 0), hang: d.hang.length || (d.hook === 'strips' ? d.strips.length : 0), hook: d.hook, at: d.hang, side: d.side, lift: OX - OY, sideCord: d.sideCord, strips: d.strips || [], barY: d.barY, cordY: d.cordY, low: d.lowest, half: d.reachX, screws: d.screws || 0, key: d.keyY, apart: d.hang.length > 1 ? d.hang[1] - d.hang[0] : 0, cable: d.cableAt !== null, wider: d.wider,
       foot: d.footAt || 0, tilt: d.tilt || 0, zc, round: round && !f!.flat, pivot: CH, reach: R, gap, latches: d.latches, lugs: d.lugs, snaps: d.snaps, fits: d.fits,
       picture: { w: p.w, h: p.h, at: d.set.at, z: p.mat ? pic + p.pane + MAT + 0.05 : p.holds === 'object' ? pic + p.pane : pic }, deep: p.holds === 'object' ? p.room : d.body, pegs: d.pegs || [], shelf: d.shelf ?? null, sheet: f ? [2 * f.ext(0).x, H + f.ext(0).b] : [2 * W, 2 * H], usable: d.usable,
-      measures: measures(d, { KEY, PANEL, HOOK, PAD, TAB, CABLE, LAP, BEVEL }, [[bb[3], bb[4], bb[2]], [bb[0], bb[1], D]], out),
+      ...measures(d, { KEY, LAP, BEVEL, MAT }, [[bb[3], bb[4], bb[2]], [bb[0], bb[1], D]]),
     };
     return { info, parts: out, free: () => empty(bin) };
   } catch (e) { empty(bin); throw e; }

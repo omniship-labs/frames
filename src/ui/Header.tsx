@@ -6,7 +6,7 @@ import { useApp } from './state.ts';
 
 /** The name, and the buttons that are always there. */
 export function Header() {
-  const { behind, night, setBehind, rule, ruler, setShelf, reset, undo, turn, all } = useApp();
+  const { behind, night, setBehind, measuring, measure, setShelf, reset, undo, turn, all } = useApp();
   const again = undo || reset;
   const menu = useRef<HTMLDivElement>(null);
   const wall = (id: string) => day(hourNow(), night, id).wall; // each colour as it would be now
@@ -33,7 +33,7 @@ export function Header() {
           <span>Backdrop</span>
         </button>
         {all && (
-          <button type="button" aria-pressed={!!rule} onClick={() => ruler(rule ? null : 'outside')}>
+          <button type="button" aria-pressed={measuring} onClick={() => measure(!measuring)}>
             Measure
           </button>
         )}

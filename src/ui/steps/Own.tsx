@@ -99,9 +99,9 @@ export function Own() {
             now={now.along ? undefined : GROUPS.find((g) => same(g.at, now.at))?.id}
             pick={(id) => set({ at: GROUPS.find((g) => g.id === id)!.at, along: 0, across: 0 })}
           />
-          <Range name="Move along the frame" range={[-far, far]} value={now.along} set={(along) => set({ along })} />
-          <Range name="Size" range={PLACES.size} value={now.size} set={(size) => set({ size })} />
-          <Range name="Turn" range={PLACES.turn} by={5} unit="°" value={now.turn} set={(turn) => set({ turn })} />
+          <Range part="own" name="Move along the frame" range={[-far, far]} value={now.along} set={(along) => set({ along })} />
+          <Range part="own-size" name="Size" range={PLACES.size} value={now.size} set={(size) => set({ size })} />
+          <Range part="own" name="Turn" range={PLACES.turn} by={5} unit="°" value={now.turn} set={(turn) => set({ turn })} />
           <More>
           <Picks
             className="spots"
@@ -113,15 +113,16 @@ export function Own() {
               if (list.length) set({ at: list });
             }}
           />
-          <Range name="Move in or out" range={PLACES.across} value={now.across} set={(across) => set({ across })} />
+          <Range part="own" name="Move in or out" range={PLACES.across} value={now.across} set={(across) => set({ across })} />
           <Range
+            part="own"
             name="How far it stands out"
             range={PLACES.tall}
             by={0.2}
             value={now.tall}
             set={(tall) => set({ tall })}
           />
-          <Range name="Set into the frame" range={PLACES.sink} by={0.2} value={now.sink} set={(sink) => set({ sink })} />
+          <Range part="own" name="Set into the frame" range={PLACES.sink} by={0.2} value={now.sink} set={(sink) => set({ sink })} />
           <label className="check">
             <input type="checkbox" checked={now.flip} onChange={(e) => set({ flip: e.target.checked })} />
             Mirror it

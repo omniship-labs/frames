@@ -35,7 +35,9 @@ export function Light({ size, view, lit }: { size: number; view: View; lit: Lit 
     const s = size;
     const from: Vector3Tuple = front
       ? [s * d.side * 0.66, s * (0.28 + 0.62 * d.high), s * 0.9]
-      : [-s * 0.7, s * 1.1, s * (view === 'print' ? 1.5 : -1.2)]; // side to side and up and down with the hour
+      : view === 'side'
+        ? [s, s * 0.8, s * 0.7]
+        : [-s * 0.7, s * 1.1, s * (view === 'print' ? 1.5 : -1.2)]; // side to side and up and down with the hour
     sun.current!.position.set(...from);
     sun.current!.color.set(d.sun);
     sun.current!.intensity = d.power;

@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { clean } from '../catalog.ts';
 import type { Engine } from '../engine.ts';
 import { advanced, draft, fresh } from '../store.ts';
-import type { Draft, Format, Measure, Recipe, Result, Unit } from '../types.ts';
+import type { Draft, Format, Recipe, Result, Unit } from '../types.ts';
 import type { View } from '../scene/view.ts';
 import { useBackdrop } from './backdrop.ts';
 import { STEPS } from './steps/index.ts';
@@ -67,7 +67,10 @@ export function useFrames(engine: Promise<Engine>) {
   const [format, setFormat] = useState<Format>('stl');
   const [view, setView] = useState({ side: STEPS[first.step].view || ('front' as View) });
   const [open, setOpen] = useState(false);
-  const [rule, setRule] = useState<string | null>(null); // the detail being measured
+  const [measuring, setMeasuring] = useState(false); // whether every size is on the model
+  const [edit, setEdit] = useState<string | null>(null); // the size being changed on the model
+  const [part, setPart] = useState<string | null>(null); // what a slider is changing
+  const hold = useRef<{ held: boolean; timer?: ReturnType<typeof setTimeout> }>({ held: false }).current;
   const [chosen, setChosen] = useState<number | null>(null); // someone's own ornament, while it can be moved about
   const [all, setAll] = useState(advanced.get); // every control, or only the ones most people need
   const [shelf, setShelf] = useState<'browse' | 'save' | null>(null);
@@ -78,15 +81,15 @@ export function useFrames(engine: Promise<Engine>) {
     draft.set({ step, unit, recipe });
   }, [step, unit, recipe]);
 
-  const measures = built.result?.info.measures || [];
-  const measure: Measure | undefined = rule ? measures.find((m) => m.id === rule) || measures[0] : undefined;
   const see = (side: View) => {
     setView({ side });
     if (side !== 'back') setOpen(false);
   };
   const go = (i: number, r = recipe) => {
     const to = near(r, i, i < step ? -1 : 1);
-    setRule(null);
+    setEdit(null);
+    setPart(null);
+    if (home(to) === 'print') setMeasuring(false);
     setStep(to);
     see(home(to));
   };
@@ -107,8 +110,11 @@ export function useFrames(engine: Promise<Engine>) {
     format,
     view,
     open,
-    rule,
-    measure,
+    measuring,
+    edit,
+    setEdit,
+    /** What is being changed right now, to point out on the model. */
+    part: edit ?? part,
     shelf,
     chosen,
     all,
@@ -138,10 +144,21 @@ export function useFrames(engine: Promise<Engine>) {
         },
     /** Bring back the frame from before the reset, until the new one is changed. */
     undo: before ? () => load(before.recipe, before.step) : null,
-    ruler: (id: string | null) => {
-      setRule(id);
+    /** A control for `part` was taken hold of, moved or let go. It stays pointed out for a moment after. */
+    touch: (part: string | null, held = hold.held) => {
+      hold.held = held;
+      if (part) {
+        setPart(part);
+        setEdit(null);
+      }
+      clearTimeout(hold.timer);
+      if (!held) hold.timer = setTimeout(() => setPart(null), 3000);
+    },
+    measure: (on: boolean) => {
+      setMeasuring(on);
+      setEdit(null);
       setOpen(false);
-      if (!id) see(STEPS[step].view || 'front');
+      if (on ? view.side === 'apart' || view.side === 'print' : view.side === 'side') see('front');
     },
   };
 }

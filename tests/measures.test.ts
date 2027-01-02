@@ -1,7 +1,8 @@
-// The Measure list says what the built parts really measure.
+// The sizes on the model say what the built parts really measure, and changing one there gives that size.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { jobs } from '../src/worker.ts';
+import { spanOf } from '../src/catalog.ts';
 import type { Mesh, P3 } from '../src/types.ts';
 import { CASES } from './cases.ts';
 
@@ -18,21 +19,30 @@ const inside = ({ pos, idx }: Mesh, [x, y, z]: P3) => {
 const pick = CASES.filter((c) => !/^(grain|side|crest|ornament)-/.test(c.name) || /-(pearl|regency|royal)$/.test(c.name)).filter((_, i) => i % 2 === 0);
 for (const { name, recipe } of pick) test(name, async () => {
   const r = await jobs.build(recipe); const { info } = r; const all = new Map(info.measures.map((m) => [m.id, m])); const by = { has: (id: string) => all.has(id), get: (id: string) => all.get(id)! }; assert.equal(all.size, info.measures.length, 'one of each');
-  for (const m of info.measures) {
-    assert.ok(m.mm.length && m.mm.every((v) => Number.isFinite(v) && v > 0.2 && v < 1200), `${m.id} ${m.mm}`); assert.ok(m.name && m.group);
-    if (m.view === 'print') assert.ok(r.beds.flat().some((b) => b.name === m.part), m.part); else assert.equal(m.lines.length, m.mm.length);
+  for (const m of info.measures) { // on a narrow oval the cut crosses the rail at a slight angle
+    assert.ok(m.name && m.mm < 1200, m.id); if (!m.line) { assert.ok(m.zone?.length, m.id); continue; }
+    assert.ok(Number.isFinite(m.mm) && m.mm > 0.15, `${m.id} ${m.mm}`); const { a, b } = m.line; const l = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); assert.ok(Math.abs(l - m.mm) < Math.max(m.id === 'cover' ? 0.5 : 0.1, m.mm * 0.05), `${m.id} is drawn ${l} long for ${m.mm}`);
+    for (const q of m.zone || []) for (const line of q) assert.ok(line.length > 2 && line.flat().every(Number.isFinite), `zone of ${m.id}`);
   }
   // The outside is the outside.
   const frame = r.parts.filter((p) => p.kind === (recipe.holds === 'stand' ? 'ghost' : 'frame')); const lo = [1e9, 1e9, 1e9]; const hi = [-1e9, -1e9, -1e9];
   for (const p of frame) p.mesh.pos.forEach((v, i) => { lo[i % 3] = Math.min(lo[i % 3], v); hi[i % 3] = Math.max(hi[i % 3], v); });
-  by.get('outside').mm.forEach((v, k) => assert.ok(Math.abs(v - (hi[k] - lo[k])) < 0.05, `outside ${v} ${hi[k] - lo[k]}`)); assert.ok(Math.abs(by.get('depth').mm[0] - (hi[2] - lo[2])) < 0.05);
+  ['w', 'h'].forEach((id, k) => { const m = by.get(recipe.holds === 'stand' ? id : `out${id}`); if (m) assert.ok(Math.abs(m.mm - (hi[k] - lo[k])) < 0.05, `outside ${m.mm} ${hi[k] - lo[k]}`); }); assert.ok(Math.abs(by.get(recipe.holds === 'stand' ? 'thick' : 'extra').mm - (hi[2] - lo[2])) < 0.05);
   if (recipe.holds === 'stand') return;
-  // Holes are empty just inside their ends and solid just past them, at the depth z.
-  const solid = (kind: string, q: P3) => r.parts.some((p) => p.kind === kind && inside(p.mesh, q)); const D = info.depth;
-  const gap = (id: string, z: number, end = 0.35) => { const [{ a, b }] = by.get(id).lines; const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])]; const y = a[1] + 0.013; for (const x of [x0 + 0.25, x1 - 0.25, (x0 + x1) / 2]) assert.ok(!solid('frame', [x, y, z]), `${id} is open at ${x}`); for (const x of [x0 - end, x1 + end]) assert.ok(solid('frame', [x, y, z]), `${id} ends at ${x}`); };
-  if (by.has('hole')) { gap('hole', D - 0.4); gap('slot', D - 0.4); }
-  // The opening ends where the frame starts, and the rail is as wide as it says.
-  const op = by.get('opening').mm[0] / 2; const z = by.get('opening').lines[0].a[2] + 0.4; const y = by.get('opening').mm.at(-1)! * 0.31; // clear of the side carving
-  if (info.recipe.shape === 'rect') { assert.ok(!solid('frame', [-op + 0.2, y, z])); assert.ok(solid('frame', [-op - 0.2, y, z])); assert.ok(solid('frame', [-op - by.get('rail').mm[0] + 0.3, y, D - 1])); assert.ok(!solid('frame', [-op - by.get('rail').mm[0] - 0.3, y, D - 1])); }
-  if (by.has('proud')) assert.ok(Math.abs(by.get('proud').mm[0] + lo[2]) < 0.05);
+  // The rail starts where it covers the picture, and is as wide as it says.
+  const solid = (q: P3) => r.parts.some((p) => p.kind === 'frame' && inside(p.mesh, q)); const cover = by.get('cover');
+  if (info.recipe.shape === 'rect' && cover) {
+    const { a, b } = by.get('rail').line!; const y = b[1] + info.picture.h * 0.3; const z = cover.line!.a[2] + 0.4; const back = info.depth - 1; // clear of the side carving
+    assert.ok(solid([b[0] + 0.2, y, z])); assert.ok(!solid([b[0] - 0.2, y, z])); assert.ok(solid([a[0] - 0.3, y, back])); assert.ok(!solid([a[0] + 0.3, y, back]));
+  }
+});
+const EDITED = ['mat', 'many-3x2', 'cloth-mat', 'screen-565', 'box-plain', 'arch-mat', 'hexagon-deep', 'heart-hook-cord', 'circle-4in', 'stand-scroll', 'rim-acanthus-deep'].flatMap((name) => CASES.find((c) => c.name === name) ?? []);
+// A size typed on the model is the size that comes out.
+for (const { name, recipe } of EDITED) test(`change ${name}`, async () => {
+  const { info } = await jobs.build(recipe);
+  for (const m of info.measures) if (m.edit) {
+    const { k, at, by } = m.edit; const [low, high] = spanOf(info.recipe, k); const to = Math.min(high, Math.max(low, at + 1.5 * by)); if (Math.abs(to - at) < 0.1) continue;
+    const next = (await jobs.build({ ...info.recipe, [k]: to })).info.measures.find((q) => q.id === m.id)!; const want = m.mm + (to - at) / by;
+    assert.ok(Math.abs(next.mm - want) < 0.12, `${m.id}: ${m.mm} should become ${want}, not ${next.mm}`);
+  }
 });

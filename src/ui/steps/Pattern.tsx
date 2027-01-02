@@ -30,8 +30,8 @@ export function Pattern() {
       />
       {skin && recipe.edge === 'own' && (
         <>
-          <Range name="Length of one repeat" range={SKINS.size} value={skin.size} set={(size) => set({ size })} />
-          <Range name="How deep it goes" range={SKINS.deep} by={0.1} value={skin.deep} set={(deep) => set({ deep })} />
+          <Range part="skin" name="Length of one repeat" range={SKINS.size} value={skin.size} set={(size) => set({ size })} />
+          <Range part="press" name="How deep it goes" range={SKINS.deep} by={0.1} value={skin.deep} set={(deep) => set({ deep })} />
           <More>
           <label className="check">
             <input type="checkbox" checked={skin.turn} onChange={(e) => set({ turn: e.target.checked })} />

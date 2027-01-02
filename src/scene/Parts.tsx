@@ -2,7 +2,9 @@
 import { useFrame } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import {
+  BackSide,
   BoxGeometry,
+  type BufferGeometry,
   Color,
   CylinderGeometry,
   ExtrudeGeometry,
@@ -33,11 +35,18 @@ const TONES: Partial<Record<Part['kind'], number>> = {
 export const colorOf = (kind: Part['kind'], { recipe }: Info) =>
   kind === 'mat' || kind === 'tray' ? recipe.matColor : kind === 'ghost' ? '#c9c7c0' : recipe.frameColor;
 
+/** What a part shows where it is cut through: the far side of its walls in one flat color, which looks solid. */
+const Inside = ({ shape, color, tone = 1 }: { shape: BufferGeometry; color: string; tone?: number }) => (
+  <mesh geometry={shape}>
+    <meshBasicMaterial color={new Color(color).multiplyScalar(tone * 0.72)} side={BackSide} toneMapped={false} />
+  </mesh>
+);
 /** One printed part, as it is built. */
 export function Printed({
   mesh,
   kind,
   color,
+  cut,
   ...rest
 }: {
   mesh: Mesh;
@@ -45,19 +54,23 @@ export function Printed({
   color: string;
   position?: P3;
   castShadow?: boolean;
+  cut?: boolean;
 }) {
   const shape = useMemo(() => smooth(mesh), [mesh]);
   useEffect(() => () => shape.dispose(), [shape]);
   // Walls seen edge-on would glint through what is in front of them, so all but the front parts sit back a little.
   return (
-    <mesh geometry={shape} castShadow receiveShadow {...rest}>
-      <meshStandardMaterial
-        color={new Color(color).multiplyScalar(TONES[kind] || 1)}
-        roughness={0.62}
-        polygonOffset={!['frame', 'mat', 'tray'].includes(kind)}
-        polygonOffsetFactor={2}
-      />
-    </mesh>
+    <>
+      <mesh geometry={shape} castShadow receiveShadow {...rest}>
+        <meshStandardMaterial
+          color={new Color(color).multiplyScalar(TONES[kind] || 1)}
+          roughness={0.62}
+          polygonOffset={!['frame', 'mat', 'tray'].includes(kind)}
+          polygonOffsetFactor={2}
+        />
+      </mesh>
+      {cut && <Inside shape={shape} color={color} tone={TONES[kind]} />}
+    </>
   );
 }
 
@@ -284,6 +297,7 @@ export function Frame({
 }
 /** `seam`: seams behind the picture must not throw a shadow on it. */
 function Solid({ kind, mesh, info, seam }: { kind: Part['kind']; mesh: Mesh; info: Info; seam: boolean }) {
+  const cut = useContext(Moving).view === 'side';
   const middle = useMemo(() => {
     const lo = [1e9, 1e9];
     const hi = [-1e9, -1e9];
@@ -298,7 +312,7 @@ function Solid({ kind, mesh, info, seam }: { kind: Part['kind']; mesh: Mesh; inf
   }, [mesh]);
   return (
     <Place kind={kind} middle={middle}>
-      <Printed kind={kind} mesh={mesh} color={colorOf(kind, info)} castShadow={!seam} />
+      <Printed kind={kind} mesh={mesh} color={colorOf(kind, info)} castShadow={!seam} cut={cut} />
     </Place>
   );
 }

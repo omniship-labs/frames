@@ -13,6 +13,8 @@ const VIEWS: { id: View; name: string }[] = [
   { id: 'apart', name: 'Parts' },
   { id: 'print', name: 'On the bed' },
 ];
+/** While measuring, a cut through the frame takes the place of its parts. */
+const MEASURED: typeof VIEWS = [VIEWS[0], { id: 'side', name: 'Cut open' }, VIEWS[1]];
 const Scene = lazy(() => import('../scene/Scene.tsx'));
 /** Shows something else where its children can't be drawn. */
 class Otherwise extends Component<{ show: React.ReactNode; children: React.ReactNode }, { failed: boolean }> {
@@ -26,7 +28,7 @@ class Otherwise extends Component<{ show: React.ReactNode; children: React.React
 /** The frame in 3D, or flat where the browser has no 3D. */
 export function Preview() {
   const app = useApp();
-  const { recipe, result, failed, wait, view, open, measure, setOpen, see } = app;
+  const { recipe, result, failed, wait, view, open, measuring, setOpen, see } = app;
   const words = STEPS.filter((s) => s.name !== 'Download' && !s.skip?.(recipe))
     .map((s) => `${s.label?.(recipe) || s.name} ${s.picked(app)}`)
     .join(', ');
@@ -45,8 +47,8 @@ export function Preview() {
             <Scene label={`Your frame in 3D: ${words}. Use the arrow keys to turn it, plus and minus to zoom.`} />
           </Suspense>
         </div>
-        <Picks id="views" className="" label="View" of={VIEWS} now={view.side} pick={see} hidden={!!measure}>
-          {view.side === 'back' && !own(recipe) && (
+        <Picks id="views" className="" label="View" of={measuring ? (own(recipe) ? MEASURED.slice(0, 2) : MEASURED) : VIEWS} now={view.side} pick={see}>
+          {view.side === 'back' && !measuring && !own(recipe) && (
             <button type="button" id="open" aria-pressed={open} onClick={() => setOpen(!open)}>
               {open ? 'Close' : 'Open'}
             </button>

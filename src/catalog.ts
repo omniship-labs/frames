@@ -6,7 +6,7 @@
 // 3D files are rebuilt from it. No DOM and no 3D code in here, so the page,
 // the tests and the showcase server all use the same file.
 
-import type { Carving, Draft, Edge, Face, Four, Holds, Import, Item, Look, P2, Place, Recipe, ShapeId, Skin, Spot8, Tables } from './types.ts';
+import type { Amount, Carving, Draft, Edge, Face, Four, Holds, Import, Item, Look, P2, Place, Recipe, ShapeId, Skin, Spot8, Tables } from './types.ts';
 
 /** A list of choices from `{ id: name }`. */
 const list = <K extends string>(names: Record<K, string>) => Object.entries<string>(names).map(([id, name]) => ({ id: id as K, name }));
@@ -100,6 +100,16 @@ export const LIMITS = {
   pane: [0, 4], thick: [0.2, 15], room: [0, 45], cloth: [0.2, 3], mat: [8, 80], between: [12, 60], own: [3, 60], deep: [8, 60],
 } satisfies Record<string, P2>;
 export const WHOLE = 900; // and the most that several pictures may take up together
+
+/** The smallest and largest one number of this frame may be. */
+export function spanOf(r: Recipe, k: Amount): P2 {
+  if (k === 'thick') return r.holds === 'cloth' ? LIMITS.cloth : r.holds === 'stand' ? LIMITS.own : LIMITS.thick;
+  if (k === 'room') return r.holds === 'object' ? LIMITS.deep : LIMITS.room;
+  if (k !== 'w' && k !== 'h') return LIMITS[k];
+  if (r.many !== '1x1') { const { cols, rows } = cells(r); const n = k === 'w' ? cols : rows; return [LIMITS.w[0], Math.min(LIMITS.w[1], (WHOLE - r.between * (n - 1)) / n)]; }
+  if (r.shape === 'rect') return LIMITS[k];
+  return k === 'w' ? rangeOf(r.shape) : [Math.max(LIMITS.round[0], r.w * (r.shape === 'arch' ? 0.8 : 0.5)), Math.min(LIMITS.round[1], r.w * 2)];
+}
 
 export const DEFAULTS: Recipe = {
   v: 1, holds: 'picture', shape: 'rect', w: 127, h: 177.8, rail: 21, cover: 4, extra: 0, relief: 4,

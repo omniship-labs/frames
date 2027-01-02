@@ -1,7 +1,7 @@
 // The pieces that the questions are made of.
 import { useMemo, useState } from 'react';
-import { clean, COLORS, DEFAULTS, KINDS, LIMITS, type Style } from '../catalog.ts';
-import type { Four, Recipe, Unit } from '../types.ts';
+import { clean, COLORS, DEFAULTS, KINDS, spanOf, type Style } from '../catalog.ts';
+import type { Amount, Four, Recipe, Unit } from '../types.ts';
 import './fields.less';
 import { FramePicture, type Icon as Drawing } from './icons.tsx';
 import { useApp } from './state.ts';
@@ -171,6 +171,7 @@ export const Range = ({
   unit = ' mm',
   set,
   first,
+  part,
 }: {
   name: string;
   range: readonly number[];
@@ -179,43 +180,50 @@ export const Range = ({
   unit?: string;
   set: (v: number) => void;
   first?: boolean;
-}) => (
-  <label className={first ? 'slide first' : 'slide'}>
-    <span>
-      {name}
-      <b>
-        {n1(value)}
-        {unit}
-      </b>
-    </span>
-    <input
-      type="range"
-      min={range[0]}
-      max={range[1]}
-      step={by}
-      value={value}
-      onChange={(e) => set(+e.target.value)}
-    />
-  </label>
-);
+  /** What it changes, to point out on the model: a size from measures.ts, or an ornament's. */
+  part: string;
+}) => {
+  const { touch } = useApp();
+  const drop = () => touch(null, false);
+  return (
+    <label className={first ? 'slide first' : 'slide'}>
+      <span>
+        {name}
+        <b>
+          {n1(value)}
+          {unit}
+        </b>
+      </span>
+      <input
+        type="range"
+        min={range[0]}
+        max={range[1]}
+        step={by}
+        value={value}
+        onPointerDown={(e) => touch(e.pointerType === 'touch' ? null : part, true)} // a finger may only be scrolling past
+        onPointerUp={drop}
+        onPointerCancel={drop}
+        onChange={(e) => {
+          touch(part);
+          set(+e.target.value);
+        }}
+      />
+    </label>
+  );
+};
 
-type Sizes = { [K in keyof Recipe]: Recipe[K] extends number ? K : never }[keyof Recipe];
-export function Slide({
-  k,
-  name,
-  by = 1,
-  range = LIMITS[k as keyof typeof LIMITS],
-  first,
-}: {
-  k: Sizes;
-  name: string;
-  by?: number;
-  range?: readonly number[];
-  first?: boolean;
-}) {
+export function Slide({ k, name, by = 1, first }: { k: Amount; name: string; by?: number; first?: boolean }) {
   const { recipe, change } = useApp();
   return (
-    <Range name={name} range={range} by={by} value={recipe[k]} set={(v) => change({ [k]: v })} first={first} />
+    <Range
+      part={k}
+      name={name}
+      range={spanOf(recipe, k)}
+      by={by}
+      value={recipe[k]}
+      set={(v) => change({ [k]: v })}
+      first={first}
+    />
   );
 }
 
@@ -229,15 +237,7 @@ export function Check({ k, name }: { k: 'cable' | 'light' | 'tape' | 'turn'; nam
   );
 }
 
-export function Swatches({
-  k,
-  label,
-  other,
-}: {
-  k: 'frameColor' | 'matColor';
-  label: string;
-  other: string;
-}) {
+export function Swatches({ k, label, other }: { k: 'frameColor' | 'matColor'; label: string; other: string }) {
   const { recipe, change } = useApp();
   return (
     <>
