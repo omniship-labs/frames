@@ -85,6 +85,7 @@ export function arms(d: Plan): { joints: Joint[]; fits: boolean } {
     const { p: [x, y], n } = at(s);
     if (turns.some((t) => gap(s, t.s) < side(t, s))) return true;
     if (n[1] > 0.3 && d.hang.some((v) => Math.abs(v - x) < wide)) return true;
+    if (n[0] > 0.3 && d.side.some((v) => Math.abs(v + y) < wide)) return true;
     if (n[1] < -0.3 && d.cableAt !== null && Math.abs(d.cableAt - x) < 17) return true;
     return !!f?.lobe && ((n[1] < -0.3 && y < f.cutY && Math.abs(Math.abs(x) * Math.SQRT2 - heart) < 16) || (n[1] > 0 && n[0] * x < 0)); // and never down in the dip between its lobes
   };
