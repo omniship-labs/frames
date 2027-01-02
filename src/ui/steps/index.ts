@@ -40,8 +40,12 @@ export const STEPS: Step[] = [
   {
     name: 'Carving',
     Ask: Carving,
-    skip: (r) => own(r) || r.shape === 'heart',
-    picked: ({ recipe }) => named(SETS, carvingOf(recipe)) || 'My own mix',
+    skip: own,
+    picked: ({ recipe }) => {
+      const set = recipe.shape === 'heart' ? 'None' : named(SETS, carvingOf(recipe)) || 'My own mix';
+      const n = recipe.imports.length;
+      return !n ? set : `${set === 'None' ? '' : `${set}, `}${n} of yours`;
+    },
   },
   {
     name: 'Mat',

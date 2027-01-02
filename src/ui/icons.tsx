@@ -13,6 +13,7 @@ import {
   rect,
   remap,
 } from '../ornaments.ts';
+import { place } from '../place.ts';
 import { outlineOf } from '../shapes.ts';
 import type { Mark, P2, Recipe } from '../types.ts';
 
@@ -346,6 +347,8 @@ export const FramePicture = memo(({ recipe: r }: { recipe: Recipe }) => {
     }),
     ...(r.rim === 'none' ? [] : edgeArt(r.rim, { OX: ext.x, OY: ext.t, s: Math.min(0.62, s), f, G: 20 - c })),
   ].flatMap((g) => g.list.map((e) => outline(e).map((q) => moved(g.move, q))));
+  for (const o of place(r.imports, { f, G: 20 - c, OX: ext.x, OY: ext.t, rail: 20, k }))
+    carving.push(...o.rings.map((q) => q.map((v) => moved(o.move, v))));
   const hint =
     HINT[r.edge] ||
     HINT[

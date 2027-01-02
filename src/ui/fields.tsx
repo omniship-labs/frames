@@ -162,6 +162,43 @@ export function Looks({
   );
 }
 
+/** A number to slide, with its value beside its name. */
+export const Range = ({
+  name,
+  range,
+  by = 1,
+  value,
+  unit = ' mm',
+  set,
+  first,
+}: {
+  name: string;
+  range: readonly number[];
+  by?: number;
+  value: number;
+  unit?: string;
+  set: (v: number) => void;
+  first?: boolean;
+}) => (
+  <label className={first ? 'slide first' : 'slide'}>
+    <span>
+      {name}
+      <b>
+        {n1(value)}
+        {unit}
+      </b>
+    </span>
+    <input
+      type="range"
+      min={range[0]}
+      max={range[1]}
+      step={by}
+      value={value}
+      onChange={(e) => set(+e.target.value)}
+    />
+  </label>
+);
+
 type Sizes = { [K in keyof Recipe]: Recipe[K] extends number ? K : never }[keyof Recipe];
 export function Slide({
   k,
@@ -178,20 +215,7 @@ export function Slide({
 }) {
   const { recipe, change } = useApp();
   return (
-    <label className={first ? 'slide first' : 'slide'}>
-      <span>
-        {name}
-        <b>{n1(recipe[k])} mm</b>
-      </span>
-      <input
-        type="range"
-        min={range[0]}
-        max={range[1]}
-        step={by}
-        value={recipe[k]}
-        onChange={(e) => change({ [k]: +e.target.value })}
-      />
-    </label>
+    <Range name={name} range={range} by={by} value={recipe[k]} set={(v) => change({ [k]: v })} first={first} />
   );
 }
 

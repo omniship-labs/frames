@@ -6,7 +6,7 @@
 // 3D files are rebuilt from it. No DOM and no 3D code in here, so the page,
 // the tests and the showcase server all use the same file.
 
-import type { Carving, Draft, Edge, Four, Holds, Item, Look, P2, Place, Recipe, ShapeId, Tables } from './types.ts';
+import type { Carving, Draft, Edge, Face, Four, Holds, Import, Item, Look, P2, Place, Recipe, ShapeId, Spot8, Tables } from './types.ts';
 
 /** A list of choices from `{ id: name }`. */
 const list = <K extends string>(names: Record<K, string>) => Object.entries<string>(names).map(([id, name]) => ({ id: id as K, name }));
@@ -85,6 +85,13 @@ export const GAPS = { snug: 0.15, normal: 0.22, loose: 0.32 };
 
 export const BEDS = [180, 220, 256, 300, 350].map((id) => ({ id, name: `${id} mm` }));
 
+// For ornaments from someone's own file: where they go, and the side of the file that faces front.
+export const SPOTS: { id: Spot8; name: string }[] = list({ tl: 'Top left', t: 'Top', tr: 'Top right', l: 'Left', r: 'Right', bl: 'Bottom left', b: 'Bottom', br: 'Bottom right' });
+export const FACES: { id: Face; name: string }[] = list({ top: 'Top', bottom: 'Bottom', front: 'Front', back: 'Back', left: 'Left', right: 'Right' });
+export const MOST_IMPORTS = 8;
+/** The smallest and largest of each number of an ornament, in mm and degrees. */
+export const PLACES = { size: [8, 200], tall: [0.6, 15], sink: [0, 10], turn: [-180, 180], along: [-400, 400], across: [-30, 60] } satisfies Record<string, P2>;
+
 /** The smallest and largest of each size, in mm. */
 export const LIMITS = {
   w: [50, 700], h: [50, 700], round: [80, 380], hexagon: [100, 380], heart: [100, 300], rail: [16, 45], cover: [2, 12], extra: [0, 20], relief: [2, 6],
@@ -97,7 +104,7 @@ export const DEFAULTS: Recipe = {
   profile: 'ogee', corners: ['square', 'square', 'square', 'square'],
   ornaments: ['none', 'none', 'none', 'none'], crest: 'none', sides: 'none', rim: 'none', edge: 'none',
   many: '1x1', between: 25.4, mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', hook: 'keyhole', tape: false, foot: 'wedge', inside: 'plain', light: true,
-  fit: 'normal', bed: 256, frameColor: '#f4f1ea',
+  fit: 'normal', bed: 256, frameColor: '#f4f1ea', imports: [],
 };
 
 // What changes when the frame is for a screen instead of a picture.
@@ -115,6 +122,13 @@ const num = (v: unknown, [lo, hi]: P2, d = 0) => {
   return Math.round(Math.min(hi, Math.max(lo, n)) * 100) / 100;
 };
 const color = (v: unknown, d: string) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : d);
+
+/** An ornament with what is missing filled in. Null without a file or a spot. */
+export function cleanImport(v: unknown): Import | null {
+  const r = (v && typeof v === 'object' ? v : {}) as Record<keyof Import, unknown>; const at = SPOTS.filter((o) => Array.isArray(r.at) && r.at.includes(o.id)).map((o) => o.id);
+  if (typeof r.file !== 'string' || !/^[0-9a-f]{20}$/.test(r.file) || !at.length) return null; const n = (k: keyof typeof PLACES, d: number) => num(r[k], PLACES[k], d);
+  return { file: r.file, name: (typeof r.name === 'string' && r.name.trim().slice(0, 40)) || 'Ornament', face: FACES.find((o) => o.id === r.face)?.id ?? 'top', at, size: n('size', 40), tall: n('tall', 4), sink: n('sink', 0), turn: n('turn', 0), flip: r.flip === true, along: n('along', 0), across: n('across', 0) };
+}
 
 /** Turn anything (a saved file, a request body) into a valid recipe. */
 export function clean(input: unknown): Recipe {
@@ -142,5 +156,6 @@ export function clean(input: unknown): Recipe {
     cable: r.cable === true, stand: holds === 'stand' ? 'lean' : pick(STANDS, r.stand, d.stand), hook: pick(hooksFor(shape), r.hook, d.hook), tape: r.tape === true && r.hook !== 'strips', foot: pick(feetFor(shape), r.foot, d.foot), light: typeof r.light === 'boolean' ? r.light : d.light,
     fit: pick(FITS, r.fit, d.fit), bed: pick(BEDS, r.bed, d.bed),
     frameColor: color(r.frameColor, d.frameColor),
+    imports: holds === 'stand' || !Array.isArray(r.imports) ? [] : r.imports.slice(0, MOST_IMPORTS).map(cleanImport).filter((o) => o !== null),
   };
 }

@@ -1,6 +1,7 @@
 // Frames the tests build: every catalog entry at least once, small and large,
 // pictures and screens, one-piece and jigsaw.
 import './catalog.ts';
+import { own } from './ornament.ts';
 import type { Draft, Four } from '../src/types.ts';
 import { clean, DEFAULTS, STARTERS, CORNERS, CARVINGS, PROFILES, EDGES, FITS, STYLES, RIMS, MANY, HOOKS, FEET, INSIDES, feetFor, hooksFor } from '../src/catalog.ts';
 const { corner: ORNAMENTS, top: CRESTS, side: SIDES } = CARVINGS;
@@ -77,4 +78,9 @@ export const CASES = [
   mk('back-solid', { light: false }), mk('back-solid-big', { light: false, w: 279.4, h: 355.6, bed: 220 }), mk('back-solid-heart', { light: false, shape: 'heart', w: 200, bed: 220 }), mk('back-solid-oval', { light: false, shape: 'oval', w: 279.4, h: 355.6 }),
   mk('hang-only', { stand: 'hang', bed: 180, ornaments: four('fan') }),
   mk('lean-only', { stand: 'lean', extra: 6, rail: 30, cover: 8 }),
+  mk('own-top', { imports: [own({ across: 10 })] }), mk('own-corners', { imports: [own({ at: ['tl', 'tr', 'bl', 'br'], size: 44, turn: 45 })], profile: 'flat' }),
+  mk('own-bottom', { imports: [own({ at: ['b'], size: 70, across: 8 })] }), mk('own-block', { imports: [own({ at: ['b'], size: 40, across: 6 })], foot: 'block' }),
+  mk('own-oval', { shape: 'oval', w: 180, h: 230, imports: [own({ at: ['tl', 't', 'tr', 'r', 'br', 'b', 'bl', 'l'], size: 36, across: 4 })] }), mk('own-heart', { shape: 'heart', w: 200, imports: [own({ at: ['tl', 'tr'], size: 40, tall: 12 })] }),
+  mk('own-hexagon', { shape: 'hexagon', w: 254, bed: 220, imports: [own({ at: ['tl', 'tr', 'bl', 'br'], size: 50 })] }), mk('own-arch', { shape: 'arch', w: 250, h: 320, bed: 220, imports: [own({ at: ['bl', 'br', 't'], size: 50 })] }),
+  mk('own-big', { w: 300, h: 400, bed: 256, crest: 'crown', ornaments: ['royal', 'royal', 'none', 'none'], imports: [own({ at: ['bl', 'br'], size: 70, tall: 10 }), own({ at: ['l', 'r'], size: 90, along: 30, across: 12 })] }),
 ];

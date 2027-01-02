@@ -5,6 +5,7 @@ import type { Four } from '../../types.ts';
 import { Choose, Looks, Picks, Slide, Sorted, wear } from '../fields.tsx';
 import { CrestIcon, EdgeIcon, type Icon, OrnamentIcon, ProfileIcon, RimIcon, SideIcon } from '../icons.tsx';
 import { useApp } from '../state.ts';
+import { Own } from './Own.tsx';
 import { round, several } from '../words.ts';
 import { carvingOf, MatColors, Note, Paints, styleOf } from './shared.tsx';
 
@@ -114,7 +115,8 @@ const Sort = ({
 
 export function Carving() {
   const { recipe: r, change } = useApp();
-  const [part, setPart] = useState('set');
+  const [part, setPart] = useState(r.imports.length ? 'own' : 'set');
+  const own: [string, () => React.ReactNode] = ['Your own', () => <Own />];
   const parts: Record<string, [string, () => React.ReactNode]> = {
     set: [
       'Set',
@@ -142,12 +144,20 @@ export function Carving() {
         </>
       ),
     ],
+    own,
   };
+  if (r.shape === 'heart')
+    return (
+      <>
+        <h2>Any carving?</h2>
+        <Own />
+      </>
+    );
   const now = parts[part] ? part : 'set';
   return (
     <>
       <h2>Any carving?</h2>
-      <p>It stands out from the frame and prints with it. Take a set, or pick each part.</p>
+      <p>It stands out from the frame and prints with it. Take a set, pick each part, or add your own.</p>
       <Picks
         className="row fit"
         label="Which carving"

@@ -1,9 +1,19 @@
 // Runs the geometry in a worker so the page stays smooth, or on the page
 // itself where workers aren't allowed.
-import type { Tables } from './types.ts';
+import { RELIEFS } from './relief.ts';
+import { ornaments } from './store.ts';
+import type { Ornament, Recipe, Tables } from './types.ts';
 import type { Jobs } from './worker.ts';
 
-export interface Engine { mode: 'page' | 'worker'; build: Jobs['build']; zip: Jobs['zip'] }
+export interface Engine { mode: 'page' | 'worker'; build: Jobs['build']; zip: Jobs['zip']; read: Jobs['read'] }
+
+/** Before a frame is built, hands over the ornaments of someone's own that it has. Both the page and the worker need them. */
+function supplied(mode: Engine['mode'], jobs: Pick<Jobs, 'build' | 'zip' | 'read' | 'keep'>): Engine {
+  const sent = new Map<string, Ornament>();
+  const supply = async (r: Recipe) => { for (const { file } of r.imports) { const o = RELIEFS.get(file) || (await ornaments.get(file)); if (o && sent.get(file) !== o) { RELIEFS.set(file, o); await jobs.keep(o); sent.set(file, o); } } };
+  ornaments.tidy();
+  return { mode, build: async (r) => { await supply(r); return jobs.build(r); }, zip: async (r, format) => { await supply(r); return jobs.zip(r, format); }, read: async (name, file) => { const o = await jobs.read(name, file); await ornaments.add(o); return o; } };
+}
 
 export async function createEngine(catalog: Tables): Promise<Engine> {
   try {
@@ -13,6 +23,6 @@ export async function createEngine(catalog: Tables): Promise<Engine> {
     worker.onmessage = ({ data }) => { const answer = open.get(data.id); open.delete(data.id); if (data.error) answer?.reject(new Error(data.error)); else answer?.resolve(data.out as never); };
     await new Promise((yes, no) => { worker.onerror = no; setTimeout(no, 15000); ask('hello')(catalog).then(yes, no); });
     worker.onerror = () => { for (const answer of open.values()) answer.reject(new Error('The builder stopped. Reload the page.')); open.clear(); };
-    return { mode: 'worker', build: ask('build'), zip: ask('zip') };
-  } catch { const { jobs } = await import('./worker.ts'); return { mode: 'page', ...jobs }; }
+    return supplied('worker', { build: ask('build'), zip: ask('zip'), read: ask('read'), keep: ask('keep') });
+  } catch { const { jobs } = await import('./worker.ts'); return supplied('page', jobs); }
 }

@@ -19,6 +19,9 @@ print guide.
   for the top and 24 for the sides, a carved edge, 7 grains and 10 rows and
   patterns, sorted into kinds so a list shows a handful at a time. Carvings
   stand out from the frame and print with it.
+- **Your own ornaments.** Add an STL or OBJ file and put it on the corners, the top, the
+  sides or anywhere else on the rail, at any size. It becomes part of the frame, prints without
+  supports, and a big frame is not cut through one on a corner. The file is read on your device.
 - **Mats.** A flat border of any width, printed as its own thin part so it can be
   another colour. The picture lies in a pocket on its back.
 - **Several pictures.** Two to six behind one mat, each in its own window.
@@ -58,6 +61,8 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `catalog/` | Styles, carvings, moldings, finishes, sizes and colors: tables with a row for each, read when the page opens. To add one, add a row. Its README says how, and how to move them to a service |
 | `src/catalog.ts`, `src/load.ts` | Puts the tables in place, with the limits, and `clean()`, which turns anything into a valid recipe |
 | `src/ornaments.ts` | The steps that carvings are drawn with, as 2D outlines that get raised |
+| `src/relief.ts` | Reads someone's own STL or OBJ and keeps it as a relief: how high it stands at each spot, seen from one side. So broken files and undercuts do no harm |
+| `src/place.ts` | Where those ornaments go round the frame |
 | `src/mouldings.ts`, `src/grain.ts` | The rail at its real size, and the grain cut into it |
 | `src/measures.ts` | What every detail measures, and where the Measure view draws it |
 | `src/geometry.ts` | Recipe in, solid parts out. All the printing and locking decisions are here |
@@ -78,7 +83,8 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `wrangler.toml` | For the showcase server, if it goes live |
 
 A saved or shared frame is only its recipe, a few hundred bytes of JSON. The 3D
-files are rebuilt from it.
+files are rebuilt from it. Ornaments from someone's own files stay in their browser, and go
+along in the `my-frame.json` of the download. They are left out of the showcase.
 
 ## How it is made to print
 

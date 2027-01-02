@@ -45,9 +45,13 @@ export function arms(d: Plan): { joints: Joint[]; fits: boolean } {
   // --- the line the cuts are on: once round, a stop every millimetre ---------------
   const stops: Stop[] = []; const turns: { s: number; p: P2; n: P2; clear: P2; i: number }[] = []; let total = 0;
   const X = OX - free / 2; const Y = OY - free / 2;
-  const clears = (i: number): P2 => { // how far a carved corner reaches along the arms on either side, [across, up]
-    const c: P2 = [rail + 10, rail + 10]; if (f) return rim ? [Math.max(c[0], 14 * scale + rail / 2), Math.max(c[1], 14 * scale + rail / 2)] : c;
+  /** The outlines of someone's own ornaments that lie on a corner. */
+  const own = d.art.filter((a) => a.own).map((a) => a.poly); const lie = new Map<number, P2[][]>();
+  const owned = (i: number, [x, y]: P2) => { let q = lie.get(i); if (!q) { q = own.filter((poly) => { const xs = poly.map((v) => v[0]); const ys = poly.map((v) => v[1]); const r = rail / 2 + 2; return Math.min(...xs) < x + r && Math.max(...xs) > x - r && Math.min(...ys) < y + r && Math.max(...ys) > y - r; }); lie.set(i, q); } return q; };
+  const clears = (i: number, at: P2 = [0, 0]): P2 => { // how far a carved corner reaches along the arms on either side, [across, up]
+    const c: P2 = [rail + 10, rail + 10]; if (f) { const r = Math.max(0, ...owned(i, at).flat().map(([x, y]) => Math.hypot(x - at[0], y - at[1]) + free / 2 + 9)); if (r) return [Math.max(c[0], r), Math.max(c[1], r)]; } if (f) return rim ? [Math.max(c[0], 14 * scale + rail / 2), Math.max(c[1], 14 * scale + rail / 2)] : c;
     const [sx, sy] = [[-1, 1], [1, 1], [1, -1], [-1, -1]][i];
+    for (const q of owned(i, [sx * X, sy * Y])) for (const [x, y] of q) { if (x * sx > 0) c[0] = Math.max(c[0], OX - Math.abs(x) + 9); if (y * sy > 0) c[1] = Math.max(c[1], OY - Math.abs(y) + 9); }
     for (const g of d.groups) if (g.where === i || (g.key.includes(':corner:') && Math.sign(g.move[4]) === sx && Math.sign(g.move[5]) === sy)) for (const e of g.list) for (const v of outline(e)) { const [x, y] = moved(g.move, v); c[0] = Math.max(c[0], OX - Math.abs(x) + 9); c[1] = Math.max(c[1], OY - Math.abs(y) + 9); }
     return c;
   };
@@ -61,7 +65,7 @@ export function arms(d: Plan): { joints: Joint[]; fits: boolean } {
   } else {
     const corners = f.corners(mid);
     f.ride(mid).forEach((q, i) => {
-      if (corners[i]) { const [x, y] = corners[i]; const l = Math.hypot(x, y); const n: P2 = f.spring !== undefined ? [Math.sign(x) * H, -H] : [x / l, y / l]; turns.push({ s: total, p: [x, y], n, clear: clears(i), i }); }
+      if (corners[i]) { const [x, y] = corners[i]; const l = Math.hypot(x, y); const n: P2 = f.spring !== undefined ? [Math.sign(x) * H, -H] : [x / l, y / l]; turns.push({ s: total, p: [x, y], n, clear: clears(i, f.spring !== undefined ? corners[1 - i] : [x, y]), i }); }
       line(q.length, q.spot || ((s) => { const c = s - q.length / 2; const a = q.to(c, 0); const b = q.to(c, 1); return { p: a, n: [b[0] - a[0], b[1] - a[1]] }; }));
     });
     // the arch's first ride is its bottom, which starts at the left corner
@@ -103,7 +107,7 @@ export function arms(d: Plan): { joints: Joint[]; fits: boolean } {
       for (const soft of [true, false]) { const q = list(soft); if (q.every((s) => s !== null)) { joints = q.map((s) => cut(wrap(s!))).sort((a, b) => a.s - b.s); if (joints.every((a, i) => fitsBed(a, joints[(i + 1) % n]))) return { joints, fits: true }; break; } }
     }
   } else {
-    const bare = (i: number) => !rim && (!!f || (p.corners[i] === 'square' && p.ornaments[i] === 'none')); const flat = f ? true : OX <= OY; // the shorter arms keep the carved corners
+    const bare = (i: number) => !rim && !lie.get(i)?.length && (!!f || (p.corners[i] === 'square' && p.ornaments[i] === 'none')); const flat = f ? true : OX <= OY; // the shorter arms keep the carved corners
     for (const t of turns) {
       if (bare(t.i)) { joints.push(mitred(t)); continue; }
       if (p.shape === 'hexagon' && Math.abs(t.p[1]) < 1) continue; // the point at either side stays on its arm

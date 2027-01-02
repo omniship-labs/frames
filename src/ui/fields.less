@@ -108,6 +108,44 @@
   }
 }
 
+// Eight spots round a frame, with the picture in the middle.
+.spots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-width: 340px;
+  button {
+    padding: 0 var(--space-1);
+    min-height: 44px;
+    font-size: var(--text-sm);
+  }
+  button:nth-of-type(5) {
+    grid-column: 3;
+  }
+}
+// A button that opens the file picker: the input lies over it, unseen.
+.file {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    cursor: pointer;
+  }
+  &:focus-within {
+    outline: 3px solid var(--sel);
+    outline-offset: 2px;
+  }
+}
+
 // --- boxes to fill in, slide and tick ----------------------------------------------------
 label {
   display: grid;
