@@ -67,7 +67,7 @@ header {
     }
   }
 }
-// A phone has room for icons only. The backdrop is a circle of color everywhere.
+// A phone has room for icons only. The backdrop has no word anywhere.
 .icon() {
   width: 44px;
   padding: 0;
@@ -93,18 +93,16 @@ header svg {
 }
 #back-drop {
   .icon();
+  // A hole in the bar, with the backdrop behind it.
   i {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
-    border: 2px solid var(--ink);
     background: var(--backdrop);
-  }
-  // On a phone it lies on the backdrop, and that one color wouldn't show.
-  @media @phone {
-    i {
-      background: var(--all);
-    }
+    box-shadow:
+      inset 0 2px 4px #0006,
+      inset 0 0 0 1px light-dark(#0003, #fff5);
+    forced-color-adjust: none;
   }
 }
 
@@ -132,6 +130,11 @@ header svg {
     border: 0;
     padding: 0 18px 0 var(--space-2);
     font-weight: var(--fw-medium);
+  }
+  svg {
+    width: 28px;
+    height: 28px;
+    fill: currentColor;
   }
   i {
     width: 28px;
