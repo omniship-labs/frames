@@ -111,44 +111,6 @@
 .more {
   display: flow-root;
 }
-// Shows every control. It sits beside the question.
-.switch {
-  float: right;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin: -8px 0 0 12px;
-  font-weight: var(--fw-medium);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  input {
-    appearance: none;
-    width: 44px;
-    height: 26px;
-    margin: 0;
-    padding: 3px;
-    border: 0;
-    border-radius: 13px;
-    background: light-dark(#6b7a8c, #6e6e6e);
-    cursor: pointer;
-    &::before {
-      content: '';
-      display: block;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #fff;
-      transition: translate 0.15s;
-    }
-    &:checked {
-      background: var(--sel);
-      &::before {
-        translate: 18px;
-      }
-    }
-  }
-}
 // Eight spots round a frame, with the picture in the middle.
 .spots {
   display: grid;

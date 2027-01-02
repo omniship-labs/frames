@@ -25,7 +25,7 @@ print guide.
   is not cut through one on a corner. Files are read on your device.
 - **Your own molding and finish.** Draw a molding by moving its points, or take it from a file of a
   length of molding. Press a pattern from a picture or a file into the rails.
-- **Advanced mode.** A switch beside the question shows every control. Without it, each step
+- **Advanced mode.** A switch at the top shows every control, in every step. Without it, each step
   asks only what most people need.
 - **Mats.** A flat border of any width, printed as its own thin part so it can be
   another colour. The picture lies in a pocket on its back.

@@ -7,10 +7,10 @@ import { STEPS } from './steps/index.ts';
 
 /** The sheet beside the frame: the choices so far, one question, and the way on. */
 export function Panel() {
-  const { recipe, step, rule, go, ruler, turn, all, setAll } = useApp();
+  const { recipe, step, rule, go, ruler, turn } = useApp();
   const ask = useRef<HTMLDivElement>(null);
   const first = useRef(true);
-  const { name, Ask, more } = STEPS[step];
+  const { name, Ask } = STEPS[step];
   const last = step === STEPS.length - 1;
   const next = STEPS.slice(step + 1).find((s) => !s.skip?.(recipe));
   useEffect(() => {
@@ -25,12 +25,6 @@ export function Panel() {
     <section id="panel" aria-label="Design your frame">
       <Chosen />
       <div id="ask" ref={ask} tabIndex={-1} role="region" aria-label="This step">
-        {!rule && more?.(recipe) && (
-          <label className="switch">
-            Advanced
-            <input type="checkbox" role="switch" checked={all} onChange={(e) => setAll(e.target.checked)} />
-          </label>
-        )}
         {rule ? <Measurements /> : <Ask key={name} />}
       </div>
       <footer>

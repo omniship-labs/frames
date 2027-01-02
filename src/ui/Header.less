@@ -11,7 +11,7 @@ header {
   position: absolute;
   z-index: 1;
   display: flex;
-  gap: var(--space-1);
+  gap: ~'min(4px, 1vw)';
   border-radius: var(--radius-pill);
   top: 4px;
   right: 8px;
@@ -66,6 +66,7 @@ header {
     button {
       font-size: var(--text-base);
       padding: 0 11px;
+      flex: none;
     }
     [aria-pressed='true'] {
       &,
@@ -75,24 +76,43 @@ header {
     }
   }
 }
-@media @middle {
-  #back-drop {
-    width: 44px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    &::before {
-      content: '';
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 2px solid var(--ink);
-      background: var(--backdrop);
-    }
-    span {
-      .unseen();
-    }
+@media (min-width: 640px) and (max-width: 1199px) {
+  main > header button {
+    padding: 0 6px;
+    font-size: 0.9375rem;
   }
+}
+@media @middle {
+  main > header h1 {
+    .unseen();
+  }
+  main > header {
+    justify-content: space-between;
+  }
+}
+// Signs in place of words, so that everything fits.
+header .sign {
+  width: ~'min(44px, 12.4vw)';
+  padding: 0;
+  display: grid;
+  place-items: center;
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+#back-drop::before {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: var(--backdrop);
 }
 
 #behind {
