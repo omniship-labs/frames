@@ -23,7 +23,12 @@ header {
     font: var(--fw-semibold) ~'min(1rem, 4.2vw)' var(--font-display);
     &:hover {
       background: none;
-      .underlined(5px);
+    }
+    // Only for a mouse: on a phone it would stay after a tap. What is on has its own look.
+    @media (hover: hover) {
+      &:hover:not([aria-pressed='true']) {
+        .underlined(5px);
+      }
     }
   }
   [aria-pressed='true'] {
