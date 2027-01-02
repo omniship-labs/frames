@@ -1,8 +1,25 @@
+import BgColorsOutlined from '@ant-design/icons-svg/es/asn/BgColorsOutlined';
+import ColumnWidthOutlined from '@ant-design/icons-svg/es/asn/ColumnWidthOutlined';
+import ReloadOutlined from '@ant-design/icons-svg/es/asn/ReloadOutlined';
+import UndoOutlined from '@ant-design/icons-svg/es/asn/UndoOutlined';
+import type { AbstractNode, IconDefinition } from '@ant-design/icons-svg/es/types';
 import { useRef } from 'react';
 import { backdrops, day } from '../day.ts';
 import { hourNow } from './backdrop.ts';
 import './Header.less';
 import { useApp } from './state.ts';
+
+/** What a button does: an icon where there is little room, and in words where there is more. */
+const Does = ({ icon: { icon }, name }: { icon: IconDefinition; name: string }) => (
+  <>
+    <svg viewBox="64 64 896 896" aria-hidden="true">
+      {(icon as AbstractNode).children!.map(({ attrs }) => (
+        <path key={attrs.d} d={attrs.d} />
+      ))}
+    </svg>
+    <span>{name}</span>
+  </>
+);
 
 /** The name, and the buttons that are always there. */
 export function Header() {
@@ -26,15 +43,15 @@ export function Header() {
               turn();
             }}
           >
-            {undo ? 'Undo' : 'Reset'}
+            <Does icon={undo ? UndoOutlined : ReloadOutlined} name={undo ? 'Undo' : 'Reset'} />
           </button>
         )}
         <button id="back-drop" type="button" popoverTarget="behind">
-          <span>Backdrop</span>
+          <Does icon={BgColorsOutlined} name="Backdrop" />
         </button>
         {all && (
           <button type="button" aria-pressed={measuring} onClick={() => measure(!measuring)}>
-            Measure
+            <Does icon={ColumnWidthOutlined} name="Measure" />
           </button>
         )}
         <button type="button" onClick={() => setShelf('browse')}>

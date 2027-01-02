@@ -80,23 +80,33 @@ header {
     }
   }
 }
+// A phone has room for the icons only, and a small window for all the words but one.
+.icon() {
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  svg {
+    display: block;
+  }
+  span {
+    .unseen();
+  }
+}
+header svg {
+  display: none;
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+@media @phone {
+  header button:has(svg) {
+    .icon();
+  }
+}
 @media @middle {
   #back-drop {
-    width: 44px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    &::before {
-      content: '';
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 2px solid var(--ink);
-      background: var(--backdrop);
-    }
-    span {
-      .unseen();
-    }
+    .icon();
   }
 }
 

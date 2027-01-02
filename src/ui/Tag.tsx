@@ -19,6 +19,7 @@ function sizeNow(m: Measure, now: Recipe, built: Recipe) {
 export function Tag({ of }: { of: Measure }) {
   const { recipe, result, unit, measuring, edit, setEdit, part } = useApp();
   const now = sizeNow(of, recipe, result!.info.recipe);
+  if (now < 0.01) return null; // just taken off, and still on the model until it is built again
   if (edit === of.id) return <Edit of={of} now={now} />;
   const plain = (of.id === 'w' || of.id === 'h') && !measuring; // the picture's own size speaks for itself
   const words = (
