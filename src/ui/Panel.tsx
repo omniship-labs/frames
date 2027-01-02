@@ -7,7 +7,7 @@ import { STEPS } from './steps/index.ts';
 
 /** The sheet beside the frame: the choices so far, one question, and the way on. */
 export function Panel() {
-  const { recipe, step, rule, go, ruler, turn } = useApp();
+  const { recipe, step, rule, go, ruler, turn, all, setAll } = useApp();
   const ask = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   const { name, Ask } = STEPS[step];
@@ -26,6 +26,12 @@ export function Panel() {
       <Chosen />
       <div id="ask" ref={ask} tabIndex={-1} role="region" aria-label="This step">
         {rule ? <Measurements /> : <Ask key={name} />}
+        {!rule && (
+          <label className="switch">
+            Advanced options
+            <input type="checkbox" role="switch" checked={all} onChange={(e) => setAll(e.target.checked)} />
+          </label>
+        )}
       </div>
       <footer>
         {rule ? (
