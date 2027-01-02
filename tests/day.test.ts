@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './catalog.ts';
-import { apart, backdrops, clock, contrast, day, deeper, next } from '../src/day.ts';
+import { apart, backdrops, clock, contrast, day, deeper, mix, next } from '../src/day.ts';
 import { COLORS as ALL, STARTERS, STYLES } from '../src/catalog.ts';
 const COLORS = ALL.filter((o) => o.part === 'backdrop');
 
@@ -9,26 +9,17 @@ const minutes = Array.from({ length: 1440 }, (_, m) => m / 60);
 test('words on the wall stay readable every minute of the day', () => {
   for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark); assert.ok(contrast(d.ink, d.wall) >= 4.5, `${h.toFixed(2)} ${dark}: ${contrast(d.ink, d.wall).toFixed(2)}`); }
 });
-test('the wall drifts, with no jump from one minute to the next, midnight included', () => {
-  const v = (h: number) => [1, 3, 5].map((i) => parseInt(day(h).wall.slice(i, i + 2), 16));
-  for (const h of minutes) { const [a, b] = [v(h), v(h + 1 / 60)]; assert.ok(a.every((x, i) => Math.abs(x - b[i]) <= 8), `${h}: ${a} ${b}`); }
-});
-test('it is blue at noon, warm at sunset and dark at night', () => {
-  const [r, , b] = [1, 3, 5].map((i) => parseInt(day(12).wall.slice(i, i + 2), 16)); assert.ok(b > r);
-  const [r2, , b2] = [1, 3, 5].map((i) => parseInt(day(18).wall.slice(i, i + 2), 16)); assert.ok(r2 > b2);
-  assert.equal(day(0).ink, '#ffffff'); assert.equal(day(12).ink, '#0b1220'); assert.ok(day(8).side < 0 && day(17).side > 0);
-});
 test('the shadow follows the sun, and words crossing it stay readable', () => {
   for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark); assert.ok(contrast(d.ink, d.fallen) >= 4.5, `${h}`); assert.ok(d.soft >= 0 && d.soft <= 0.34, `${h} ${d.soft}`); }
   assert.ok(day(9).side < -0.5 && Math.abs(day(12).side) < 0.01 && day(17).side > 0.5); assert.ok(day(12).high > day(9).high && day(9).high > day(7).high);
 });
 test('dark mode turns the wall down at every hour', () => { for (const h of minutes) assert.equal(day(h, true).ink, '#ffffff'); });
-test('mixing gives back the colours it was given', () => { assert.equal(day(12).wall, '#93c6e6'); assert.equal(day(0).wall, '#22325c'); });
+test('mixing gives back the colours it was given', () => { assert.equal(mix('#93c6e6', '#22325c', 0), '#93c6e6'); assert.equal(mix('#93c6e6', '#22325c', 1), '#22325c'); });
 test('any hour works, and the clock reads the local time', () => {
   assert.deepEqual(day(25), day(1)); assert.deepEqual(day(-1), day(23)); assert.equal(clock(new Date(2026, 0, 1, 18, 30)), 18.5);
 });
 test('a colour that is picked stays all day, and words on it stay readable', () => {
-  for (const { id } of backdrops().slice(2)) for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark, id); assert.equal(d.wall, day(12, dark, id).wall); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${id} ${h}`); }
+  for (const { id } of backdrops().slice(1)) for (const dark of [false, true]) for (const h of minutes) { const d = day(h, dark, id); assert.equal(d.wall, day(12, dark, id).wall); assert.ok(contrast(d.ink, d.wall) >= 4.5 && contrast(d.ink, d.fallen) >= 4.5, `${id} ${h}`); }
   assert.equal(day(3, false, 'black').wall, '#000000'); assert.equal(day(12, false, 'blue').wall, day(12).wall); assert.deepEqual(day(9, false, 'nonsense'), day(9));
 });
 test('the picked colours are the ones that were asked for', () => {

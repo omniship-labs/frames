@@ -81,7 +81,7 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/scene/` | The 3D view, in React Three Fiber. `Scene.tsx` puts it together, and `view.ts` says where things stand and where to look from |
 | `src/ui/` | The screens. Each component has its styles next to it in a `.less` file, `steps/` has the questions, and `state.ts` what they share |
 | `src/ui/base.less` | frames' own colours, as tokens at the top. Fonts, text sizes, spacing and corners are OmniShip's, from [design-beacon](https://github.com/omniship-labs/design-beacon) |
-| `src/day.ts` | The colours of the backdrop and the light on the frame, from the time of day, one that stays, or a cycle that moves on as you choose |
+| `src/day.ts` | The colours of the backdrop and the light on the frame: one that stays, or a cycle that moves on as you choose |
 | `src/store.ts` | Saved frames (this browser) and the showcase client |
 | `showcase/` | The showcase server: a small Cloudflare Worker and database |
 | `vite.config.ts`, `_headers` | The build, and the site's security policy |

@@ -1,6 +1,6 @@
-// The backdrop: one flat colour behind everything, that moves on as you choose and as time passes.
+// The backdrop: one flat colour behind everything, that stays or moves on as you choose.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { backdrops, clock, type Day, day, next } from '../day.ts';
+import { backdrops, clock, type Day, day, FIRST, next } from '../day.ts';
 import { backdrop } from '../store.ts';
 
 const dusk = matchMedia('(prefers-color-scheme: dark)');
@@ -21,17 +21,17 @@ const useNight = () =>
     () => ({ dark: true, light: false })[root.dataset.theme!] ?? dusk.matches,
   );
 
-// `?time=18:30` shows another hour.
+// The shadow follows the clock. `?time=18:30` shows another hour.
 const asked = /^(\d{1,2}):(\d\d)$/.exec(new URLSearchParams(location.search).get('time') || '');
 export const hourNow = () => (asked ? +asked[1] + +asked[2] / 60 : clock());
 
 export function useBackdrop(frame: string) {
   const [behind, setBehind] = useState(() => backdrops().find((o) => o.id === backdrop.get())?.id ?? 'cycle');
   const night = useNight();
-  const lit = useRef(useState(() => day(hourNow(), night, behind === 'cycle' ? 'time' : behind))[0]); // what is on show, for the light in the 3D view
+  const lit = useRef(useState(() => day(hourNow(), night, behind === 'cycle' ? FIRST : behind))[0]); // what is on show, for the light in the 3D view
   const [paper, setPaper] = useState(lit.current);
   const now = useRef({
-    cycled: 'time',
+    cycled: FIRST,
     turned: -1e4,
     fade: null as { was: Day; at: number } | null,
     behind,
@@ -77,7 +77,7 @@ export function useBackdrop(frame: string) {
   };
   useEffect(settle, [night]);
   useEffect(() => {
-    // it follows the clock, and the cycle moves on once a minute by itself
+    // the shadow follows the clock, and the cycle moves on once a minute by itself
     setInterval(settle, 20000);
     setInterval(() => {
       if (!document.hidden && !calm.matches && performance.now() - now.turned > 55000) turn();
@@ -96,7 +96,7 @@ export function useBackdrop(frame: string) {
       setBehind(id);
       backdrop.set(id);
       now.behind = id;
-      now.cycled = 'time';
+      now.cycled = FIRST;
       fade();
     },
   };

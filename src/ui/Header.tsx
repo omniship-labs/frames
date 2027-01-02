@@ -13,11 +13,7 @@ export function Header() {
   const pie = (colors: string[]) =>
     `conic-gradient(${colors.map((c, i, l) => `${c} ${(i / l.length) * 100}% ${((i + 1) / l.length) * 100}%`).join(',')})`;
   const swatch = (id: string) =>
-    id === 'time'
-      ? pie(['#ef927b', '#93c6e6'])
-      : id === 'cycle'
-        ? pie(backdrops().slice(2, -1).map((o) => wall(o.id)))
-        : wall(id);
+    id === 'cycle' ? pie(backdrops().slice(1, -1).map((o) => wall(o.id))) : wall(id);
   return (
     <>
       <header>
@@ -39,12 +35,17 @@ export function Header() {
           </button>
         )}
         <button id="back-drop" className="sign" type="button" aria-label="Backdrop" title="Backdrop" popoverTarget="behind" />
-        <button type="button" aria-pressed={all} onClick={() => setAll(!all)}>
+        <button type="button" aria-pressed={all} onClick={() => {
+            if (rule) ruler(null); // measuring is part of it
+            setAll(!all);
+          }}>
           Advanced
         </button>
-        <button type="button" aria-pressed={!!rule} onClick={() => ruler(rule ? null : 'outside')}>
-          Measure
-        </button>
+        {all && (
+          <button type="button" aria-pressed={!!rule} onClick={() => ruler(rule ? null : 'outside')}>
+            Measure
+          </button>
+        )}
         <button type="button" onClick={() => setShelf('browse')}>
           Library
         </button>
