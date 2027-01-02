@@ -46,7 +46,7 @@ export default {
       if (n.mine >= PER_DAY || n.n >= ALL_DAY) return say({ error: 'That is plenty for today. Try again tomorrow.' }, 429);
       await db.prepare("UPDATE frames SET who = '' WHERE day < ? AND who <> ''").bind(day).run();
       await catalog(env.SITE);
-      const r = await db.prepare('INSERT INTO frames (name, maker, recipe, state, day, who) VALUES (?, ?, ?, 0, ?, ?)').bind(name, text(b.by, 30), JSON.stringify(clean(b.recipe)), day, who).run();
+      const r = await db.prepare('INSERT INTO frames (name, maker, recipe, state, day, who) VALUES (?, ?, ?, 0, ?, ?)').bind(name, text(b.by, 30), JSON.stringify(clean({ ...b.recipe, skin: null, imports: [] })), day, who).run();
       return say({ id: r.meta.last_row_id, waiting: true }, 201);
     }
     if (url.pathname.startsWith('/review')) {

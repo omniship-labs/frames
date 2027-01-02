@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { clean } from '../catalog.ts';
 import type { Engine } from '../engine.ts';
-import { draft, fresh } from '../store.ts';
+import { advanced, draft, fresh } from '../store.ts';
 import type { Draft, Format, Measure, Recipe, Result, Unit } from '../types.ts';
 import type { View } from '../scene/view.ts';
 import { useBackdrop } from './backdrop.ts';
@@ -68,6 +68,8 @@ export function useFrames(engine: Promise<Engine>) {
   const [view, setView] = useState({ side: STEPS[first.step].view || ('front' as View) });
   const [open, setOpen] = useState(false);
   const [rule, setRule] = useState<string | null>(null); // the detail being measured
+  const [chosen, setChosen] = useState<number | null>(null); // someone's own ornament, while it can be moved about
+  const [all, setAll] = useState(advanced.get); // every control, or only the ones most people need
   const [shelf, setShelf] = useState<'browse' | 'save' | null>(null);
   const [before, setBefore] = useState<{ recipe: Recipe; step: number } | null>(null); // the frame as it was, until the new one is changed
   const built = useBuilt(engine, recipe);
@@ -108,6 +110,13 @@ export function useFrames(engine: Promise<Engine>) {
     rule,
     measure,
     shelf,
+    chosen,
+    all,
+    setAll: (on: boolean) => {
+      advanced.set(on);
+      setAll(on);
+    },
+    setChosen,
     setUnit,
     setFormat,
     setOpen,

@@ -1,7 +1,8 @@
 // Saved frames, frames to start from, and the showcase once there is one.
 import { useEffect, useRef, useState } from 'react';
-import { clean, single, STARTERS } from '../catalog.ts';
-import { mine, type Saved, showcase } from '../store.ts';
+import { clean, MOST_IMPORTS, single, STARTERS } from '../catalog.ts';
+import { fromData } from '../relief.ts';
+import { mine, ornaments, type Saved, showcase } from '../store.ts';
 import type { Recipe } from '../types.ts';
 import { FramePicture } from './icons.tsx';
 import { useApp } from './state.ts';
@@ -43,6 +44,10 @@ export function Library() {
     try {
       const r = JSON.parse(await file.text());
       if (r?.v !== 1) throw new Error();
+      for (const q of Array.isArray(r.files) ? r.files.slice(0, MOST_IMPORTS) : []) {
+        const o = fromData(q);
+        if (o) await ornaments.add(o);
+      }
       load(clean(r));
     } catch {
       setSaid("That isn't a frame file. Look for my-frame.json in the zip.");
@@ -107,7 +112,7 @@ export function Library() {
                 </button>
               </div>
               <p className="note">
-                Sharing sends the design, never your picture. It shows up once it has been looked at.
+                Sharing sends the design, never your picture{recipe.imports.length > 0 && ' or your own ornaments'}. It shows up once it has been looked at.
               </p>
             </>
           )}

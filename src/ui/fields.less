@@ -108,6 +108,122 @@
   }
 }
 
+.more {
+  display: flow-root;
+}
+// Shows every control. It comes after the question, out of the way.
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  margin-top: 22px;
+  border-top: 1px solid var(--hair);
+  padding-top: 8px;
+  color: var(--soft);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  input {
+    appearance: none;
+    width: 44px;
+    height: 26px;
+    margin: 0;
+    padding: 3px;
+    border: 0;
+    border-radius: 13px;
+    background: light-dark(#6b7a8c, #6e6e6e);
+    cursor: pointer;
+    &::before {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: light-dark(#fff, #111);
+      transition: translate 0.15s;
+    }
+    &:checked {
+      background: var(--sel);
+      &::before {
+        translate: 18px;
+      }
+    }
+  }
+}
+// Eight spots round a frame, with the picture in the middle.
+.spots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-width: 340px;
+  button {
+    padding: 0 var(--space-1);
+    min-height: 44px;
+    font-size: var(--text-sm);
+  }
+  button:nth-of-type(5) {
+    grid-column: 3;
+  }
+}
+// A molding to draw: the shape, and points to drag.
+svg.line {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  touch-action: none;
+  user-select: none;
+  path {
+    fill: var(--soft);
+    cursor: copy;
+  }
+  g {
+    cursor: grab;
+    outline: none;
+  }
+  circle:first-child {
+    fill: transparent;
+  }
+  circle:last-child {
+    fill: var(--panel);
+    stroke: var(--sel);
+    stroke-width: 2.5;
+  }
+  g[aria-pressed='true'] circle:last-child {
+    fill: var(--sel);
+  }
+  g:focus-visible circle:first-child {
+    stroke: var(--sel);
+  }
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  max-width: 460px;
+  margin: 0 0 var(--space-3);
+}
+// A button that opens the file picker: the input lies over it, unseen.
+.file {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    cursor: pointer;
+  }
+  &:focus-within {
+    outline: 3px solid var(--sel);
+    outline-offset: 2px;
+  }
+}
+
 // --- boxes to fill in, slide and tick ----------------------------------------------------
 label {
   display: grid;

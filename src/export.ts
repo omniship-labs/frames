@@ -1,6 +1,8 @@
 // Files for the slicer. STL and OBJ carry no units; slicers read them as
 // millimetres, which is what the numbers are.
 
+import { filesOf } from './catalog.ts';
+import { RELIEFS, toData } from './relief.ts';
 import type { Format, Guide, Info, Kind, Mesh, Part, Placed } from './types.ts';
 
 type Item = { mesh: Mesh; x?: number; y?: number };
@@ -192,6 +194,8 @@ export function bundle(result: { info: Info; parts: Part[] }, test: { parts: Par
   if (result.info.recipe.holds !== 'stand') plates(test.parts, result.info.recipe.bed, result.info.brim).forEach((b, i) => add(`fit-test${i ? `-${i + 1}` : ''}.${format}`, encode(format, b)));
   beds.forEach((b, i) => add(`plates/plate-${i + 1}.${format}`, encode(format, b)));
   for (const p of result.parts) if (p.print) add(`parts/${p.id}${p.print.count > 1 ? `-print-${p.print.count}` : ''}.${format}`, encode(format, [{ name: p.id, mesh: p.print.mesh }]));
-  add('my-frame.json', text(JSON.stringify(result.info.recipe, null, 2) + '\n'));
+  // Someone's own ornaments go along, so the file opens the same frame anywhere.
+  const { recipe } = result.info; const used = filesOf(recipe); const own = [...new Set(used.map((o) => o.file))].flatMap((id) => { const o = RELIEFS.get(id); const faces = [...new Set(used.filter((i) => i.file === id).map((i) => i.face))].filter((f) => o?.views[f]); return o && faces.length ? [toData(o, faces)] : []; });
+  add('my-frame.json', text(JSON.stringify({ ...recipe, ...(own.length && { files: own }) }, null, 2) + '\n'));
   return files;
 }

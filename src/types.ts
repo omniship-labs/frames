@@ -2,6 +2,7 @@
 import type { Strip } from './tape.ts';
 import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { BEDS, FEET, FITS, HOOKS, INSIDES, MANY, SHAPES, STANDS } from './catalog.ts';
+import type { Placed8 } from './place.ts';
 import type { Outline } from './shapes.ts';
 
 export type P2 = [number, number];
@@ -20,11 +21,26 @@ export interface Recipe {
   corners: Four<string>; ornaments: Four<string>; crest: string; sides: string; rim: string; edge: string;
   mat: number; matColor: string; pane: number; thick: number; room: number; inside: Id<typeof INSIDES>; cable: boolean;
   stand: Id<typeof STANDS>; hook: Hook; tape: boolean; turn: boolean; foot: Id<typeof FEET>; light: boolean; fit: Id<typeof FITS>; bed: Id<typeof BEDS>; frameColor: string;
+  /** Someone's own: a molding as points like the catalog's (`soft` rounds it between them), a pattern for the finish, and ornaments. */
+  line: P2[]; soft: boolean; skin: Skin | null; imports: Import[];
 }
 /** Anything that `clean` can turn into a recipe. */
 export type Draft = Partial<Recipe>;
 export type Format = 'stl' | 'obj';
 export type Unit = 'in' | 'mm';
+
+// --- someone's own ornaments --------------------------------------------------------
+/** A side of a file, named the way a slicer shows it. */
+export type Face = 'top' | 'bottom' | 'front' | 'back' | 'left' | 'right';
+/** A spot on the frame, as seen from the front: top left, top, top right and so on. */
+export type Spot8 = 'tl' | 't' | 'tr' | 'r' | 'br' | 'b' | 'bl' | 'l';
+/** An ornament on a frame. `file` names it in relief.ts; the rest is its place and size: `size` its longer side, `tall` how far it stands out, `sink` how far it is set in (mm), `turn` in degrees. See place.ts. */
+export interface Import { file: string; name: string; face: Face; at: Spot8[]; size: number; tall: number; sink: number; turn: number; flip: boolean; along: number; across: number }
+/** A pattern pressed into the face of the rails. `size` is how long one repeat is, `deep` how deep it goes (mm). `turn` lays it across, `swap` turns high and low round. */
+export interface Skin { file: string; name: string; face: Face; size: number; deep: number; turn: boolean; swap: boolean }
+/** One side of a file: how high it stands (0 to 65535) and how much of each spot it covers (0 to 255). `long` is its longer side in the file, `deep` its depth for each 1 of that. */
+export interface Relief { w: number; h: number; long: number; deep: number; high: Uint16Array; cover: Uint8Array }
+export interface Ornament { id: string; name: string; front: Face; views: Partial<Record<Face, Relief>> }
 
 // --- carving ----------------------------------------------------------------------
 export type Cap = [number, number, number, number, number, number];
@@ -95,7 +111,7 @@ export interface Joint { p: P2; n: P2; in: number; mitre: boolean; w: number }
 export interface Plan {
   p: Recipe; recipe: Recipe; f: Outline | null; round: boolean; set: ReturnType<typeof import('./catalog.ts').cells>; notes: string[];
   G: number; W: number; H: number; OX: number; OY: number; OB: number; CW: number; CH: number; CB: number; R: number; D: number; gap: number; usable: number; wider: number; rim: number; body: number; stack: number; rail: number; free: number; knob: number; s: number;
-  shape: P2[]; sight: number; za: number; pic: number; zc: number; lobes: number[]; over: number[]; groups: Group[]; art: { poly: P2[]; where: Group['where'] }[]; split: boolean; fits: boolean;
+  shape: P2[]; sight: number; za: number; pic: number; zc: number; lobes: number[]; over: number[]; groups: Group[]; own: Placed8[]; art: { poly: P2[]; where: Group['where']; own?: boolean }[]; lost: number; split: boolean; fits: boolean;
   hook: Hook | 'none'; keyed: boolean; keyY: number; tuck: number; reachX: number; lowest: number; tight: boolean; taped: boolean; hangX: number; hang: number[]; side: number[]; cableAt: number | null;
   joints: Joint[]; brim: number; tabZ: number; backX: number[]; backY: number[]; lugs: number[]; latches: Latch[]; snaps: Latch[]; lugHalf: number;
   // found while building

@@ -35,13 +35,17 @@ export const STEPS: Step[] = [
         : `${several(r) ? `${count(r)} of ` : ''}${pair(unit, r.w, r.h)}${r.shape === 'oval' ? ' oval' : ''}`,
   },
   { name: 'Style', Ask: Styles, skip: own, picked: ({ recipe }) => named(STYLES, styleOf(recipe)) || 'My own mix' },
-  { name: 'Molding', Ask: Molding, skip: own, picked: ({ recipe }) => named(PROFILES, recipe.profile) },
-  { name: 'Finish', Ask: Finish, skip: own, picked: ({ recipe }) => named(EDGES, recipe.edge) },
+  { name: 'Molding', Ask: Molding, skip: own, picked: ({ recipe }) => named(PROFILES, recipe.profile) || 'Your own' },
+  { name: 'Finish', Ask: Finish, skip: own, picked: ({ recipe }) => named(EDGES, recipe.edge) || 'Your own' },
   {
     name: 'Carving',
     Ask: Carving,
-    skip: (r) => own(r) || r.shape === 'heart',
-    picked: ({ recipe }) => named(SETS, carvingOf(recipe)) || 'My own mix',
+    skip: own,
+    picked: ({ recipe }) => {
+      const set = recipe.shape === 'heart' ? 'None' : named(SETS, carvingOf(recipe)) || 'My own mix';
+      const n = recipe.imports.length;
+      return !n ? set : `${set === 'None' ? '' : `${set}, `}${n} of yours`;
+    },
   },
   {
     name: 'Mat',

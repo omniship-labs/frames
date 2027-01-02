@@ -5,8 +5,11 @@ import type { Four } from '../../types.ts';
 import { Choose, Looks, Picks, Slide, Sorted, wear } from '../fields.tsx';
 import { CrestIcon, EdgeIcon, type Icon, OrnamentIcon, ProfileIcon, RimIcon, SideIcon } from '../icons.tsx';
 import { useApp } from '../state.ts';
+import { Line, lineOf } from './Line.tsx';
+import { Own } from './Own.tsx';
+import { Pattern } from './Pattern.tsx';
 import { round, several } from '../words.ts';
-import { carvingOf, MatColors, Note, Paints, styleOf } from './shared.tsx';
+import { carvingOf, MatColors, More, Note, Paints, styleOf } from './shared.tsx';
 
 export function Styles() {
   const { recipe, change } = useApp();
@@ -24,25 +27,49 @@ export function Styles() {
   );
 }
 
-export const Molding = () => (
+const YOURS = { id: 'own', name: 'Your own' };
+const MoldingIcon: Icon = ({ id }) => {
+  const { recipe } = useApp();
+  return <ProfileIcon id={id} line={recipe.line.length ? recipe.line : lineOf(recipe)} soft={recipe.soft} />;
+};
+export const Molding = () => {
+  const { recipe, change, result, all } = useApp();
+  return (
   <>
     <h2>What shape is the molding?</h2>
-    <Choose k="profile" label="Molding" of={PROFILES} Icon={ProfileIcon} />
+    <Choose
+      k="profile"
+      label="Molding"
+      of={all || recipe.profile === 'own' ? [...PROFILES, YOURS] : PROFILES}
+      Icon={MoldingIcon}
+      pick={(profile) => change({ profile, ...(profile === 'own' && !recipe.line.length && { line: lineOf(recipe) }) })}
+    />
+    {recipe.profile === 'own' && <Line />}
     <Slide k="rail" name="Width" />
-    <Slide k="relief" name="Depth of the shape and carving" by={0.5} />
+    <More>
+      <Slide k="relief" name="Depth of the shape and carving" by={0.5} />
+    </More>
     <p className="note" style={{ marginTop: 10 }}>
-      {useApp().result?.info.notes.join(' ')}
+      {result?.info.notes.join(' ')}
     </p>
   </>
-);
+  );
+};
 
 export function Finish() {
   const {
-    recipe: { frameColor },
+    recipe: { frameColor, skin, edge: now },
     change,
+    all,
   } = useApp();
+  const [adding, setAdding] = useState(false);
   // A wood brings its own color, unless someone has picked one.
   const pick = (edge: string) => {
+    setAdding(edge === 'own');
+    if (edge === 'own') {
+      if (skin) change({ edge });
+      return;
+    }
     const plain = frameColor === DEFAULTS.frameColor || EDGES.some((x) => x.color === frameColor);
     change({ edge, ...(plain ? { frameColor: EDGES.find((x) => x.id === edge)?.color || DEFAULTS.frameColor } : {}) });
   };
@@ -50,7 +77,15 @@ export function Finish() {
     <>
       <h2>What finish?</h2>
       <p>Grain is cut in and rows stand out, so you can see and feel them in the print.</p>
-      <Choose k="edge" label="Finish" of={EDGES} Icon={EdgeIcon} pick={pick} />
+      <Picks
+        className="tiles"
+        label="Finish"
+        of={all || adding || now === 'own' ? [...EDGES, YOURS] : EDGES}
+        Icon={EdgeIcon}
+        now={adding ? 'own' : now}
+        pick={pick}
+      />
+      {(adding || now === 'own') && <Pattern />}
       <Paints />
     </>
   );
@@ -113,8 +148,9 @@ const Sort = ({
 );
 
 export function Carving() {
-  const { recipe: r, change } = useApp();
-  const [part, setPart] = useState('set');
+  const { recipe: r, change, all } = useApp();
+  const [part, setPart] = useState(r.imports.length ? 'own' : 'set');
+  const own: [string, () => React.ReactNode] = ['Your own', () => <Own />];
   const parts: Record<string, [string, () => React.ReactNode]> = {
     set: [
       'Set',
@@ -128,6 +164,7 @@ export function Carving() {
         />
       ),
     ],
+    ...(all && {
     crest: ['Top', () => <Sort k="crest" label="Top" of={CARVINGS.top} Icon={CrestIcon} />],
     ...(r.shape === 'hexagon'
       ? {}
@@ -142,12 +179,21 @@ export function Carving() {
         </>
       ),
     ],
+    }),
+    own,
   };
+  if (r.shape === 'heart')
+    return (
+      <>
+        <h2>Any carving?</h2>
+        <Own />
+      </>
+    );
   const now = parts[part] ? part : 'set';
   return (
     <>
       <h2>Any carving?</h2>
-      <p>It stands out from the frame and prints with it. Take a set, or pick each part.</p>
+      <p>It stands out from the frame and prints with it. Take a set{all && ', pick each part'} or add your own.</p>
       <Picks
         className="row fit"
         label="Which carving"
