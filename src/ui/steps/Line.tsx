@@ -4,6 +4,7 @@ import { cleanLine, PROFILES } from '../../catalog.ts';
 import { fewer, moulding } from '../../mouldings.ts';
 import type { P2, Recipe } from '../../types.ts';
 import { useApp } from '../state.ts';
+import { Toggle } from '../fields.tsx';
 import { FileButton } from '../FileButton.tsx';
 import { More } from './shared.tsx';
 
@@ -113,10 +114,7 @@ export function Line() {
         read={async (file, engine) => change({ line: await engine.molding(await file.arrayBuffer()), soft: false })}
       />
       <More>
-      <label className="check">
-        <input type="checkbox" checked={recipe.soft} onChange={(e) => change({ soft: e.target.checked })} />
-        Soft curves
-      </label>
+        <Toggle name="Soft curves" on={recipe.soft} set={(soft) => change({ soft })} />
         <button type="button" onClick={() => keep(q.map(([t, v]): P2 => [Math.round((1 - t) * 1000) / 1000, v]).reverse())}>
           Swap sides
         </button>

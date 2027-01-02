@@ -11,16 +11,18 @@ header {
   position: absolute;
   z-index: 1;
   display: flex;
-  gap: var(--space-1);
+  // One pill, so the buttons read as a group and stand out on any backdrop.
   border-radius: var(--radius-pill);
-  top: 4px;
+  background: var(--panel);
+  box-shadow: 0 2px 10px #0003;
+  top: 8px;
   right: 8px;
-  color: var(--backdrop-ink);
   button {
     border: 0;
     background: none;
     padding: 0 ~'min(12px, 2.6vw)';
     font: var(--fw-semibold) ~'min(1rem, 4.2vw)' var(--font-display);
+    border-radius: var(--radius-pill);
     &:hover {
       background: none;
     }
@@ -34,30 +36,21 @@ header {
   [aria-pressed='true'] {
     &,
     &:hover {
-      background: var(--backdrop-ink);
-      color: var(--backdrop);
-      border-radius: var(--radius-pill);
+      .chosen();
     }
   }
   :focus-visible {
     outline-offset: -3px;
   }
-  [data-close] > & {
-    background: var(--backdrop);
-  } // the frame is close behind it
-
   @media @wide {
-    main > &,
-    main[data-close] > & {
+    main > & {
       grid-area: 1/2;
       position: static;
-      background: var(--panel);
       border-radius: 0;
+      box-shadow: none;
       margin: 0 0 -1px;
       align-items: center;
       padding: 14px 14px 0 26px;
-      gap: 0;
-      color: var(--ink);
     }
     h1 {
       position: static;
@@ -71,12 +64,6 @@ header {
     button {
       font-size: var(--text-base);
       padding: 0 11px;
-    }
-    [aria-pressed='true'] {
-      &,
-      &:hover {
-        .chosen();
-      }
     }
   }
 }
@@ -113,10 +100,9 @@ header svg {
     border: 2px solid var(--ink);
     background: var(--backdrop);
   }
-  // On a phone it lies on the backdrop, where that one color wouldn't show.
+  // On a phone it lies on the backdrop, and that one color wouldn't show.
   @media @phone {
     i {
-      border-color: var(--backdrop-ink);
       background: var(--all);
     }
   }
@@ -124,7 +110,7 @@ header svg {
 
 #behind {
   position: fixed;
-  inset: 52px 8px auto auto;
+  inset: 60px 8px auto auto;
   margin: 0;
   padding: 6px;
   border: 1px solid var(--hair);

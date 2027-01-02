@@ -1,4 +1,5 @@
 // The pieces that the questions are made of.
+import { Switch } from '@omniship-labs/design-beacon/Switch';
 import { useMemo, useState } from 'react';
 import { clean, COLORS, DEFAULTS, KINDS, spanOf, type Style } from '../catalog.ts';
 import type { Amount, Four, Recipe, Unit } from '../types.ts';
@@ -227,14 +228,29 @@ export function Slide({ k, name, by = 1, first }: { k: Amount; name: string; by?
   );
 }
 
+/** Something to turn on or off. */
+export const Toggle = ({
+  name,
+  on,
+  set,
+  style,
+}: {
+  name: string;
+  on: boolean;
+  set: (on: boolean) => void;
+  style?: React.CSSProperties;
+}) => (
+  <Switch
+    label={name}
+    checked={on}
+    onChange={set}
+    style={{ display: 'flex', minHeight: 44, fontWeight: 500, ...style }}
+  />
+);
+
 export function Check({ k, name }: { k: 'cable' | 'light' | 'tape' | 'turn'; name: string }) {
   const { recipe, change } = useApp();
-  return (
-    <label className="check">
-      <input type="checkbox" checked={recipe[k]} onChange={(e) => change({ [k]: e.target.checked })} />
-      {name}
-    </label>
-  );
+  return <Toggle name={name} on={recipe[k]} set={(on) => change({ [k]: on })} />;
 }
 
 export function Swatches({ k, label, other }: { k: 'frameColor' | 'matColor'; label: string; other: string }) {

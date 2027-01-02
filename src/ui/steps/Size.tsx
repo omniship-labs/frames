@@ -1,4 +1,5 @@
 // What goes in the frame, and how big that is.
+import { Input } from '@omniship-labs/design-beacon/Input';
 import { useState } from 'react';
 import {
   CLOTH,
@@ -79,30 +80,30 @@ export function SizeStep() {
   const value = parseFloat(typed?.text || '') * scale;
   const fits = value >= low && value <= high;
   const box = (k: 'w' | 'h', name: string) => (
-    <label htmlFor={k}>
-      {name}
-      <input
-        type="number"
-        id={k}
-        inputMode="decimal"
-        step="any"
-        min="0"
-        value={typed?.k === k ? typed.text : n1(r[k] / scale, unit === 'in' ? 3 : 1)}
-        onBlur={() => {
-          if (typed) turn(true);
-          setTyped(null);
-        }}
-        onChange={(e) => {
-          const text = e.target.value;
-          const v = parseFloat(text) * scale;
-          const [a, b] = spanOf(r, k);
-          setTyped({ k, text });
-          if (v < a || v > b) return;
-          touch(k);
-          change({ [k]: v });
-        }}
-      />
-    </label>
+    <Input
+      label={name}
+      style={{ width: '7rem' }}
+      type="number"
+      id={k}
+      inputMode="decimal"
+      step="any"
+      min="0"
+      value={typed?.k === k ? typed.text : n1(r[k] / scale, unit === 'in' ? 3 : 1)}
+      aria-invalid={typed?.k === k && !fits}
+      onBlur={() => {
+        if (typed) turn(true);
+        setTyped(null);
+      }}
+      onChange={(e) => {
+        const text = e.target.value;
+        const v = parseFloat(text) * scale;
+        const [a, b] = spanOf(r, k);
+        setTyped({ k, text });
+        if (v < a || v > b) return;
+        touch(k);
+        change({ [k]: v });
+      }}
+    />
   );
   const near = (a: number, b: number) => Math.abs(a - b) < 0.3;
   const common = r.holds === 'stand' || r.holds === 'screen' ? [] : SIZES.filter((o) => o.shape === r.shape);

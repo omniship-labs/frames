@@ -5,7 +5,7 @@ import { copyOf, groundOf, loopOf } from '../../place.ts';
 import type { Engine } from '../../engine.ts';
 import { RELIEFS } from '../../relief.ts';
 import type { Import, Ornament, Spot8 } from '../../types.ts';
-import { Picks, Range } from '../fields.tsx';
+import { Picks, Range, Toggle } from '../fields.tsx';
 import { FileButton } from '../FileButton.tsx';
 import { readAny } from '../picture.ts';
 import { useApp } from '../state.ts';
@@ -123,10 +123,7 @@ export function Own() {
             set={(tall) => set({ tall })}
           />
           <Range part="own" name="Set into the frame" range={PLACES.sink} by={0.2} value={now.sink} set={(sink) => set({ sink })} />
-          <label className="check">
-            <input type="checkbox" checked={now.flip} onChange={(e) => set({ flip: e.target.checked })} />
-            Mirror it
-          </label>
+          <Toggle name="Mirror it" on={now.flip} set={(flip) => set({ flip })} />
           {faces && Object.keys(faces).length > 1 && (
             <>
               <h3>Which side of the file faces front?</h3>

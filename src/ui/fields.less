@@ -5,7 +5,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  > button:not(.swatch, .go, .big) {
+  > button:not(.swatch) {
     border-radius: var(--radius-pill);
   }
   &.fit {
@@ -112,43 +112,10 @@
   display: flow-root;
 }
 // Shows every control. It comes after the question, out of the way.
-.switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 52px;
+.all {
   margin-top: 22px;
   border-top: 1px solid var(--hair);
   padding-top: 8px;
-  color: var(--soft);
-  font-weight: var(--fw-medium);
-  cursor: pointer;
-  input {
-    appearance: none;
-    width: 44px;
-    height: 26px;
-    margin: 0;
-    padding: 3px;
-    border: 0;
-    border-radius: 13px;
-    background: light-dark(#6b7a8c, #6e6e6e);
-    cursor: pointer;
-    &::before {
-      content: '';
-      display: block;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: light-dark(#fff, #111);
-      transition: translate 0.15s;
-    }
-    &:checked {
-      background: var(--sel);
-      &::before {
-        translate: 18px;
-      }
-    }
-  }
 }
 // Eight spots round a frame, with the picture in the middle.
 .spots {
@@ -224,7 +191,7 @@ svg.line {
   }
 }
 
-// --- boxes to fill in, slide and tick ----------------------------------------------------
+// --- things to slide and pick ----------------------------------------------------
 label {
   display: grid;
   gap: var(--space-1);
@@ -232,22 +199,6 @@ label {
   font-weight: var(--fw-semibold);
 }
 input {
-  &[type='number'],
-  &[type='text'] {
-    height: 3.375rem;
-    width: 6.4em;
-    padding: 0 14px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--panel);
-    font: var(--fw-semibold) 1.5rem var(--font-display);
-    color: var(--ink);
-  }
-  &[type='text'] {
-    width: 100%;
-    font-size: 1.0625rem;
-    height: 2.875rem;
-  }
   &[type='range'] {
     width: 100%;
     height: 34px;
@@ -282,19 +233,6 @@ input {
   }
   &.first {
     margin: 0 0 var(--space-4);
-  }
-}
-.check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  font-weight: var(--fw-medium);
-  font-size: var(--text-base);
-  input {
-    width: 22px;
-    height: 22px;
-    accent-color: var(--sel);
   }
 }
 .swatch {

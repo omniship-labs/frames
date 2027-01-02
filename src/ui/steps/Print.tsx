@@ -1,5 +1,6 @@
 // Printing it.
 import './Print.less';
+import { Button } from '@omniship-labs/design-beacon/Button';
 import { useState } from 'react';
 import { BEDS, curved, FITS } from '../../catalog.ts';
 import { LAY } from '../../export.ts';
@@ -113,12 +114,12 @@ export function Download() {
         pick={setFormat}
       />
       <div className="row" style={{ margin: '14px 0' }}>
-        <button type="button" className="go big" disabled={busy || !engine} onClick={get}>
+        <Button variant="secondary" size="lg" disabled={busy || !engine} onClick={get}>
           Download
-        </button>
-        <button type="button" className="big" onClick={() => setShelf('save')}>
+        </Button>
+        <Button variant="ghost" size="lg" onClick={() => setShelf('save')}>
           Save this {own(r) ? 'stand' : 'frame'}
-        </button>
+        </Button>
       </div>
       <p className="note" role="status">
         {said}

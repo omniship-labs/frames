@@ -1,5 +1,7 @@
+import { Button } from '@omniship-labs/design-beacon/Button';
 import { useEffect, useRef } from 'react';
 import { Chosen } from './Chosen.tsx';
+import { Toggle } from './fields.tsx';
 import './Panel.less';
 import { useApp } from './state.ts';
 import { STEPS } from './steps/index.ts';
@@ -25,34 +27,39 @@ export function Panel() {
       <Chosen />
       <div id="ask" ref={ask} tabIndex={-1} role="region" aria-label="This step">
         <Ask key={name} />
-        <label className="switch">
-          Advanced options
-          <input type="checkbox" role="switch" checked={all} onChange={(e) => setAll(e.target.checked)} />
-        </label>
+        <div className="all">
+          <Toggle
+            name="Advanced options"
+            on={all}
+            set={setAll}
+            style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}
+          />
+        </div>
       </div>
       <footer>
         {step > 0 && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={() => {
               go(step - 1);
               turn();
             }}
           >
             Back
-          </button>
+          </Button>
         )}
         {!last && (
-          <button
-            type="button"
-            className="go"
+          <Button
+            variant="secondary"
+            size="lg"
+            style={{ flex: 1 }}
             onClick={() => {
               go(step + 1);
               turn();
             }}
           >
             Next: {next?.name.toLowerCase()}
-          </button>
+          </Button>
         )}
       </footer>
     </section>
