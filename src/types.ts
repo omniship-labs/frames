@@ -85,16 +85,22 @@ export interface Part { id: string; name: string; kind: Kind | 'ghost'; mesh: Me
 export interface Stand { id: string; name: string; kind: 'foot' | 'base'; solids: Solid[]; print: Solid; count: number; at: number; tilt: number }
 
 // --- the frame, worked out ------------------------------------------------------------
-export interface Line { a: P3; b: P3; off: P3 }
-export type Side = 'front' | 'back' | 'side' | 'print';
-export interface Measure { id: string; group: string; name: string; view: Side; mm: number[]; lines: Line[]; part?: string }
+/** `mid` is how far along it its label goes, and `to` the way the label lies from there, if not away from what it measures. */
+export interface Line { a: P3; b: P3; off: P3; mid?: number; to?: P3 }
+export type Side = 'front' | 'back' | 'side';
+/** The numbers of a recipe that can be changed on the model. */
+export type Amount = 'w' | 'h' | 'rail' | 'mat' | 'between' | 'cover' | 'relief' | 'thick' | 'room' | 'extra';
+/** A size on the model. `edit` is the number it follows: what that was (`at`), and how much it changes for each mm here. `zone` is the part of the frame it belongs to, as outlines with holes, flat on the front or on the cut. One put `aside` shows only while its slider moves. */
+export interface Measure { id: string; name: string; view: Side; mm: number; line?: Line; edit?: { k: Amount; at: number; by: number }; zone?: P2[][][]; aside?: boolean }
+/** Where the frame is cut to look inside: how far right of the middle, seen from the front, and what of it to show. */
+export interface Cut { x: number; y: P2; z: P2 }
 export interface Latch { c: number; dir: number; long: number; way?: string }
 export interface Picture { w: number; h: number; at: P2[]; z: number }
 /** What the page and the guide need to know about a finished frame. */
 export interface Info {
   recipe: Recipe; brim: number; first: number[]; outer: P3; size: P3; depth: number; front: number; rail: number; split: boolean; notes: string[]; fits: boolean; volume: number;
   hang: number; hook: Hook | 'none'; at: number[]; side: number[]; lift: number; strips: Strip[]; screws: number; apart: number; cable: boolean; foot: number; tilt: number; zc: number; round: boolean; pivot: number;
-  latches: Latch[]; lugs: number[]; snaps: Latch[]; deep: number; sheet: P2; usable: number; picture: Picture; measures: Measure[];
+  latches: Latch[]; lugs: number[]; snaps: Latch[]; deep: number; sheet: P2; usable: number; picture: Picture; measures: Measure[]; cut: Cut;
   pegs?: P3[]; shelf?: number | null; barY?: number; cordY?: number; sideCord?: number; low?: number; half?: number; key?: number; wider?: number; reach?: number; gap?: number;
 }
 export interface Built { info: Info; parts: Part[]; free: () => void }
@@ -111,7 +117,7 @@ export interface Joint { p: P2; n: P2; in: number; mitre: boolean; w: number }
 export interface Plan {
   p: Recipe; recipe: Recipe; f: Outline | null; round: boolean; set: ReturnType<typeof import('./catalog.ts').cells>; notes: string[];
   G: number; W: number; H: number; OX: number; OY: number; OB: number; CW: number; CH: number; CB: number; R: number; D: number; gap: number; usable: number; wider: number; rim: number; body: number; stack: number; rail: number; free: number; knob: number; s: number;
-  shape: P2[]; sight: number; za: number; pic: number; zc: number; lobes: number[]; over: number[]; groups: Group[]; own: Placed8[]; art: { poly: P2[]; where: Group['where']; own?: boolean }[]; lost: number; split: boolean; fits: boolean;
+  shape: P2[]; sight: number; za: number; pic: number; zc: number; extra: number; lobes: number[]; over: number[]; groups: Group[]; own: Placed8[]; art: { poly: P2[]; where: Group['where']; own?: boolean }[]; lost: number; split: boolean; fits: boolean;
   hook: Hook | 'none'; keyed: boolean; keyY: number; tuck: number; reachX: number; lowest: number; tight: boolean; taped: boolean; hangX: number; hang: number[]; side: number[]; cableAt: number | null;
   joints: Joint[]; brim: number; tabZ: number; backX: number[]; backY: number[]; lugs: number[]; latches: Latch[]; snaps: Latch[]; lugHalf: number;
   // found while building

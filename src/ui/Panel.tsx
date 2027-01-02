@@ -1,13 +1,14 @@
+import { Button } from '@omniship-labs/design-beacon/Button';
 import { useEffect, useRef } from 'react';
 import { Chosen } from './Chosen.tsx';
-import { Measurements } from './Measurements.tsx';
+import { Toggle } from './fields.tsx';
 import './Panel.less';
 import { useApp } from './state.ts';
 import { STEPS } from './steps/index.ts';
 
 /** The sheet beside the frame: the choices so far, one question, and the way on. */
 export function Panel() {
-  const { recipe, step, rule, go, ruler, turn, all, setAll } = useApp();
+  const { recipe, step, go, turn, all, setAll } = useApp();
   const ask = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   const { name, Ask } = STEPS[step];
@@ -20,50 +21,45 @@ export function Panel() {
     }
     ask.current!.scrollTop = 0;
     if (!document.activeElement?.matches('#w, #h')) ask.current!.focus({ preventScroll: true });
-  }, [step, !rule]);
+  }, [step]);
   return (
     <section id="panel" aria-label="Design your frame">
       <Chosen />
       <div id="ask" ref={ask} tabIndex={-1} role="region" aria-label="This step">
-        {rule ? <Measurements /> : <Ask key={name} />}
-        {!rule && (
-          <label className="switch">
-            Advanced options
-            <input type="checkbox" role="switch" checked={all} onChange={(e) => setAll(e.target.checked)} />
-          </label>
-        )}
+        <Ask key={name} />
+        <div className="all">
+          <Toggle
+            name="Advanced options"
+            on={all}
+            set={setAll}
+            style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}
+          />
+        </div>
       </div>
       <footer>
-        {rule ? (
-          <button type="button" className="go" onClick={() => ruler(null)}>
-            Done
-          </button>
-        ) : (
-          <>
-            {step > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  go(step - 1);
-                  turn();
-                }}
-              >
-                Back
-              </button>
-            )}
-            {!last && (
-              <button
-                type="button"
-                className="go"
-                onClick={() => {
-                  go(step + 1);
-                  turn();
-                }}
-              >
-                Next: {next?.name.toLowerCase()}
-              </button>
-            )}
-          </>
+        {step > 0 && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              go(step - 1);
+              turn();
+            }}
+          >
+            Back
+          </Button>
+        )}
+        {!last && (
+          <Button
+            variant="secondary"
+            size="lg"
+            style={{ flex: 1 }}
+            onClick={() => {
+              go(step + 1);
+              turn();
+            }}
+          >
+            Next: {next?.name.toLowerCase()}
+          </Button>
         )}
       </footer>
     </section>

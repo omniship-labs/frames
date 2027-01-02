@@ -2,15 +2,17 @@
 import { CameraControls, CameraControlsImpl } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import type { PerspectiveCamera } from 'three';
-import { useApp } from '../ui/state.ts';
-import { fine, len } from '../ui/words.ts';
+import { type PerspectiveCamera, Vector3 } from 'three';
+import { AppContext, useApp } from '../ui/state.ts';
+import { Tag } from '../ui/Tag.tsx';
 import { Grip } from './Grip.tsx';
 import { Beds } from './Beds.tsx';
 import { Frame } from './Parts.tsx';
 import { Light, Shadow } from './Light.tsx';
 import { Size } from './Size.tsx';
-import { layBeds, look, rulers } from './view.ts';
+import { useClear } from './useClear.ts';
+import { layBeds, look, ruler, sizesOn } from './view.ts';
+import { Cutaway, standOut, Zone } from './Zone.tsx';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const { ROTATE, DOLLY, NONE, TOUCH_ROTATE, TOUCH_DOLLY_ROTATE } = CameraControlsImpl.ACTION;
@@ -20,10 +22,8 @@ function useRoom() {
   const {
     size: { width, height },
     camera,
-    gl,
   } = useThree();
-  const css = getComputedStyle(gl.domElement);
-  const [top, low] = ['--top', '--low'].map((v) => parseFloat(css.getPropertyValue(v)) || 0);
+  const [top, low] = useClear();
   const clear = Math.max(80, height - top - low);
   useLayoutEffect(() => {
     const c = camera as PerspectiveCamera;
@@ -38,46 +38,55 @@ interface Ends {
   sizes: React.RefObject<HTMLDivElement>;
 }
 function Stage({ controls, sizes }: Ends) {
-  const { recipe, result, unit, view, open, measure, lit, paper, night, go, chosen } = useApp();
+  const app = useApp();
+  const { recipe, result, view, open, measuring, part, lit, paper, night, chosen } = app;
   const room = useRoom();
   const canvas = useThree((s) => s.gl.domElement);
-  const held = useRef({ moved: false, why: '', view }).current;
+  const held = useRef<{ moved: boolean; why: string; view: object; kept?: { why: string; eye: Vector3; to: Vector3 } }>(
+    {
+      moved: false,
+      why: '',
+      view,
+    },
+  ).current;
   const laid = useMemo(() => result && layBeds(result, room), [result, room]);
-  const lines = useMemo(() => (result && laid ? rulers(result, laid, measure) : []), [result, laid, measure]);
-  const goal = result && laid && look(result, laid, view.side, room, measure, lines);
-  // Move only for a new view, a new size or another detail. Else it stays where someone turned it.
+  // A control for something that this view doesn't show borrows the one that does.
+  const changing = result?.info.measures.find((m) => m.id === part);
+  const side = changing?.view ?? view.side;
+  const goal = result && laid && look(result, laid, side, room, measuring);
+  // Move only for a new view or a new size. Else it stays where someone turned it, also after another view was borrowed.
   useEffect(() => {
     if (!goal) return;
-    const why = [result.info.outer, recipe.bed, measure?.id].join();
+    const c = controls.current!;
+    const why = [side, result.info.outer, recipe.bed, measuring].join();
     const first = !held.why;
     if (held.moved && held.why === why && held.view === view) return;
-    Object.assign(held, { why, view, moved: false });
-    controls.current!.setLookAt(...goal.eye.toArray(), ...goal.target.toArray(), !first && !calm.matches);
-    controls.current!.normalizeRotations();
-  }, [view, measure, result, room]);
+    const back = held.view === view && side === view.side && held.kept?.why === why ? held.kept : undefined;
+    if (side === view.side) held.kept = undefined;
+    else if (held.moved && held.why.startsWith(view.side))
+      held.kept = { why: held.why, eye: c.getPosition(new Vector3()), to: c.getTarget(new Vector3()) };
+    Object.assign(held, { why, view, moved: !!back });
+    c.setLookAt(...(back?.eye ?? goal.eye).toArray(), ...(back?.to ?? goal.target).toArray(), !first && !calm.matches);
+    c.normalizeRotations();
+  }, [view, side, measuring, result, room]);
   // When the frame is brought close, the buttons over it get a patch of backdrop.
   const moved = () => {
-    canvas.closest('main')?.toggleAttribute('data-close', controls.current!.distance < (goal?.dist || 0) * 0.93);
+    canvas
+      .closest('main')
+      ?.toggleAttribute('data-close', side === 'side' || controls.current!.distance < (goal?.dist || 0) * 0.93);
   };
   if (!result || !laid || !goal) return null;
-  const edit = (id: string) => {
-    go(0);
-    setTimeout(() => {
-      const box = document.getElementById(id) as HTMLInputElement | null;
-      box?.focus();
-      box?.select();
-    });
-  };
-  const front = view.side === 'front';
-  const print = view.side === 'print';
-  const words = measure ? measure.mm.map((v) => fine(unit, v)) : [];
+  const front = side === 'front';
+  const print = side === 'print';
   const size = print ? Math.max(laid.w, laid.h) * 0.75 : Math.max(result.info.outer[0], result.info.outer[1]);
+  const shown = sizesOn(result.info, side, measuring, part);
+  const mark = standOut(paper.wall, recipe.frameColor, ...(recipe.mat ? [recipe.matColor] : []));
   return (
     <>
       <CameraControls
         ref={controls}
         makeDefault
-        minDistance={Math.min(goal.dist * 0.25, goal.away * 0.5)}
+        minDistance={goal.dist * 0.25}
         maxDistance={goal.dist * 2.5}
         mouseButtons={{ left: ROTATE, middle: DOLLY, right: NONE, wheel: DOLLY }}
         touches={{ one: TOUCH_ROTATE, two: TOUCH_DOLLY_ROTATE, three: NONE }}
@@ -86,36 +95,34 @@ function Stage({ controls, sizes }: Ends) {
         }}
         onUpdate={moved}
       />
-      <Light size={size} view={view.side} lit={lit} />
-      {front && measure?.view !== 'side' && <Shadow result={result} lit={lit} />}
-      <Frame result={result} view={view.side} open={open} still={calm.matches} />
-      {front && !measure && chosen !== null && <Grip controls={controls} />}
+      <Light size={size} view={side} lit={lit} />
+      {front && <Shadow result={result} lit={lit} />}
+      <Frame result={result} view={side} open={open} still={calm.matches} />
+      {side === 'side' && <Cutaway at={result.info.cut.x} />}
+      {changing?.zone && <Zone of={changing} info={result.info} color={mark} />}
+      {front && chosen !== null && <Grip controls={controls} mark={mark} reach={goal.dist} page={sizes} />}
       {print && <Beds result={result} laid={laid} night={night} />}
-      {(measure || front) &&
-        lines.map((line, i) => (
-          <Size
-            key={`${measure?.id}${i}`}
-            line={line}
-            ink={paper.ink}
-            wall={paper.wall}
-            close={!!measure}
-            reach={goal.away}
-            page={sizes}
-          >
-            {measure ? (
-              <span className="tag">{words[i]}</span>
-            ) : (
-              <button
-                type="button"
-                className="dim"
-                aria-label={`${i ? 'Height' : 'Width'}, ${len(unit, i ? recipe.h : recipe.w)}. Change it`}
-                onClick={() => edit(i ? 'h' : 'w')}
-              >
-                {len(unit, i ? recipe.h : recipe.w)}
-              </button>
-            )}
-          </Size>
-        ))}
+      {shown.map((m) => {
+        const line = ruler(m);
+        return (
+          line && (
+            <Size
+              key={m.id}
+              line={line}
+              ink={paper.ink}
+              wall={paper.wall}
+              close={measuring || m === changing}
+              reach={goal.dist}
+              page={sizes}
+            >
+              {/* The label is a page of its own, so it is handed what the rest of the app has. */}
+              <AppContext value={app}>
+                <Tag of={m} />
+              </AppContext>
+            </Size>
+          )
+        );
+      })}
     </>
   );
 }

@@ -1,22 +1,20 @@
 // What goes in the frame, and how big that is.
+import { Input } from '@omniship-labs/design-beacon/Input';
 import { useState } from 'react';
 import {
-  cells,
   CLOTH,
   DEFAULTS,
-  LIMITS,
   MANY,
   OBJECT,
   PICTURE,
-  rangeOf,
   SCREEN,
   shapesFor,
   single,
   SIZES,
+  spanOf,
   STAND,
-  WHOLE,
 } from '../../catalog.ts';
-import type { Draft, Holds, P2, Recipe, ShapeId } from '../../types.ts';
+import type { Draft, Holds, Recipe, ShapeId } from '../../types.ts';
 import { Choose, Picks, Slide, Units } from '../fields.tsx';
 import { ManyIcon, ShapeIcon } from '../icons.tsx';
 import { useApp } from '../state.ts';
@@ -68,21 +66,8 @@ function holding(r: Recipe, what: What): Draft {
   };
 }
 
-/** The smallest and largest this frame may be, across or down. */
-function range(r: Recipe, k: 'w' | 'h'): P2 {
-  const { cols, rows } = cells(r);
-  if (several(r)) {
-    const n = k === 'w' ? cols : rows;
-    return [LIMITS.w[0], Math.min(700, (WHOLE - r.between * (n - 1)) / n)];
-  }
-  if (!round(r)) return LIMITS[k];
-  return k === 'w'
-    ? rangeOf(r.shape)
-    : [Math.max(LIMITS.round[0], r.w * (r.shape === 'arch' ? 0.8 : 0.5)), Math.min(LIMITS.round[1], r.w * 2)];
-}
-
 export function SizeStep() {
-  const { recipe: r, unit, change, turn } = useApp();
+  const { recipe: r, unit, change, turn, touch } = useApp();
   const one = single(r.shape);
   const many = several(r);
   const [typed, setTyped] = useState<{ k: 'w' | 'h'; text: string } | null>(null); // what someone is typing, until they leave the box
@@ -91,32 +76,34 @@ export function SizeStep() {
     turn(true);
   };
   const scale = unit === 'in' ? 25.4 : 1;
-  const [low, high] = typed ? range(r, typed.k) : [0, 0];
+  const [low, high] = typed ? spanOf(r, typed.k) : [0, 0];
   const value = parseFloat(typed?.text || '') * scale;
   const fits = value >= low && value <= high;
   const box = (k: 'w' | 'h', name: string) => (
-    <label htmlFor={k}>
-      {name}
-      <input
-        type="number"
-        id={k}
-        inputMode="decimal"
-        step="any"
-        min="0"
-        value={typed?.k === k ? typed.text : n1(r[k] / scale, unit === 'in' ? 3 : 1)}
-        onBlur={() => {
-          if (typed) turn(true);
-          setTyped(null);
-        }}
-        onChange={(e) => {
-          const text = e.target.value;
-          const v = parseFloat(text) * scale;
-          const [a, b] = range(r, k);
-          setTyped({ k, text });
-          if (v >= a && v <= b) change({ [k]: v });
-        }}
-      />
-    </label>
+    <Input
+      label={name}
+      style={{ width: '7rem' }}
+      type="number"
+      id={k}
+      inputMode="decimal"
+      step="any"
+      min="0"
+      value={typed?.k === k ? typed.text : n1(r[k] / scale, unit === 'in' ? 3 : 1)}
+      aria-invalid={typed?.k === k && !fits}
+      onBlur={() => {
+        if (typed) turn(true);
+        setTyped(null);
+      }}
+      onChange={(e) => {
+        const text = e.target.value;
+        const v = parseFloat(text) * scale;
+        const [a, b] = spanOf(r, k);
+        setTyped({ k, text });
+        if (v < a || v > b) return;
+        touch(k);
+        change({ [k]: v });
+      }}
+    />
   );
   const near = (a: number, b: number) => Math.abs(a - b) < 0.3;
   const common = r.holds === 'stand' || r.holds === 'screen' ? [] : SIZES.filter((o) => o.shape === r.shape);
@@ -182,8 +169,8 @@ export function SizeStep() {
           pick={shape}
         />
       )}
-      {r.holds === 'cloth' && <Slide k="thick" name="How thick is the cloth?" by={0.1} range={LIMITS.cloth} first />}
-      {own(r) && <Slide k="thick" name="How thick is it, front to back?" by={0.5} range={LIMITS.own} />}
+      {r.holds === 'cloth' && <Slide k="thick" name="How thick is the cloth?" by={0.1} first />}
+      {own(r) && <Slide k="thick" name="How thick is it, front to back?" by={0.5} />}
       {common.length > 0 && (
         <Picks
           className="tiles pill"
@@ -197,7 +184,7 @@ export function SizeStep() {
         />
       )}
       {many && <Slide k="between" name="Space between them" />}
-      {boxed(r) && <Slide k="room" name="How deep?" range={LIMITS.deep} />}
+      {boxed(r) && <Slide k="room" name="How deep?" />}
       {r.holds === 'screen' && (
         <>
           <Slide k="thick" name="How thick is the panel?" by={0.1} />

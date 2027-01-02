@@ -3,7 +3,7 @@ import { FACES, SKINS } from '../../catalog.ts';
 import { RELIEFS } from '../../relief.ts';
 import type { Skin } from '../../types.ts';
 import { FileButton } from '../FileButton.tsx';
-import { Picks, Range } from '../fields.tsx';
+import { Picks, Range, Toggle } from '../fields.tsx';
 import { readAny } from '../picture.ts';
 import { useApp } from '../state.ts';
 import { More } from './shared.tsx';
@@ -30,17 +30,11 @@ export function Pattern() {
       />
       {skin && recipe.edge === 'own' && (
         <>
-          <Range name="Length of one repeat" range={SKINS.size} value={skin.size} set={(size) => set({ size })} />
-          <Range name="How deep it goes" range={SKINS.deep} by={0.1} value={skin.deep} set={(deep) => set({ deep })} />
+          <Range part="skin" name="Length of one repeat" range={SKINS.size} value={skin.size} set={(size) => set({ size })} />
+          <Range part="press" name="How deep it goes" range={SKINS.deep} by={0.1} value={skin.deep} set={(deep) => set({ deep })} />
           <More>
-          <label className="check">
-            <input type="checkbox" checked={skin.turn} onChange={(e) => set({ turn: e.target.checked })} />
-            Turn it sideways
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={skin.swap} onChange={(e) => set({ swap: e.target.checked })} />
-            Swap high and low
-          </label>
+          <Toggle name="Turn it sideways" on={skin.turn} set={(turn) => set({ turn })} />
+          <Toggle name="Swap high and low" on={skin.swap} set={(swap) => set({ swap })} />
           {faces && Object.keys(faces).length > 1 && (
             <>
               <h3>Which side of the file faces front?</h3>

@@ -25,6 +25,8 @@ print guide.
   is not cut through one on a corner. Files are read on your device.
 - **Your own molding and finish.** Draw a molding by moving its points, or take it from a file of a
   length of molding. Press a pattern from a picture or a file into the rails.
+- **Sizes on the model.** Tap a size on the frame to change it there. Measure, in advanced mode, shows all of them: from
+  the front, on a cut through the rail, and where the screws go on the back. Move a slider, and the part it changes lights up.
 - **Advanced mode.** A switch at the end of each step shows every control, in all of them. Without it, each step
   asks only what most people need.
 - **Mats.** A flat border of any width, printed as its own thin part so it can be
@@ -69,7 +71,7 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/relief.ts` | Reads someone's own STL, OBJ or picture and keeps it as a relief: how high it stands at each spot, seen from one side. So broken files and undercuts do no harm |
 | `src/place.ts` | Where those ornaments go round the frame |
 | `src/mouldings.ts`, `src/grain.ts` | The rail at its real size, and the grain cut into it |
-| `src/measures.ts` | What every detail measures, and where the Measure view draws it |
+| `src/measures.ts` | The sizes on the model: where each is drawn, which number it changes, and the part of the frame it points out |
 | `src/geometry.ts` | Recipe in, solid parts out. All the printing and locking decisions are here |
 | `src/arms.ts` | Where a frame that is too big for the bed comes apart, and how a long piece lies on it |
 | `src/shapes.ts` | The outlines that are not rectangles, and how far out or in they go |
@@ -80,7 +82,7 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/worker.ts`, `src/engine.ts` | Run the geometry off the main thread |
 | `src/scene/` | The 3D view, in React Three Fiber. `Scene.tsx` puts it together, and `view.ts` says where things stand and where to look from |
 | `src/ui/` | The screens. Each component has its styles next to it in a `.less` file, `steps/` has the questions, and `state.ts` what they share |
-| `src/ui/base.less` | frames' own colours, as tokens at the top. Fonts, text sizes, spacing and corners are OmniShip's, from [design-beacon](https://github.com/omniship-labs/design-beacon) |
+| `src/ui/base.less` | frames' own colours, as tokens at the top. Fonts, text sizes, spacing, corners, text boxes, switches and main buttons are OmniShip's, from [design-beacon](https://github.com/omniship-labs/design-beacon) |
 | `src/day.ts` | The colours of the backdrop and the light on the frame: one that stays, or a cycle that moves on as you choose |
 | `src/store.ts` | Saved frames (this browser) and the showcase client |
 | `showcase/` | The showcase server: a small Cloudflare Worker and database |

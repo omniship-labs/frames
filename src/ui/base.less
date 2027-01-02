@@ -16,6 +16,19 @@
   --sel: var(--ink);
   --on-sel: var(--panel);
   --beacon: light-dark(#c43a0e, #ff7d57);
+  // What OmniShip's components take their colors from.
+  --accent: light-dark(#c43a0e, #f24e1e);
+  --focus-ring: color-mix(in srgb, var(--accent) 35%, transparent);
+  --text-strong: var(--ink);
+  --text-muted: var(--soft);
+  --text-faint: var(--soft);
+  --text-on-dark: var(--on-sel);
+  --surface-card: var(--panel);
+  --surface-sunken: var(--tint);
+  --surface-inverse: var(--sel);
+  --surface-inverse-hover: light-dark(#1c2942, #dcdcdc);
+  --border: var(--hair);
+  --border-strong: var(--line);
 
   &[data-theme='light'] {
     color-scheme: light;
@@ -59,6 +72,9 @@ body {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--panel);
+}
+input:is([type='text'], [type='number']):focus-visible {
+  box-shadow: none; // the box around it shows the focus
 }
 
 h2 {
@@ -106,22 +122,8 @@ button {
     font-weight: var(--fw-semibold);
   }
 }
-.go {
-  .chosen();
-  font: var(--fw-semibold) 1.0625rem var(--font-display);
-  &:hover {
-    background: var(--sel);
-    filter: brightness(1.25);
-  }
-}
-.big {
-  min-height: 54px;
-  font-size: 1.125rem;
-  padding: 0 var(--space-5);
-}
 @media (forced-colors: active) {
-  [aria-pressed='true'],
-  .go {
+  [aria-pressed='true'] {
     .forced();
   }
 }

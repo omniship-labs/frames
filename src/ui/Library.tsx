@@ -1,4 +1,6 @@
 // Saved frames, frames to start from, and the showcase once there is one.
+import { Button } from '@omniship-labs/design-beacon/Button';
+import { Input } from '@omniship-labs/design-beacon/Input';
 import { useEffect, useRef, useState } from 'react';
 import { clean, MOST_IMPORTS, single, STARTERS } from '../catalog.ts';
 import { fromData } from '../relief.ts';
@@ -85,34 +87,34 @@ export function Library() {
     <dialog ref={dialog} aria-label="Library" onClose={() => setShelf(null)}>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2>Library</h2>
-        <button type="button" onClick={() => dialog.current!.close()}>
+        <Button variant="ghost" onClick={() => dialog.current!.close()}>
           Close
-        </button>
+        </Button>
       </div>
       {shelf === 'save' && (
         <>
-          <label>
-            Name
-            <input type="text" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
+          <Input label="Name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
           <div className="row" style={{ margin: '10px 0' }}>
-            <button type="button" className="go" onClick={save}>
+            <Button variant="secondary" onClick={save}>
               Save on this device
-            </button>
+            </Button>
           </div>
           {showcase.on && (
             <>
-              <label>
-                Your name, if you want it shown
-                <input type="text" maxLength={30} value={by} onChange={(e) => setBy(e.target.value)} />
-              </label>
+              <Input
+                label="Your name, if you want it shown"
+                maxLength={30}
+                value={by}
+                onChange={(e) => setBy(e.target.value)}
+              />
               <div className="row" style={{ margin: '10px 0' }}>
-                <button type="button" onClick={send}>
+                <Button variant="ghost" onClick={send}>
                   Share in the showcase
-                </button>
+                </Button>
               </div>
               <p className="note">
-                Sharing sends the design, never your picture{recipe.imports.length > 0 && ' or your own ornaments'}. It shows up once it has been looked at.
+                Sharing sends the design, never your picture{recipe.imports.length > 0 && ' or your own ornaments'}. It
+                shows up once it has been looked at.
               </p>
             </>
           )}

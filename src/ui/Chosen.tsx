@@ -7,7 +7,7 @@ import { n1, own } from './words.ts';
 /** What has been picked so far, always in view. Each opens its question. */
 export function Chosen() {
   const app = useApp();
-  const { recipe, step, rule, result, unit, go, turn } = app;
+  const { recipe, step, result, unit, go, turn } = app;
   const now = useRef<HTMLLIElement>(null);
   const size = result?.info.size;
   useEffect(() => {
@@ -24,7 +24,7 @@ export function Chosen() {
               <li key={s.name} ref={i === step ? now : undefined}>
                 <button
                   type="button"
-                  aria-current={i === step && !rule ? 'step' : undefined}
+                  aria-current={i === step ? 'step' : undefined}
                   onClick={() => {
                     go(i);
                     turn();
