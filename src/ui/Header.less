@@ -80,7 +80,7 @@ header {
     }
   }
 }
-// A phone has room for the icons only, and a small window for all the words but one.
+// A phone has room for icons only. The backdrop is a circle of color everywhere.
 .icon() {
   width: 44px;
   padding: 0;
@@ -104,9 +104,21 @@ header svg {
     .icon();
   }
 }
-@media @middle {
-  #back-drop {
-    .icon();
+#back-drop {
+  .icon();
+  i {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--backdrop);
+  }
+  // On a phone it lies on the backdrop, where that one color wouldn't show.
+  @media @phone {
+    i {
+      border-color: var(--backdrop-ink);
+      background: var(--all);
+    }
   }
 }
 

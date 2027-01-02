@@ -1,4 +1,4 @@
-import BgColorsOutlined from '@ant-design/icons-svg/es/asn/BgColorsOutlined';
+import AppstoreOutlined from '@ant-design/icons-svg/es/asn/AppstoreOutlined';
 import ColumnWidthOutlined from '@ant-design/icons-svg/es/asn/ColumnWidthOutlined';
 import ReloadOutlined from '@ant-design/icons-svg/es/asn/ReloadOutlined';
 import UndoOutlined from '@ant-design/icons-svg/es/asn/UndoOutlined';
@@ -47,7 +47,8 @@ export function Header() {
           </button>
         )}
         <button id="back-drop" type="button" popoverTarget="behind">
-          <Does icon={BgColorsOutlined} name="Backdrop" />
+          <i style={{ '--all': swatch('cycle') } as React.CSSProperties} />
+          <span>Backdrop</span>
         </button>
         {all && (
           <button type="button" aria-pressed={measuring} onClick={() => measure(!measuring)}>
@@ -55,7 +56,7 @@ export function Header() {
           </button>
         )}
         <button type="button" onClick={() => setShelf('browse')}>
-          Library
+          <Does icon={AppstoreOutlined} name="Library" />
         </button>
       </header>
       <div id="behind" popover="auto" role="group" aria-label="Backdrop" ref={menu}>
