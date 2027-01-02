@@ -2,7 +2,7 @@
 
 For every part, as STL and OBJ: watertight, one body, right size in mm, on the
 bed, and no face hanging flatter than 45 degrees except short bridges. Then,
-with PrusaSlicer installed, slices every plate with supports off and a 3 mm brim and fails if
+with PrusaSlicer installed, slices every plate with supports off and the brim the guide asks for, and fails if
 the slicer says anything floats, breaks or needs supports.
 
   node tests/write-files.ts out && python3 tests/check_print.py out
@@ -26,7 +26,7 @@ def check(case):
     whole = mark(*(f.read_bytes() for f in sorted(case.rglob('*')) if f.is_file()))
     if whole.exists(): return f'{case.name:18} same as before', []
     bad = []; gcode = Path(tempfile.mkdtemp()) / 'plate.gcode'
-    want = json.loads((case / 'expect.json').read_text()); bed = json.loads((case / 'stl/my-frame.json').read_text())['bed']
+    want = json.loads((case / 'expect.json').read_text()); bed = json.loads((case / 'stl/my-frame.json').read_text())['bed']; brim = want.pop('brim')
     worst = 0
     for fmt in ('stl', 'obj'):
         for f in sorted((case / fmt / 'parts').iterdir()):
@@ -55,11 +55,11 @@ def check(case):
     if slicer:
         n = 0
         for f in sorted([*(case / 'stl/plates').iterdir(), *(case / 'stl').glob('fit-test*.stl')]):
-            key = mark(f.read_bytes(), str(bed).encode()); n += 1
+            key = mark(f.read_bytes(), f'{bed} {brim}'.encode()); n += 1
             if key.exists(): continue
             def cut(infill):
                 r = subprocess.run([slicer, '-g', str(f), '-o', str(gcode), '--dont-arrange', '--center', f'{bed/2},{bed/2}', '--bed-shape', f'0x0,{bed}x0,{bed}x{bed},0x{bed}', '--max-print-height', '250',
-                    '--nozzle-diameter', '0.4', '--layer-height', '0.2', '--perimeters', '3', '--fill-density', infill, '--filament-type', 'PLA', '--skirts', '0', '--brim-width', '3'], capture_output=True, text=True, timeout=120)
+                    '--nozzle-diameter', '0.4', '--layer-height', '0.2', '--perimeters', '3', '--fill-density', infill, '--filament-type', 'PLA', '--skirts', '0', '--brim-width', str(brim)], capture_output=True, text=True, timeout=600)  # a carved plate takes a minute alone, and a few when every core is busy
                 said = '\n'.join(x for x in (r.stdout + r.stderr).splitlines() if '=>' not in x and 'Reversing even wall line' not in x)  # that one is the slicer's note about its own path, not about the part
                 return r, said, [w for w in ('Low bed adhesion', 'Loose extrusions', 'Floating object part', 'Floating bridge anchors', 'Collapsing overhang', 'Long bridging', 'empty layer', 'outside', 'rror') if w in said]
             r, said, hits = cut('15%')

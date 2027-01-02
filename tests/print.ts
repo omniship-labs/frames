@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import Module from 'manifold-3d';
-import { build, testRecipe } from '../src/geometry.ts';
+import { build, plan, testRecipe } from '../src/geometry.ts';
 import { plates } from '../src/export.ts';
 import { outlineOf } from '../src/shapes.ts';
 import type { Built, P2, P3, Part, Solid } from '../src/types.ts';
@@ -21,10 +21,10 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     assert.ok(p.ok, `${p.id} is one closed solid`);
     if (p.print) { assert.ok(p.print.size[0] <= info.usable + 0.01 && p.print.size[1] <= info.usable + 0.01, `${p.id} fits the bed: ${p.print.size}`); }
   }
-  const at = (m: Solid, v: P3) => m.translate(v); const lying = () => { for (const bed of plates(r.parts, info.recipe.bed)) { // nothing touches on a plate, brims included
+  const at = (m: Solid, v: P3) => m.translate(v); const lying = () => { for (const bed of plates(r.parts, info.recipe.bed, info.brim)) { // nothing touches on a plate, brims included
     const flat = bed.map((i) => new Manifold(new M.Mesh({ numProp: 3, vertProperties: i.mesh.pos, triVerts: i.mesh.idx })).translate([i.x, i.y, 0]).project());
-    for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) assert.ok(flat[i].offset(3, 'Round').intersect(flat[j].offset(3, 'Round')).area() < 0.01, `${bed[i].name} and ${bed[j].name} are apart`);
-    for (const f of flat) { const b = f.bounds(); assert.ok(b.min[0] >= 3.9 && b.min[1] >= 3.9 && b.max[0] <= info.recipe.bed - 3.9 && b.max[1] <= info.recipe.bed - 3.9, 'on the bed'); }
+    for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) assert.ok(flat[i].offset(info.brim, 'Round').intersect(flat[j].offset(info.brim, 'Round')).area() < 0.01, `${bed[i].name} and ${bed[j].name} are apart`);
+    for (const f of flat) { const b = f.bounds(); assert.ok(b.min[0] >= info.brim + 0.9 && b.min[1] >= info.brim + 0.9 && b.max[0] <= info.recipe.bed - info.brim - 0.9 && b.max[1] <= info.recipe.bed - info.brim - 0.9, 'on the bed'); }
   } };
   // A frame rests in its stand: it can be lifted out, but not sink, slip forward or fall back.
   const rests = (frame: Solid) => { const s = group(r, 'foot', 'base'); if (!r.parts.some((p) => p.kind === 'foot' || p.kind === 'base')) return; assert.ok(touch(frame, at(s, [0, -0.001, 0])) < 0.01, 'the stand clears the frame'); assert.ok(touch(frame, at(s, [0, 0.8, 0])) > 1, 'the stand carries it'); assert.ok([2.5, 5, 8, 11].some((z) => touch(frame, at(s, [0, 0, z])) > 1), 'it cannot slip forward'); assert.ok(touch(frame, at(s, [0, 0, -2.5])) > 1, 'or fall back');
@@ -81,6 +81,12 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     const a = fr[0].solid; const rest = Manifold.union(fr.slice(1).filter((p) => p.kind === 'frame').map((p) => p.solid));
     const b = a.boundingBox(); const cy = (b.min[1] + b.max[1]) / 2; const cx = (b.min[0] + b.max[0]) / 2;
     assert.ok(touch(rest, at(a, [Math.abs(cx) > 5 ? Math.sign(cx) * 1.5 : 0, cy > 5 ? 1.5 : 0, 0])) > 1, 'pieces cannot be pulled apart flat');
+    const all = fr.filter((p) => p.kind === 'frame'); const order = [...info.first.map((i) => all[i - 1]), ...all.filter((_, i) => !info.first.includes(i + 1))].map((p) => p.solid);
+    for (let i = 1; i < order.length; i++) { const down = Manifold.union(order.slice(0, i)); for (const z of [1, 4, 12]) assert.ok(touch(down, at(order[i], [0, 0, z])) < 0.05, 'each piece goes in from behind'); }
+    const d = plan(c.recipe); d.joints.forEach((j, k) => { // behind the face the tab reaches across, in front of it nothing does
+      const way = k % 2 ? -1 : 1; const pin = (z0: number, z1: number) => Manifold.cylinder(z1 - z0, 0.8, 0.8, 16).translate([j.p[0] - j.n[1] * 2 * way, j.p[1] + j.n[0] * 2 * way, z0]); const owner = (m: Solid) => all.map((p) => touch(p.solid, m)).reduce((a, v, i, l) => (v > l[a] ? i : a), 0);
+      assert.ok(touch(frame, pin(d.tabZ - 1, d.tabZ - 0.1)) > 1.6, 'the face is whole in front of a tab'); assert.notEqual(owner(pin(d.tabZ - 1, d.tabZ - 0.1)), owner(pin(d.tabZ + 0.5, d.tabZ + 2)), 'and the tab is behind it');
+    });
   }
   if (info.hook === 'sawtooth') for (const x of info.at) { // a 2.5 mm nail, 4 mm out from the wall
     const step = (2 * info.half!) / Math.max(3, Math.round((2 * info.half!) / 4)); const nail = (dx: number, dy: number, dz = 0) => Manifold.cylinder(9, 1.25, 1.25, 24).translate([x + dx, info.low! + 6.2 + dy, D - 4 - dz]);
@@ -91,7 +97,7 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     const cord = (z: number) => Manifold.cylinder(9, 1.4, 1.4, 24, true).rotate([0, 90, 0]).translate([x, info.cordY!, z]);
     assert.ok(touch(frame, cord(D - 4.1)) < 0.01, 'a cord fits under the bar'); assert.ok(touch(frame, cord(D - 1.3)) > 10, 'and the bar holds it');
   }
-  if (info.hook === 'strips') { assert.ok(info.strips.length === 2 || info.strips.length === 4); for (const [x, y] of info.strips) { const s = Manifold.cube([16, 30, 0.3], true).translate([x, y, D - 0.2]); assert.ok(touch(frame, s) > s.volume() * 0.97, 'a flat spot for each strip'); } }
+  assert.equal(info.strips.length > 0, info.hook === 'strips' || (info.recipe.tape && info.hook !== 'none')); if (info.strips.length) { assert.ok(info.strips.length % 2 === 0); const spots = info.strips.map(([x, y, turn]) => Manifold.cube([16, 30, 0.3], true).rotate([0, 0, turn]).translate([x, y, D - 0.2])); spots.forEach((s, i) => { assert.ok(touch(frame, s) > s.volume() * 0.97, `a flat spot for strip ${i}`); for (const q of spots.slice(i + 1)) assert.ok(touch(s, q) < 0.01, 'strips side by side'); }); if (info.hook === 'strips') assert.ok(info.strips.some((s) => s[1] >= 0), 'one holds the top'); }
   if (info.hook === 'bar') { // screwed to the wall, the frame lifts on and off but can't fall
     const bar = group(r, 'bar'); assert.equal(r.parts.filter((p) => p.kind === 'bar').length, info.at.length);
     assert.ok(touch(frame, bar) < 0.01 && touch(back, bar) < 0.01, 'the bar sits in its slot'); assert.ok(touch(frame, at(bar, [0, 0.6, 0])) > 5, 'and carries the frame'); assert.ok(touch(frame, at(bar, [0, 0, 1])) > 5, 'which cannot come off the wall');

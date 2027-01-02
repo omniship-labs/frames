@@ -10,7 +10,8 @@ print guide.
 - **Locks without tools.** The back tucks in at the top and clicks shut at the
   bottom. A fingertip opens it. No screws, no glue.
 - **Hang or lean.** Keyholes for #6 or #8 screws, a sawtooth for a nail, bars for a
-  cord, marks for sticky strips, or a printed wall bar. Two printed feet (a curved
+  cord, marks for sticky strips (more on bigger frames, and alongside any of
+  the others if you like), or a printed wall bar. Two printed feet (a curved
   stand for round frames) for a shelf. Or both.
 - **Stands.** Six designs, from a plain wedge to scrolls and an easel. One can be
   printed on its own, for a frame you already have.
@@ -25,7 +26,10 @@ print guide.
   and held by a clamp that pushes in behind it. No glue, no staples.
 - **Objects.** A shadow box holds medals, shells or baby shoes in a printed inner box,
   plain or with pegs, a shelf or holes to tie things on.
-- **Big frames** come as jigsaw pieces that press together.
+- **Big frames** come apart at the corners, one piece for each arm, and press together
+  from behind, so the front shows only a thin line. Carved corners stay whole. Long arms lie across the bed, and only one that
+  is still too long is cut again.
+- **A light back.** Honeycomb holes that follow each shape save more than half its plastic. Or print it solid.
 - **Screens** get a deeper back with a spacer, room for a board and battery,
   and a slot for the cable.
 
@@ -57,6 +61,7 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/mouldings.ts`, `src/grain.ts` | The rail at its real size, and the grain cut into it |
 | `src/measures.ts` | What every detail measures, and where the Measure view draws it |
 | `src/geometry.ts` | Recipe in, solid parts out. All the printing and locking decisions are here |
+| `src/arms.ts` | Where a frame that is too big for the bed comes apart, and how a long piece lies on it |
 | `src/shapes.ts` | The outlines that are not rectangles, and how far out or in they go |
 | `src/stand.ts` | The stands, as side views that get pulled out sideways |
 | `src/mark.ts` | The ship pressed into the inside of the back |
@@ -78,7 +83,7 @@ files are rebuilt from it.
 ## How it is made to print
 
 The frame prints with its back on the bed and its face up, supports off, with a
-3 mm brim. That is what lets the carving stand proud. Everything that would
+3 mm brim (5 mm for the arms of a deep frame, which are tall and thin). That is what lets the carving stand proud. Everything that would
 hang in the air slopes at 45 degrees instead: the inside of the lip the
 picture rests on, the pockets for the catches, the roof of the keyholes, and
 the underside of anything that reaches past the frame.

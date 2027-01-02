@@ -13,7 +13,7 @@ export const jobs = {
   build: async (recipe: Recipe): Promise<Result> => {
     const r = build(await ready(), recipe);
     try {
-      const beds = plates(r.parts, r.info.recipe.bed);
+      const beds = plates(r.parts, r.info.recipe.bed, r.info.brim);
       return {
         info: r.info, guide: guide(r.info, r.parts, beds),
         parts: r.parts.map(({ id, name, kind, mesh, print }) => ({ id, name, kind, mesh, print: print && { size: print.size, count: print.count } })),
