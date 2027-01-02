@@ -71,6 +71,7 @@ export const CASES = [
   mk('thin-jigsaw', { w: 279.4, h: 355.6, rail: 16, bed: 180, stand: 'lean' }),
   mk('arms', { w: 210, h: 297, bed: 256, profile: 'flat' }), mk('arms-carved', { w: 297, h: 210, bed: 256, ornaments: four('royal'), crest: 'crown', sides: 'gem', stand: 'hang' }), mk('arms-mixed', { w: 279.4, h: 355.6, bed: 300, corners: ['square', 'block', 'round', 'square'], ornaments: ['none', 'none', 'none', 'leaf'] }),
   mk('arms-long', { w: 700, h: 700, bed: 180, hook: 'cord' }), mk('arms-circle', { shape: 'circle', w: 380, bed: 180, crest: 'shell', sides: 'gem' }), mk('arms-heart', { shape: 'heart', w: 254, bed: 220 }),
+  mk('back-solid', { light: false }), mk('back-solid-big', { light: false, w: 279.4, h: 355.6, bed: 220 }), mk('back-solid-heart', { light: false, shape: 'heart', w: 200, bed: 220 }), mk('back-solid-oval', { light: false, shape: 'oval', w: 279.4, h: 355.6 }),
   mk('hang-only', { stand: 'hang', bed: 180, ornaments: four('fan') }),
   mk('lean-only', { stand: 'lean', extra: 6, rail: 30, cover: 8 }),
 ];

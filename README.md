@@ -28,6 +28,7 @@ print guide.
 - **Big frames** come apart at the corners, one piece for each arm, and press together
   from behind, so the front shows only a thin line. Carved corners stay whole. Long arms lie across the bed, and only one that
   is still too long is cut again.
+- **A light back.** Honeycomb holes that follow each shape save more than half its plastic. Or print it solid.
 - **Screens** get a deeper back with a spacer, room for a board and battery,
   and a slot for the cable.
 

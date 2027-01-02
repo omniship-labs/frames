@@ -96,7 +96,7 @@ export const DEFAULTS: Recipe = {
   v: 1, holds: 'picture', shape: 'rect', w: 127, h: 177.8, rail: 21, cover: 4, extra: 0, relief: 4,
   profile: 'ogee', corners: ['square', 'square', 'square', 'square'],
   ornaments: ['none', 'none', 'none', 'none'], crest: 'none', sides: 'none', rim: 'none', edge: 'none',
-  many: '1x1', between: 25.4, mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', hook: 'keyhole', foot: 'wedge', inside: 'plain', light: false,
+  many: '1x1', between: 25.4, mat: 0, matColor: '#fbf8f0', pane: 0, thick: 0.5, room: 0, cable: false, stand: 'both', hook: 'keyhole', foot: 'wedge', inside: 'plain', light: true,
   fit: 'normal', bed: 256, frameColor: '#f4f1ea',
 };
 
@@ -139,7 +139,7 @@ export function clean(input: unknown): Recipe {
     mat: ['screen', 'object', 'stand'].includes(holds) || !((r.mat as number) >= 4) ? (many === '1x1' ? 0 : 25.4) : num(r.mat, LIMITS.mat, 0), matColor: color(r.matColor, d.matColor),
     pane: holds === 'cloth' || holds === 'stand' ? 0 : num(r.pane, LIMITS.pane, 0), thick: holds === 'cloth' ? num(r.thick, LIMITS.cloth, CLOTH.thick) : holds === 'stand' ? num(r.thick, LIMITS.own, STAND.thick) : num(r.thick, LIMITS.thick, d.thick),
     room: holds === 'screen' ? num(r.room, LIMITS.room, SCREEN.room) : holds === 'object' ? num(r.room, LIMITS.deep, OBJECT.room) : 0, inside: pick(INSIDES, r.inside, 'plain'),
-    cable: r.cable === true, stand: holds === 'stand' ? 'lean' : pick(STANDS, r.stand, d.stand), hook: pick(hooksFor(shape), r.hook, d.hook), foot: pick(feetFor(shape), r.foot, d.foot), light: r.light === true,
+    cable: r.cable === true, stand: holds === 'stand' ? 'lean' : pick(STANDS, r.stand, d.stand), hook: pick(hooksFor(shape), r.hook, d.hook), foot: pick(feetFor(shape), r.foot, d.foot), light: typeof r.light === 'boolean' ? r.light : d.light,
     fit: pick(FITS, r.fit, d.fit), bed: pick(BEDS, r.bed, d.bed),
     frameColor: color(r.frameColor, d.frameColor),
   };
