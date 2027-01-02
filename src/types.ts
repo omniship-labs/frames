@@ -87,13 +87,16 @@ export interface Guide { steps: string[]; print: string[]; need: string[]; beds:
 /** What the builder sends back to the page. */
 export interface Result { info: Info; guide: Guide; parts: (Pick<Part, 'id' | 'name' | 'kind' | 'mesh'> & { print: Pick<Print, 'size' | 'count'> | null })[]; beds: Placed[][] }
 
+/** A cut across the frame: where its tab stands, which way is out, how far in the cut goes, and how wide the tab's head is. */
+export interface Joint { p: P2; n: P2; in: number; mitre: boolean; w: number }
+
 /** The sizes that follow from a recipe, before anything is built. */
 export interface Plan {
   p: Recipe; recipe: Recipe; f: Outline | null; round: boolean; set: ReturnType<typeof import('./catalog.ts').cells>; notes: string[];
   G: number; W: number; H: number; OX: number; OY: number; OB: number; CW: number; CH: number; CB: number; R: number; D: number; gap: number; usable: number; wider: number; rim: number; body: number; stack: number; rail: number; free: number; knob: number; s: number;
   shape: P2[]; sight: number; za: number; pic: number; zc: number; lobes: number[]; over: number[]; groups: Group[]; art: { poly: P2[]; where: Group['where'] }[]; split: boolean; fits: boolean;
   hook: Hook | 'none'; keyed: boolean; keyY: number; tuck: number; reachX: number; lowest: number; tight: boolean; hangX: number; stripY: number; hang: number[]; cableAt: number | null;
-  cutsX: number[]; cutsY: number[]; backX: number[]; backY: number[]; lugs: number[]; latches: Latch[]; snaps: Latch[]; lugHalf: number;
+  joints: Joint[]; backX: number[]; backY: number[]; lugs: number[]; latches: Latch[]; snaps: Latch[]; lugHalf: number;
   // found while building
   cordY: number; barY: number; strips: P2[]; stripLong: number; pegs: P3[]; shelf: number | null; screws: number; footAt: number; tilt: number;
 }

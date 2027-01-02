@@ -10,6 +10,7 @@
 // surface that looks down slopes at 45 degrees or is a short bridge.
 
 import type { CrossSection } from 'manifold-3d';
+import { arms, between, REACH, tabWidth, turned } from './arms.ts';
 import { cells, clean, GAPS } from './catalog.ts';
 import { closed, grain, grained, gutter, ROWS } from './grain.ts';
 import { mark } from './mark.ts';
@@ -18,7 +19,7 @@ import { heightAt, moulding } from './mouldings.ts';
 import { outlineOf } from './shapes.ts';
 import { stand } from './stand.ts';
 import { carving, circle, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, edgeArt } from './ornaments.ts';
-import type { Built, Cap, Four, Group, Info, Keep, Kernel, Latch, Mark, Measure, Mesh, P2, P3, Part, Plan, Print, Recipe, Solid } from './types.ts';
+import type { Built, Cap, Four, Group, Info, Joint, Keep, Kernel, Latch, Mark, Measure, Mesh, P2, P3, Part, Plan, Print, Recipe, Solid } from './types.ts';
 
 const EDGE = 1.4; // how thick the frame is right at the picture
 const SHELF = 1.2; // how far the back reaches past the picture
@@ -49,7 +50,7 @@ const CORD = { half: 7, tall: 7, bar: 2.6, thick: 2.4, deep: 6 }; // a bar to ti
 const STRIP = { wide: 16, long: 54 }; // a small removable strip, 5/8 x 2 1/8 in
 const RAIL = { thick: 4.5, low: 5.5, slack: 0.5, side: 1.5 }; // the wall bar: thickness, height at the wall, room to drop, room to slide
 const CABLE = 6.5; // half the width of the cable slot
-const KNOB = 6.5; // how far a jigsaw tab reaches
+const KNOB = REACH; // how far a jigsaw tab reaches
 
 const at = (poly: P2[], z: number) => poly.map(([x, y]): P3 => [x, y, z]);
 const middle = (q: P2[]) => q.reduce((a, v): P2 => [a[0] + v[0] / q.length, a[1] + v[1] / q.length], [0, 0]);
@@ -75,7 +76,7 @@ export function plan(input: unknown): Plan {
   const p = { ...recipe, corners: seen(recipe.corners), ornaments: seen(recipe.ornaments) };
   const round = p.shape !== 'rect'; if (p.shape === 'hexagon' || p.shape === 'heart') p.sides = 'none'; if (p.shape === 'heart') { p.crest = 'none'; p.rim = 'none'; }
   if (round) { p.corners = ['square', 'square', 'square', 'square']; p.ornaments = ['none', 'none', 'none', 'none']; } else if (p.rim !== 'none') p.corners = ['square', 'square', 'square', 'square']; // a carved edge has its own corners
-  const notes: string[] = [];
+  const notes: string[] = []; const smooth = p.shape === 'oval' || p.shape === 'circle';
   const gap = GAPS[p.fit];
   const usable = p.bed - 2 * BED_EDGE;
   // A mat goes round the picture, and the frame round the mat.
@@ -106,7 +107,7 @@ export function plan(input: unknown): Plan {
     const over = [Math.max(lobes[0], lobes[3]), Math.max(lobes[1], lobes[2]), Math.max(lobes[2], lobes[3]), Math.max(lobes[0], lobes[1])];
     for (const { poly } of art) for (const [x, y] of poly) { over[0] = Math.max(over[0], -OX - x); over[1] = Math.max(over[1], x - OX); over[2] = Math.max(over[2], -OB - y); over[3] = Math.max(over[3], y - OY); }
     const wide = 2 * OX + over[0] + over[1] > usable; const split = wide || OY + OB + over[2] + over[3] > usable;
-    const knob = Math.min(9, free - (({ hexagon: 5, heart: 6 } as Record<string, number>)[p.shape] || 3.4)); // width of a jigsaw tab's head
+    const knob = Math.min(tabWidth(free, false), smooth ? 9 : tabWidth(free, true)); // width of a jigsaw tab's head
 
     // From the front: moulding, a thin edge at the picture, a 45 degree slope
     // the picture's rim rests on, then the recess for the back.
@@ -134,41 +135,23 @@ export function plan(input: unknown): Plan {
   if (rail > p.rail) notes.push(`The rail is ${rail} mm wide here, to hold ${p.stand === 'lean' ? 'the joints' : { keyhole: 'the keyhole for the screw', sawtooth: 'the sawtooth', cord: 'the cord', strips: 'the sticky strips', bar: 'the wall bar' }[p.hook]}.`);
   d.notes = notes;
 
-  // Where to cut, keeping clear of corners, carvings, keyholes and cable.
-  const { OX, OY, OB, art, CH } = d;
+  // Where it hangs and where the cable leaves, then where to cut, clear of those.
+  const { OX, CH } = d;
   d.cableAt = p.cable && d.stack >= 3 ? 0 : null;
   if (round) {
-    // Cut through the middle, where the rim runs straight.
-    const wide = 2 * OX + d.over[0] + d.over[1] > usable; const tall = OY + OB + d.over[2] + d.over[3] > usable;
-    d.cutsX = wide ? [0] : []; d.cutsY = tall ? [f!.cutY] : [];
-    d.fits = (!wide || OX + Math.max(d.over[0], d.over[1]) + KNOB <= usable) && (!tall || Math.max(OY + d.over[3] - f!.cutY, OB + d.over[2] + f!.cutY) + KNOB <= usable);
+    const wide = 2 * OX + d.over[0] + d.over[1] > usable;
     d.hang = p.stand === 'lean' || !d.keyed || p.hook === 'strips' ? [] : p.hook === 'cord' ? [-d.hangX, d.hangX] : wide ? [-25.4, 25.4] : [0];
     if (d.cableAt !== null && wide) d.cableAt = 30;
   } else {
-    const busyX: P2[] = []; const busyY: P2[] = []; const softX: P2[] = []; const softY: P2[] = [];
-    const reach = [0, 1, 2, 3].map(() => [rail + 10, rail + 10]);
-    for (const { poly, where } of art) {
-      const xs = poly.map((q) => q[0]); const ys = poly.map((q) => q[1]);
-      if (where === 'side') softY.push([Math.min(...ys) - 9, Math.max(...ys) + 9]);
-      else if (where === 'top') softX.push([Math.min(...xs) - 9, Math.max(...xs) + 9]);
-      else if (typeof where === 'number') { reach[where][0] = Math.max(reach[where][0], OX - Math.min(...xs.map(Math.abs)) + 9); reach[where][1] = Math.max(reach[where][1], OY - Math.min(...ys.map(Math.abs)) + 9); }
-    }
-    busyX.push([-1e3, -OX + Math.max(reach[0][0], reach[3][0])], [OX - Math.max(reach[1][0], reach[2][0]), 1e3]);
-    busyY.push([-1e3, -OY + Math.max(reach[2][1], reach[3][1])], [OY - Math.max(reach[0][1], reach[1][1]), 1e3]);
     d.hang = [];
-    if (p.stand !== 'lean' && p.hook === 'cord') { const x = Math.min(OX * 0.62, 150); d.hang = [-x, x]; for (const v of d.hang) busyX.push([v - 17, v + 17]); }
+    if (p.stand !== 'lean' && p.hook === 'cord') { const x = Math.min(OX * 0.62, 150); d.hang = [-x, x]; }
     else if (p.stand !== 'lean' && p.hook !== 'strips') {
       // Two for a wide frame, a round number of inches apart (16 in is a stud).
       const pairs = [16, 12, 10, 8, 6, 4].map((n) => n * 25.4).filter((g) => g <= 1.3 * OX);
-      d.hang = 2 * OX > 230 && pairs.length ? [-pairs[0] / 2, pairs[0] / 2] : [0]; for (const x of d.hang) busyX.push([x - d.reachX - 10.5, x + d.reachX + 10.5]);
+      d.hang = 2 * OX > 230 && pairs.length ? [-pairs[0] / 2, pairs[0] / 2] : [0];
     }
-    if (d.cableAt !== null) busyX.push([-17, 17]);
-    // Miss the top and side carvings too if there is any way to.
-    const best = (O: number, lo: number, hi: number, busy: P2[], soft: P2[]) => { const a = cuts(O, lo, hi, usable, [...busy, ...soft]); return a.ok ? a : cuts(O, lo, hi, usable, busy); };
-    const x = best(OX, d.over[0], d.over[1], busyX, softX); const y = best(OY, d.over[2], d.over[3], busyY, softY);
-    d.cutsX = x.at; d.cutsY = y.at; d.fits = x.ok && y.ok;
   }
-  if (!d.fits) notes.push(`Some pieces are bigger than your print bed. Pick a bigger bed or a ${round ? 'smaller' : 'plainer'} frame.`);
+  ({ joints: d.joints, fits: d.fits } = d.split ? arms(d) : { joints: [], fits: true });
 
   // The back: tongues at the top, latches at the bottom, and snaps down the
   // sides when it comes in pieces. Each column of pieces gets its own.
@@ -177,8 +160,9 @@ export function plan(input: unknown): Plan {
   const split = (O: number, n: number) => Array.from({ length: n - 1 }, (_, i) => -O + (2 * O * (i + 1)) / n);
   d.backX = split(E, px); d.backY = f?.lobe && py > 1 ? [f.cutY] : split(F, py); d.lugs = []; d.latches = []; d.snaps = [];
   const cols = [-E, ...d.backX, E].slice(0, -1).map((v, i) => [v, [...d.backX, E][i]]);
+  const crossing = (way: number) => d.joints.filter((j) => !j.mitre && j.n[1] * way > 0.3).map((j) => j.p[0]); // straight cuts through the top or the bottom
   d.lugHalf = round ? 5 : 7; // on a round frame they sit close together, so the back can tip on them
-  const noLug = [...(d.tight ? [] : d.hang.map((v) => [v, d.reachX + d.lugHalf + 3])), ...d.cutsX.map((v) => [v, 11])] as P2[]; const noLatch = [...d.cutsX.map((v) => [v, 13]), ...(d.cableAt === null ? [] : [[d.cableAt, 13.5]])] as P2[];
+  const noLug = [...(d.tight ? [] : d.hang.map((v) => [v, d.reachX + d.lugHalf + 3])), ...crossing(1).map((v) => [v, 11])] as P2[]; const noLatch = [...crossing(-1).map((v) => [v, 13]), ...(d.cableAt === null ? [] : [[d.cableAt, 13.5]])] as P2[];
   const flat = !f || !!f.flat; const base = f?.flat ? f.flat(d.R - gap) : E; // a straight bottom edge, and half its length
   if (f?.lobe) { // a heart has a latch on each of its straight sides, and a tongue at the top of each lobe
     d.lugs.push(-f.lobe, f.lobe); const S = f.slant!(d.R - gap); const c = Math.max(32, S * 0.4); for (const way of ['slantR', 'slantL']) d.latches.push({ way, c, dir: -1, long: Math.min(LATCH, S - c + 4) });
@@ -192,7 +176,7 @@ export function plan(input: unknown): Plan {
       d.latches.push({ c: v, dir, long: Math.min(LATCH, most) }); // the spring runs from c to c - dir * long
     }
   }
-  if (py > 1 && (!round || f!.spring !== undefined)) { const rows = [-F, ...d.backY, F]; for (let i = 0; i < py; i++) { const v = near((rows[i] + rows[i + 1]) / 2, rows[i] + 46, Math.min(rows[i + 1], round ? f!.spring! - 2 : 1e3) - 12, d.cutsY.map((c) => [c, 13])); if (v !== null) d.snaps.push({ c: v, dir: 1, long: LATCH }); } }
+  if (py > 1 && (!round || f!.spring !== undefined)) { const rows = [-F, ...d.backY, F]; for (let i = 0; i < py; i++) { const v = near((rows[i] + rows[i + 1]) / 2, rows[i] + 46, Math.min(rows[i + 1], round ? f!.spring! - 2 : 1e3) - 12, d.joints.filter((j) => !j.mitre && Math.abs(j.n[0]) > 0.7).map((j) => [j.p[1], 13])); if (v !== null) d.snaps.push({ c: v, dir: 1, long: LATCH }); } }
   return d;
 }
 
@@ -265,7 +249,7 @@ function onlyStand(M: Kernel, p: Recipe): Built {
     const f = outlineOf(p.shape, p.w, p.h); const s = stand(M, t, { foot: p.foot, D, OX, OY, tall: 2 * OY, rim: f ? (g) => ({ pieces: f.pieces(g, 128), bot: (x) => f.bot(x) }) : null, drop: 0, front: 0, keep: Math.min(12, OX * 0.2) + 4, cable: null, usable, slack: 1 }); const edge = Math.min(20, OX * 0.3, OY * 0.3);
     const shape = (g: number) => (round ? ellipse(OX - g, OY - g, 180) : rect(g - OX, g - OY, OX - g, OY - g)); const ghost = t(t(t(new CrossSection([shape(0)], 'Positive')).subtract(t(new CrossSection([shape(edge)], 'Positive')))).extrude(D)); // their frame, for the picture only
     const parts: Piece[] = [{ id: 'yours', name: 'Your frame', kind: 'ghost', solid: ghost }, ...s.solids.map((m, i) => ({ id: s.id, name: s.name, kind: s.kind, solid: m, print: i ? null : s.print, count: s.count }))];
-    const out = parts.map((q): Part => ({ id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: q.print ? toPrint(t, q.print, q) : null, volume: q.solid.volume(), ok: sound(q.solid, t), solid: q.solid }));
+    const out = parts.map((q): Part => ({ id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: q.print ? toPrint(t, q.print, q, usable) : null, volume: q.solid.volume(), ok: sound(q.solid, t), solid: q.solid }));
     const real = out.filter((q) => q.print || q.kind !== 'ghost'); const fits = real.every((q) => !q.print || (q.print.size[0] <= usable + 0.01 && q.print.size[1] <= usable + 0.01));
     const info: Info = { measures: [], recipe: p, outer: [p.w, p.h, D], size: [p.w, p.h, D], depth: D, front: 0, rail: edge, split: false, notes: fits ? [] : ['This stand is bigger than your print bed. Pick a bigger bed or another design.'], fits, volume: real.reduce((a, q) => a + q.volume, 0), hang: 0, hook: 'none', at: [], strips: [], screws: 0, apart: 0, cable: false, foot: s.at, tilt: s.tilt, zc: D, round, pivot: OY, latches: [], lugs: [], snaps: [], deep: 1, sheet: [p.w, p.h], usable, picture: { w: p.w - 2 * edge, h: p.h - 2 * edge, at: [[0, 0]], z: D * 0.4 } };
     const line = (a: P3, b: P3, off: P3) => ({ a, b, off }); const g = Math.max(p.w, p.h) * 0.05 + 2; info.measures = [{ id: 'outside', group: 'Your frame', name: 'Outside', view: 'front', mm: round && p.w === p.h ? [p.w] : [p.w, p.h], lines: [line([OX, -OY, 0], [-OX, -OY, 0], [0, -g, 0]), ...(round && p.w === p.h ? [] : [line([-OX, -OY, 0], [-OX, OY, 0], [-g, 0, 0])])] }, { id: 'depth', group: 'Your frame', name: 'Front to back', view: 'side', mm: [D], lines: [line([-OX, OY, 0], [-OX, OY, D], [0, g * 0.6, 0])] }, ...out.filter((q) => q.print).map((q): Measure => ({ id: `part-${q.id}`, group: 'On the print bed', name: q.print!.count > 1 ? `${q.name}, each` : q.name, view: 'print', part: q.print!.count > 1 ? `${q.id}-1` : q.id, mm: q.print!.size, lines: [] }))];
@@ -520,14 +504,25 @@ export function build(M: Kernel, input: unknown): Built {
       }
       return out.concat(rest);
     };
+    const flat2 = (q: P2[][]) => t(new CrossSection(q, 'NonZero'));
     const apart = (list: Solid[]) => list.flatMap((m) => m.decompose().map(t)).filter((m) => m.volume() > 1);
     type Edge = (v: number, g?: number) => number;
     let pieces = [frame];
     if (d.split) {
-      const slack = gap * 0.6;
-      const t0 = KNOB - d.knob / 2; const mids = (q: Edge, v: number) => [v, v + t0].reduce((a, w) => a + (q(w, R) + q(w, G)) / 4, 0); const x = f && mids(f.side, f.cutY); // a tab sits where the rail is, halfway along the tab
-      pieces = jigsaw(pieces, d.cutsX, false, f ? [mids(f.top, 0), mids(f.bot, 0)] : [CH + free / 2, -CH - free / 2], d.knob, slack);
-      pieces = jigsaw(pieces, d.cutsY, true, f ? [x!, -x!] : [CW + free / 2, -CW - free / 2], d.knob, slack);
+      // Each piece is what stands on the ground between two cuts. It has a tab at one end and a slot for the next at the other.
+      const slack = gap * 0.6; const far = 2 * Math.max(OX, OY, OB) + 100; const js = d.joints; const next = (i: number) => (i + 1) % js.length;
+      const tab = ({ p: [x, y], n: [a, b], w }: Joint, grown: number) => { const long = Math.min(KNOB, w * 0.72); const r = w / 2 + grown; const h = w * 0.3 + grown; const put = (q: P2[]) => q.map(([u, v]): P2 => [x - b * u + a * v, y + a * u + b * v]).reverse(); return t(flat2([put(circle(long - w / 2, 0, r, 36))]).add(flat2([put(rect(-1, -h, long - w / 2, h))]))); };
+      const ground = js.map((j, i) => flat2([between(j, js[next(i)], far)]));
+      const stand2 = (cs: CrossSection) => t(frame.intersect(t(t(cs.extrude(D + 62)).translate([0, 0, -60]))));
+      const shaped = (i: number, by: number) => t(t(ground[i].offset(by, 'Miter', 4)).subtract(tab(js[i], slack)));
+      const loose = (m: Solid) => m.decompose().map(t).filter((x) => x.volume() < 700);
+      const whole = js.map((_, i) => stand2(shaped(i, -slack / 2)));
+      pieces = whole.map((m, i) => {
+        // A cut through a carving can leave a crumb on the wrong side. Keep it on the piece it still touches across the cut.
+        const crumbs = loose(m); const main = crumbs.length ? t(m.subtract(union(crumbs))) : m; const more = [stand2(tab(js[next(i)], 0))];
+        for (const k of [next(i), (i + js.length - 1) % js.length]) if (loose(whole[k]).length) { const mine = t(ground[i].offset(1, 'Miter', 4)); more.push(...loose(stand2(shaped(k, 1))).filter((x) => t(x.intersect(stand2(mine))).volume() > 0.01)); }
+        return union([main, ...more]);
+      });
       const mid2 = (m: Solid) => { const b = m.boundingBox(); return [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2]; };
       pieces = apart(pieces).map((m) => [m, mid2(m)] as const).sort((a, b) => (Math.abs(b[1][1] - a[1][1]) > 30 ? b[1][1] - a[1][1] : b[1][0] - a[1][0])).map((x) => x[0]);
     }
@@ -702,9 +697,11 @@ export function build(M: Kernel, input: unknown): Built {
 
     // --- hand over plain arrays ------------------------------------------------
     const out = parts.map((q): Part => {
-      const print = q.copy ? null : toPrint(t, q.print || q.solid, q); const volume = q.solid.volume();
+      const print = q.copy ? null : toPrint(t, q.print || q.solid, q, d.usable); const volume = q.solid.volume();
       return { id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print, volume, ok: sound(q.solid, t), solid: q.solid };
     });
+    if (out.some((q) => q.print && Math.max(q.print.size[0], q.print.size[1]) > d.usable + 0.01)) d.fits = false; // the back of a very big heart, say
+    if (!d.fits) d.notes.push(`Some pieces are bigger than your print bed. Pick a bigger bed or a ${round ? 'smaller' : 'plainer'} frame.`);
     const bb = pieces.reduce((a, m) => { const b = m.boundingBox(); return [Math.max(a[0], b.max[0]), Math.max(a[1], b.max[1]), Math.min(a[2], b.min[2]), Math.min(a[3], b.min[0]), Math.min(a[4], b.min[1])]; }, [0, 0, 0, 0, 0]);
     const info: Info = {
       recipe: d.recipe, outer: [2 * bb[0], 2 * bb[1], D - bb[2]], size: [bb[0] - bb[3], bb[1] - bb[4], D - bb[2]], depth: D, front: -bb[2], rail, split: d.split, notes: d.notes,
@@ -718,9 +715,10 @@ export function build(M: Kernel, input: unknown): Built {
 }
 
 /** One part as it lies on the bed: turned, cleaned up, centred, with its lowest point at 0. */
-function toPrint(t: Keep, solid: Solid, q: Pick<Piece, 'flip' | 'hole' | 'count'>): Print {
+function toPrint(t: Keep, solid: Solid, q: Pick<Piece, 'flip' | 'hole' | 'count'>, usable: number): Print {
   let m = q.flip ? t(solid.rotate([0, 180, 0])) : solid;
   m = t(m.simplify(0.004)); const bits = m.decompose().map(t); if (bits.length > 1) m = biggest(bits); // slivers, far below what a nozzle can lay
+  const { numProp, vertProperties: v } = m.getMesh(); const { deg } = turned(Array.from({ length: v.length / numProp }, (_, i): P2 => [v[i * numProp], v[i * numProp + 1]]), usable); if (deg) m = t(m.rotate([0, 0, deg])); // a long arm lies across the bed
   const b = m.boundingBox(); m = t(m.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]]));
   return { mesh: apartPoints(meshOf(m)), size: [0, 1, 2].map((k) => b.max[k] - b.min[k]) as P3, count: q.count || 1, hole: q.hole || null };
 }

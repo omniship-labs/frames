@@ -69,6 +69,8 @@ export const CASES = [
   mk('poster', { w: 279.4, h: 355.6, pane: 2, corners: ['round', 'cut', 'block', 'scoop'], ornaments: ['leaf', 'bloom', 'star', 'heart'], crest: 'moon', light: true, cable: false }),
   mk('wide-screen', { holds: 'screen', w: 540, h: 310, thick: 8, room: 30, cable: true, rail: 28, bed: 256 }),
   mk('thin-jigsaw', { w: 279.4, h: 355.6, rail: 16, bed: 180, stand: 'lean' }),
+  mk('arms', { w: 210, h: 297, bed: 256, profile: 'flat' }), mk('arms-carved', { w: 297, h: 210, bed: 256, ornaments: four('royal'), crest: 'crown', sides: 'gem', stand: 'hang' }), mk('arms-mixed', { w: 279.4, h: 355.6, bed: 300, corners: ['square', 'block', 'round', 'square'], ornaments: ['none', 'none', 'none', 'leaf'] }),
+  mk('arms-long', { w: 700, h: 700, bed: 180, hook: 'cord' }), mk('arms-circle', { shape: 'circle', w: 380, bed: 180, crest: 'shell', sides: 'gem' }), mk('arms-heart', { shape: 'heart', w: 254, bed: 220 }),
   mk('hang-only', { stand: 'hang', bed: 180, ornaments: four('fan') }),
   mk('lean-only', { stand: 'lean', extra: 6, rail: 30, cover: 8 }),
 ];

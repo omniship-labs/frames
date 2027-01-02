@@ -159,7 +159,7 @@ export function guide(info: Info, parts: Lot, beds: Plates): Guide {
   if (n('base')) steps.push('To lean it, lower the bottom edge into the slot of the long stand.');
   if (n('foot')) steps.push(info.round ? 'To lean it, set the bottom of the frame in the curved stand.' : 'To lean it, drop the bottom edge into the two feet.');
   const print = [
-    'Every part is already turned the best way up. Leave it as it lies in the file, with supports off:',
+    `Every part is already turned the best way up${n('frame') > 1 ? ', and long ones lie across the bed so they fit' : ''}. Leave it as it lies in the file, with supports off:`,
     ...Object.entries(LAY).filter(([k]) => n(k)).map(([k, v]) => `${{ frame: 'Frame', mat: 'Mat', tray: 'Inner box', board: 'Cloth board', clamp: 'Cloth clamp', back: 'Back', spacer: 'Spacer', bar: 'Wall bar', foot: 'Feet', base: 'Stand' }[k]}: ${v.up.toLowerCase()}. ${v.why}`),
     '0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill, and a 3 mm brim to hold the edges down. PLA or PETG both work.',
     `To use about a third less plastic, print the ${n('frame') > 1 ? 'frame pieces' : 'frame'} with 2 walls and 10% "lightning" infill, which only fills under the top. Keep 3 walls and 15% for the other parts, because the latches of the back need them. No supports either way.`,

@@ -25,7 +25,9 @@ print guide.
   and held by a clamp that pushes in behind it. No glue, no staples.
 - **Objects.** A shadow box holds medals, shells or baby shoes in a printed inner box,
   plain or with pegs, a shelf or holes to tie things on.
-- **Big frames** come as jigsaw pieces that press together.
+- **Big frames** come apart at the corners, one piece for each arm, and press together
+  like a jigsaw. Carved corners stay whole. Long arms lie across the bed, and only one that
+  is still too long is cut again.
 - **Screens** get a deeper back with a spacer, room for a board and battery,
   and a slot for the cable.
 
@@ -57,6 +59,7 @@ custom domain to `frames.omniship.dev`, with a DNS record `CNAME frames` pointin
 | `src/mouldings.ts`, `src/grain.ts` | The rail at its real size, and the grain cut into it |
 | `src/measures.ts` | What every detail measures, and where the Measure view draws it |
 | `src/geometry.ts` | Recipe in, solid parts out. All the printing and locking decisions are here |
+| `src/arms.ts` | Where a frame that is too big for the bed comes apart, and how a long piece lies on it |
 | `src/shapes.ts` | The outlines that are not rectangles, and how far out or in they go |
 | `src/stand.ts` | The stands, as side views that get pulled out sideways |
 | `src/mark.ts` | The ship pressed into the inside of the back |
