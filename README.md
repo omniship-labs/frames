@@ -81,7 +81,7 @@ files are rebuilt from it.
 ## How it is made to print
 
 The frame prints with its back on the bed and its face up, supports off, with a
-3 mm brim. That is what lets the carving stand proud. Everything that would
+3 mm brim (5 mm for the arms of a deep frame, which are tall and thin). That is what lets the carving stand proud. Everything that would
 hang in the air slopes at 45 degrees instead: the inside of the lip the
 picture rests on, the pockets for the catches, the roof of the keyholes, and
 the underside of anything that reaches past the frame.

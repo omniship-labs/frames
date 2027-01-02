@@ -18,6 +18,10 @@ test('a bigger one is cut at its corners, one piece for each arm', () => {
 test('a carved corner stays whole', () => {
   const d = of({ w: 210, h: 297, bed: 300, ornaments: ['royal', 'royal', 'royal', 'royal'] }); assert.ok(d.fits); assert.equal(d.joints.length, 4); assert.ok(d.joints.every((j) => !j.mitre && Math.abs(j.n[0]) === 1));
 });
+test('no cut runs through a keyhole', () => {
+  for (const w of [200, 240, 280, 320, 360, 400]) for (const h of [180, 260, 400]) for (const o of ['none', 'regency']) { const d = of({ w, h, bed: 220, stand: 'hang', ornaments: [o, o, o, o] }); for (const j of d.joints) if (!j.mitre && j.n[1] > 0.3) assert.ok(d.hang.every((x) => Math.abs(x - j.p[0]) > 15), `${w} x ${h} ${o}`); }
+});
+test('the arms of a deep frame get a wider brim, and room for it', () => { const d = of({ holds: 'object', w: 300, h: 420, room: 50, bed: 256 }); assert.equal(d.brim, 5); assert.equal(d.usable, 244); assert.equal(of({ w: 300, h: 420 }).brim, 3); });
 test('only an arm that is too long even across the bed is cut again', () => {
   const d = of({ w: 210, h: 500, bed: 256 }); assert.ok(d.fits); assert.equal(d.joints.filter((j) => j.mitre).length, 4);
   const more = d.joints.filter((j) => !j.mitre); assert.equal(more.length, 2); assert.ok(more.every((j) => Math.abs(j.n[0]) === 1), 'the two long ones');

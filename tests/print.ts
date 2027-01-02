@@ -21,10 +21,10 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     assert.ok(p.ok, `${p.id} is one closed solid`);
     if (p.print) { assert.ok(p.print.size[0] <= info.usable + 0.01 && p.print.size[1] <= info.usable + 0.01, `${p.id} fits the bed: ${p.print.size}`); }
   }
-  const at = (m: Solid, v: P3) => m.translate(v); const lying = () => { for (const bed of plates(r.parts, info.recipe.bed)) { // nothing touches on a plate, brims included
+  const at = (m: Solid, v: P3) => m.translate(v); const lying = () => { for (const bed of plates(r.parts, info.recipe.bed, info.brim)) { // nothing touches on a plate, brims included
     const flat = bed.map((i) => new Manifold(new M.Mesh({ numProp: 3, vertProperties: i.mesh.pos, triVerts: i.mesh.idx })).translate([i.x, i.y, 0]).project());
-    for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) assert.ok(flat[i].offset(3, 'Round').intersect(flat[j].offset(3, 'Round')).area() < 0.01, `${bed[i].name} and ${bed[j].name} are apart`);
-    for (const f of flat) { const b = f.bounds(); assert.ok(b.min[0] >= 3.9 && b.min[1] >= 3.9 && b.max[0] <= info.recipe.bed - 3.9 && b.max[1] <= info.recipe.bed - 3.9, 'on the bed'); }
+    for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) assert.ok(flat[i].offset(info.brim, 'Round').intersect(flat[j].offset(info.brim, 'Round')).area() < 0.01, `${bed[i].name} and ${bed[j].name} are apart`);
+    for (const f of flat) { const b = f.bounds(); assert.ok(b.min[0] >= info.brim + 0.9 && b.min[1] >= info.brim + 0.9 && b.max[0] <= info.recipe.bed - info.brim - 0.9 && b.max[1] <= info.recipe.bed - info.brim - 0.9, 'on the bed'); }
   } };
   // A frame rests in its stand: it can be lifted out, but not sink, slip forward or fall back.
   const rests = (frame: Solid) => { const s = group(r, 'foot', 'base'); if (!r.parts.some((p) => p.kind === 'foot' || p.kind === 'base')) return; assert.ok(touch(frame, at(s, [0, -0.001, 0])) < 0.01, 'the stand clears the frame'); assert.ok(touch(frame, at(s, [0, 0.8, 0])) > 1, 'the stand carries it'); assert.ok([2.5, 5, 8, 11].some((z) => touch(frame, at(s, [0, 0, z])) > 1), 'it cannot slip forward'); assert.ok(touch(frame, at(s, [0, 0, -2.5])) > 1, 'or fall back');

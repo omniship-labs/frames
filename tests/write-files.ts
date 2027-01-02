@@ -13,6 +13,6 @@ for (const [i, c] of CASES.entries()) {
   if (lane ? i % +lane[2] !== +lane[1] - 1 : only && c.name !== only) continue;
   const r = build(M, c.recipe); const t = build(M, testRecipe(c.recipe));
   for (const f of ['stl', 'obj'] as const) for (const x of bundle(r, t, f)) { const p = join(out, c.name, f, x.name); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, x.data); }
-  writeFileSync(join(out, c.name, 'expect.json'), JSON.stringify(Object.fromEntries(r.parts.flatMap((p) => (p.print ? [[p.id, { size: p.print.size, volume: p.volume, count: p.print.count }]] : [])))));
+  writeFileSync(join(out, c.name, 'expect.json'), JSON.stringify(Object.fromEntries([['brim', r.info.brim], ...r.parts.flatMap((p) => (p.print ? [[p.id, { size: p.print.size, volume: p.volume, count: p.print.count }]] : []))] as [string, unknown][])));
   r.free(); t.free();
 }

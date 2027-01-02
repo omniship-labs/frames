@@ -107,7 +107,7 @@ export function arms(d: Plan): { joints: Joint[]; fits: boolean } {
     for (const t of turns) {
       if (bare(t.i)) { joints.push(mitred(t)); continue; }
       if (p.shape === 'hexagon' && Math.abs(t.p[1]) < 1) continue; // the point at either side stays on its arm
-      for (const way of [1, -1]) { let s = t.s; do s += way; while (gap(s, t.s) < side(t, s)); if (Math.abs(at(s).n[0]) > 0.5 === flat) { joints.push(cut(wrap(s))); break; } }
+      for (const way of [1, -1]) { let s = t.s; do s += way; while (blocked(s) && gap(s, t.s) < total / 8); if (Math.abs(at(s).n[0]) > 0.5 === flat) { joints.push(cut(wrap(s))); break; } }
     }
     if (f?.spring !== undefined) { const len = f.ride(mid)[0].length; const up = f.spring - f.corners(mid)[0][1]; for (const s of [len + up, total - up]) if (!blocked(s) && joints.every((j) => gap(j.s, s) >= LEAST)) joints.push(cut(s)); } // where its sides turn into the curve
     joints.sort((a, b) => a.s - b.s);

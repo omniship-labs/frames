@@ -40,7 +40,10 @@ const FACE = 2; // and its flat front
 const RIM = 2.4; // and the wall round it
 const MARK = 0.4; // how deep the maker's mark is pressed into the back
 const TAB = 13.5; // and its height
-const BED_EDGE = 4; // rim of the print bed kept for a 3 mm brim
+const BRIM = 3; // holds the edges of a part down on the bed
+const WIDE = 5; // the same for the arms of a deep frame, which stand on edge like a plank
+const DEEP = 3; // and how many times as deep as wide that is
+const BED_EDGE = BRIM + 1; // rim of the print bed kept for it
 // A standard keyhole for a #6 or #8 screw: the head goes in the round end and
 // the shank slides up the slot.
 const KEY = { head: 4.5, shank: 2.3, drop: 5, deep: 5.2, roof: 2, wall: 1, tuck: 2.45 };
@@ -78,7 +81,7 @@ export function plan(input: unknown): Plan {
   if (round) { p.corners = ['square', 'square', 'square', 'square']; p.ornaments = ['none', 'none', 'none', 'none']; } else if (p.rim !== 'none') p.corners = ['square', 'square', 'square', 'square']; // a carved edge has its own corners
   const notes: string[] = []; const smooth = p.shape === 'oval' || p.shape === 'circle';
   const gap = GAPS[p.fit];
-  const usable = p.bed - 2 * BED_EDGE;
+  let usable = p.bed - 2 * BED_EDGE;
   // A mat goes round the picture, and the frame round the mat.
   const boxed = p.holds === 'object'; const wider = p.mat ? p.mat + p.cover - LAP + BEVEL : boxed ? BOX.wall + BOX.gap : 0; const cloth = p.holds === 'cloth'; const body = cloth ? BOARD + 2 * p.thick : boxed ? p.room + BOX.floor : p.thick; const rim = cloth ? 3 : Math.max(0.4, p.thick);
   const set = cells(p); const W = set.w / 2 + wider; const H = set.h / 2 + wider; const f = outlineOf(p.shape, set.w, set.h, wider); // f is null for a rectangle
@@ -151,6 +154,7 @@ export function plan(input: unknown): Plan {
       d.hang = 2 * OX > 230 && pairs.length ? [-pairs[0] / 2, pairs[0] / 2] : [0];
     }
   }
+  d.brim = d.split && d.D > DEEP * d.free ? WIDE : BRIM; usable = d.usable = p.bed - 2 * (d.brim + 1);
   ({ joints: d.joints, fits: d.fits } = d.split ? arms(d) : { joints: [], fits: true });
 
   // The back: tongues at the top, latches at the bottom, and snaps down the
@@ -251,7 +255,7 @@ function onlyStand(M: Kernel, p: Recipe): Built {
     const parts: Piece[] = [{ id: 'yours', name: 'Your frame', kind: 'ghost', solid: ghost }, ...s.solids.map((m, i) => ({ id: s.id, name: s.name, kind: s.kind, solid: m, print: i ? null : s.print, count: s.count }))];
     const out = parts.map((q): Part => ({ id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: q.print ? toPrint(t, q.print, q, usable) : null, volume: q.solid.volume(), ok: sound(q.solid, t), solid: q.solid }));
     const real = out.filter((q) => q.print || q.kind !== 'ghost'); const fits = real.every((q) => !q.print || (q.print.size[0] <= usable + 0.01 && q.print.size[1] <= usable + 0.01));
-    const info: Info = { measures: [], recipe: p, outer: [p.w, p.h, D], size: [p.w, p.h, D], depth: D, front: 0, rail: edge, split: false, notes: fits ? [] : ['This stand is bigger than your print bed. Pick a bigger bed or another design.'], fits, volume: real.reduce((a, q) => a + q.volume, 0), hang: 0, hook: 'none', at: [], strips: [], screws: 0, apart: 0, cable: false, foot: s.at, tilt: s.tilt, zc: D, round, pivot: OY, latches: [], lugs: [], snaps: [], deep: 1, sheet: [p.w, p.h], usable, picture: { w: p.w - 2 * edge, h: p.h - 2 * edge, at: [[0, 0]], z: D * 0.4 } };
+    const info: Info = { measures: [], recipe: p, brim: BRIM, outer: [p.w, p.h, D], size: [p.w, p.h, D], depth: D, front: 0, rail: edge, split: false, notes: fits ? [] : ['This stand is bigger than your print bed. Pick a bigger bed or another design.'], fits, volume: real.reduce((a, q) => a + q.volume, 0), hang: 0, hook: 'none', at: [], strips: [], screws: 0, apart: 0, cable: false, foot: s.at, tilt: s.tilt, zc: D, round, pivot: OY, latches: [], lugs: [], snaps: [], deep: 1, sheet: [p.w, p.h], usable, picture: { w: p.w - 2 * edge, h: p.h - 2 * edge, at: [[0, 0]], z: D * 0.4 } };
     const line = (a: P3, b: P3, off: P3) => ({ a, b, off }); const g = Math.max(p.w, p.h) * 0.05 + 2; info.measures = [{ id: 'outside', group: 'Your frame', name: 'Outside', view: 'front', mm: round && p.w === p.h ? [p.w] : [p.w, p.h], lines: [line([OX, -OY, 0], [-OX, -OY, 0], [0, -g, 0]), ...(round && p.w === p.h ? [] : [line([-OX, -OY, 0], [-OX, OY, 0], [-g, 0, 0])])] }, { id: 'depth', group: 'Your frame', name: 'Front to back', view: 'side', mm: [D], lines: [line([-OX, OY, 0], [-OX, OY, D], [0, g * 0.6, 0])] }, ...out.filter((q) => q.print).map((q): Measure => ({ id: `part-${q.id}`, group: 'On the print bed', name: q.print!.count > 1 ? `${q.name}, each` : q.name, view: 'print', part: q.print!.count > 1 ? `${q.id}-1` : q.id, mm: q.print!.size, lines: [] }))];
     return { info, parts: out, free: () => empty(bin) };
   } catch (e) { empty(bin); throw e; }
@@ -704,7 +708,7 @@ export function build(M: Kernel, input: unknown): Built {
     if (!d.fits) d.notes.push(`Some pieces are bigger than your print bed. Pick a bigger bed or a ${round ? 'smaller' : 'plainer'} frame.`);
     const bb = pieces.reduce((a, m) => { const b = m.boundingBox(); return [Math.max(a[0], b.max[0]), Math.max(a[1], b.max[1]), Math.min(a[2], b.min[2]), Math.min(a[3], b.min[0]), Math.min(a[4], b.min[1])]; }, [0, 0, 0, 0, 0]);
     const info: Info = {
-      recipe: d.recipe, outer: [2 * bb[0], 2 * bb[1], D - bb[2]], size: [bb[0] - bb[3], bb[1] - bb[4], D - bb[2]], depth: D, front: -bb[2], rail, split: d.split, notes: d.notes,
+      recipe: d.recipe, brim: d.brim, outer: [2 * bb[0], 2 * bb[1], D - bb[2]], size: [bb[0] - bb[3], bb[1] - bb[4], D - bb[2]], depth: D, front: -bb[2], rail, split: d.split, notes: d.notes,
       volume: out.reduce((a, q) => a + q.volume, 0), hang: d.hang.length || (d.hook === 'strips' ? d.strips.length : 0), hook: d.hook, at: d.hang, strips: d.strips || [], barY: d.barY, cordY: d.cordY, low: d.lowest, half: d.reachX, screws: d.screws || 0, key: d.keyY, apart: d.hang.length > 1 ? d.hang[1] - d.hang[0] : 0, cable: d.cableAt !== null, wider: d.wider,
       foot: d.footAt || 0, tilt: d.tilt || 0, zc, round: round && !f!.flat, pivot: CH, reach: R, gap, latches: d.latches, lugs: d.lugs, snaps: d.snaps, fits: d.fits,
       picture: { w: p.w, h: p.h, at: d.set.at, z: p.mat ? pic + p.pane + MAT + 0.05 : p.holds === 'object' ? pic + p.pane : pic }, deep: p.holds === 'object' ? p.room : d.body, pegs: d.pegs || [], shelf: d.shelf ?? null, sheet: f ? [2 * f.ext(0).x, H + f.ext(0).b] : [2 * W, 2 * H], usable: d.usable,
