@@ -35,17 +35,17 @@ export function Header() {
           </button>
         )}
         <button id="back-drop" className="sign" type="button" aria-label="Backdrop" title="Backdrop" popoverTarget="behind" />
+        {all && (
+          <button type="button" aria-pressed={!!rule} onClick={() => ruler(rule ? null : 'outside')}>
+            Measure
+          </button>
+        )}
         <button type="button" aria-pressed={all} onClick={() => {
             if (rule) ruler(null); // measuring is part of it
             setAll(!all);
           }}>
           Advanced
         </button>
-        {all && (
-          <button type="button" aria-pressed={!!rule} onClick={() => ruler(rule ? null : 'outside')}>
-            Measure
-          </button>
-        )}
         <button type="button" onClick={() => setShelf('browse')}>
           Library
         </button>
