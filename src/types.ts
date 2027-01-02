@@ -20,7 +20,9 @@ export interface Recipe {
   rail: number; cover: number; extra: number; relief: number; profile: string;
   corners: Four<string>; ornaments: Four<string>; crest: string; sides: string; rim: string; edge: string;
   mat: number; matColor: string; pane: number; thick: number; room: number; inside: Id<typeof INSIDES>; cable: boolean;
-  stand: Id<typeof STANDS>; hook: Hook; tape: boolean; turn: boolean; foot: Id<typeof FEET>; light: boolean; fit: Id<typeof FITS>; bed: Id<typeof BEDS>; frameColor: string; imports: Import[];
+  stand: Id<typeof STANDS>; hook: Hook; tape: boolean; turn: boolean; foot: Id<typeof FEET>; light: boolean; fit: Id<typeof FITS>; bed: Id<typeof BEDS>; frameColor: string;
+  /** Someone's own: a molding as points like the catalog's (`soft` rounds it between them), a pattern for the finish, and ornaments. */
+  line: P2[]; soft: boolean; skin: Skin | null; imports: Import[];
 }
 /** Anything that `clean` can turn into a recipe. */
 export type Draft = Partial<Recipe>;
@@ -34,6 +36,8 @@ export type Face = 'top' | 'bottom' | 'front' | 'back' | 'left' | 'right';
 export type Spot8 = 'tl' | 't' | 'tr' | 'r' | 'br' | 'b' | 'bl' | 'l';
 /** An ornament on a frame. `file` names it in relief.ts; the rest is its place and size: `size` its longer side, `tall` how far it stands out, `sink` how far it is set in (mm), `turn` in degrees. See place.ts. */
 export interface Import { file: string; name: string; face: Face; at: Spot8[]; size: number; tall: number; sink: number; turn: number; flip: boolean; along: number; across: number }
+/** A pattern pressed into the face of the rails. `size` is how long one repeat is, `deep` how deep it goes (mm). `turn` lays it across, `swap` turns high and low round. */
+export interface Skin { file: string; name: string; face: Face; size: number; deep: number; turn: boolean; swap: boolean }
 /** One side of a file: how high it stands (0 to 65535) and how much of each spot it covers (0 to 255). `long` is its longer side in the file, `deep` its depth for each 1 of that. */
 export interface Relief { w: number; h: number; long: number; deep: number; high: Uint16Array; cover: Uint8Array }
 export interface Ornament { id: string; name: string; front: Face; views: Partial<Record<Face, Relief>> }

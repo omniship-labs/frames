@@ -112,7 +112,10 @@
   font-size: 1.125rem;
   &.soft {
     place-content: start center;
-    padding-top: 20px;
+    padding-top: 52px; // below the buttons
+    @media @wide {
+      padding-top: 20px;
+    }
   }
 }
 #facts {

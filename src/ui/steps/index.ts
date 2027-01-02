@@ -16,6 +16,8 @@ interface Step {
   Ask: () => React.ReactNode;
   label?: (r: Recipe) => string;
   skip?: (r: Recipe) => boolean;
+  /** Whether advanced mode adds anything here. */
+  more?: (r: Recipe) => boolean;
   view?: View;
 }
 
@@ -35,10 +37,11 @@ export const STEPS: Step[] = [
         : `${several(r) ? `${count(r)} of ` : ''}${pair(unit, r.w, r.h)}${r.shape === 'oval' ? ' oval' : ''}`,
   },
   { name: 'Style', Ask: Styles, skip: own, picked: ({ recipe }) => named(STYLES, styleOf(recipe)) || 'My own mix' },
-  { name: 'Molding', Ask: Molding, skip: own, picked: ({ recipe }) => named(PROFILES, recipe.profile) },
-  { name: 'Finish', Ask: Finish, skip: own, picked: ({ recipe }) => named(EDGES, recipe.edge) },
+  { name: 'Molding', more: () => true, Ask: Molding, skip: own, picked: ({ recipe }) => named(PROFILES, recipe.profile) || 'Your own' },
+  { name: 'Finish', more: () => true, Ask: Finish, skip: own, picked: ({ recipe }) => named(EDGES, recipe.edge) || 'Your own' },
   {
     name: 'Carving',
+    more: (r) => r.shape !== 'heart' || r.imports.length > 0,
     Ask: Carving,
     skip: own,
     picked: ({ recipe }) => {
@@ -56,6 +59,7 @@ export const STEPS: Step[] = [
   { name: 'Inside', Ask: Inside, skip: (r) => !boxed(r), picked: ({ recipe }) => named(INSIDES, recipe.inside) },
   {
     name: 'Back',
+    more: () => true,
     Ask: Back,
     skip: (r) => own(r) || boxed(r),
     picked: ({ recipe: r }) =>

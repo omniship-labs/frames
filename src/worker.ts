@@ -2,7 +2,7 @@ import Module from 'manifold-3d';
 import { fill } from './catalog.ts';
 import { bundle, guide, plates, zip } from './export.ts';
 import { build, testRecipe } from './geometry.ts';
-import { readOrnament, RELIEFS } from './relief.ts';
+import { moldingOf, pictureRelief, type Pixels, readOrnament, RELIEFS } from './relief.ts';
 import type { Format, Kernel, Ornament, Recipe, Result, Tables } from './types.ts';
 
 let kernel: Promise<Kernel> | undefined;
@@ -13,6 +13,10 @@ export const jobs = {
   hello: async (catalog: Tables) => { fill(catalog); return Boolean(await ready()); },
   /** Reads an STL or OBJ file. */
   read: async (name: string, file: ArrayBuffer) => { const o = await readOrnament(name, file); RELIEFS.set(o.id, o); return o; },
+  /** The same from a picture: a shape to carve, or a pattern that fills it. */
+  picture: async (name: string, pixels: Pixels, use: 'shape' | 'pattern') => { const o = await pictureRelief(name, pixels, use); RELIEFS.set(o.id, o); return o; },
+  /** The line of a molding, from a length of it in an STL or OBJ file. */
+  molding: async (file: ArrayBuffer) => moldingOf(file),
   /** Takes in an ornament that was read before, for the frames that use it. */
   keep: async (o: Ornament) => { RELIEFS.set(o.id, o); },
   build: async (recipe: Recipe): Promise<Result> => {

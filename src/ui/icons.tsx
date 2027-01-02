@@ -75,11 +75,11 @@ export const RimIcon: Icon = ({ id }) =>
 
 // --- the rail and its finish ------------------------------------------------------------------
 /** The rail seen from its end: outside edge on the left, picture on the right. */
-export const ProfileIcon: Icon = ({ id }) => (
+export const ProfileIcon = ({ id, line = [], soft = false }: { id: string; line?: P2[]; soft?: boolean }) => (
   <Art box="0 0 56 40">
     <path
       d={draw([
-        ...moulding(id, 44, 5.4).map(([u, z]): P2 => [6 + u, 8 + z * 1.15]),
+        ...moulding(id, 44, 5.4, { line, soft }).map(([u, z]): P2 => [6 + u, 8 + z * 1.15]),
         [50, 34],
         [6, 34],
       ])}
@@ -98,6 +98,7 @@ const Dots = ({ y, r, at = ROW }: { y: number; r: number; at?: number[] }) =>
   at.map((x) => <circle key={x} cx={x} cy={y} r={r} />);
 const EDGE: Record<string, React.ReactNode> = {
   none: <Rail d="M0 10H56V30H0Z" />,
+  own: <Rail d="M0 10H56V30H0ZM24 18.5V21.5H26.5V24H29.5V21.5H32V18.5H29.5V16H26.5V18.5Z" />,
   line: <Rail d="M0 10H56V13H0ZM0 15H56V25H0ZM0 27H56V30H0Z" />,
   ridge: (
     <Rail d="M0 10H56V30H0Z">

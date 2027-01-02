@@ -4,7 +4,7 @@ import { Check, Choose, Slide } from '../fields.tsx';
 import { FootIcon, HookIcon, InsideIcon } from '../icons.tsx';
 import { useApp } from '../state.ts';
 import { n1, several } from '../words.ts';
-import { MatColors, Note, Paints, Pane } from './shared.tsx';
+import { MatColors, More, Note, Paints, Pane } from './shared.tsx';
 
 function Stands() {
   const {
@@ -61,7 +61,11 @@ export const Inside = () => (
 
 export function Back() {
   const { recipe: r } = useApp();
-  const covers = (what: string) => <Slide k="cover" name={`${r.mat ? 'Mat' : what} edge the frame covers`} by={0.5} />;
+  const covers = (what: string) => (
+    <More>
+      <Slide k="cover" name={`${r.mat ? 'Mat' : what} edge the frame covers`} by={0.5} />
+    </More>
+  );
   return (
     <>
       <h2>
@@ -95,7 +99,9 @@ export function Back() {
           {covers('Picture')}
         </>
       )}
-      <Slide k="extra" name="Make the frame deeper" />
+      <More>
+        <Slide k="extra" name="Make the frame deeper" />
+      </More>
       <Check k="light" name="Holes in the back, to use less plastic" />
     </>
   );

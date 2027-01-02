@@ -1,11 +1,15 @@
 // Ornaments from someone's own STL or OBJ file.
-import { useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { cleanImport, FACES, MOST_IMPORTS, PLACES, SPOTS } from '../../catalog.ts';
+import { copyOf, groundOf, loopOf } from '../../place.ts';
+import type { Engine } from '../../engine.ts';
 import { RELIEFS } from '../../relief.ts';
 import type { Import, Ornament, Spot8 } from '../../types.ts';
 import { Picks, Range } from '../fields.tsx';
+import { FileButton } from '../FileButton.tsx';
+import { readAny } from '../picture.ts';
 import { useApp } from '../state.ts';
-import { Note } from './shared.tsx';
+import { More } from './shared.tsx';
 
 const GROUPS: { id: string; name: string; at: Spot8[] }[] = [
   { id: 'corners', name: 'All corners', at: ['tl', 'tr', 'bl', 'br'] },
@@ -24,76 +28,81 @@ function first(o: Ornament, across: number): Import {
 }
 
 export function Own() {
-  const { recipe, change, engine, result } = useApp();
+  const { recipe, change, result, chosen, setChosen: setAt } = useApp();
   const { imports } = recipe;
-  const [at, setAt] = useState(0);
-  const [said, setSaid] = useState('');
-  const [busy, setBusy] = useState(false);
-  const i = Math.min(at, imports.length - 1);
+  // While this is open, the ornaments can be dragged on the frame.
+  useEffect(() => {
+    setAt(0);
+    return () => setAt(null);
+  }, []);
+  const i = Math.min(chosen || 0, imports.length - 1);
   const now = imports[i] as Import | undefined;
   const set = (patch: Partial<Import>) => change({ imports: imports.map((o, k) => (k === i ? { ...o, ...patch } : o)) });
   const put = (o: Import) => {
     change({ imports: [...imports, o] });
     setAt(imports.length);
   };
-  const read = async (file?: File) => {
-    if (!file || !engine) return;
-    setBusy(true);
-    setSaid(`Reading ${file.name}…`);
-    try {
-      const here = new Set(RELIEFS.keys());
-      const o = await engine.read(file.name, await file.arrayBuffer());
-      // A file that the frame already uses, but that wasn't on this device, goes back where it was.
-      if (!here.has(o.id) && imports.some((x) => x.file === o.id)) change({ imports: [...imports] });
-      else put(first(o, recipe.w));
-      setSaid('');
-    } catch (e) {
-      setSaid((e as Error).message);
-    }
-    setBusy(false);
+  const read = async (file: File, engine: Engine) => {
+    const here = new Set(RELIEFS.keys());
+    const o = await readAny(engine, file, 'shape');
+    // A file that the frame already uses, but that wasn't on this device, goes back where it was.
+    if (!here.has(o.id) && imports.some((x) => x.file === o.id)) change({ imports: [...imports] });
+    else put(first(o, recipe.w));
   };
   const faces = now && RELIEFS.get(now.file)?.views;
   const full = imports.length >= MOST_IMPORTS;
-  const far = Math.round(Math.max(recipe.w, recipe.h) / 2 + recipe.mat + recipe.rail);
+  const ground = useMemo(() => result && groundOf(result.info), [result]);
+  const far = Math.ceil(ground ? loopOf(ground) / 2 : Math.max(recipe.w, recipe.h)); // all the way round
+  // Copies of one file are told apart by a number.
+  const title = (o: Import, k: number) => {
+    const alike = imports.filter((x) => x.name === o.name);
+    return alike.length > 1 ? `${o.name} ${imports.slice(0, k + 1).filter((x) => x.name === o.name).length}` : o.name;
+  };
   return (
     <>
-      <p>Add an ornament from an STL or OBJ file. It becomes part of the frame and prints with it, without supports.</p>
+      <p>Add an ornament from an STL or OBJ file, or a picture with a plain background. It becomes part of the frame and
+        prints with it, without supports.</p>
       {imports.length > 0 && (
         <Picks
           className="row fit"
           label="Your ornaments"
-          of={imports.map((o, id) => ({ id, name: o.name }))}
+          of={imports.map((o, id) => ({ id, name: title(o, id) }))}
           now={i}
           pick={setAt}
         />
       )}
       {!full && (
-        <label className="file">
-          {imports.length ? 'Add another file' : 'Choose a file'}
-          {/* No `accept`: phones grey out the files they don't know. */}
-          <input
-            type="file"
-            disabled={busy || !engine}
-            onChange={(e) => {
-              read(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
+        <FileButton
+          name={imports.length ? 'Add another file' : 'Choose a file'}
+          note={result?.info.notes.join(' ')}
+          read={read}
+        />
       )}
-      <p className="note" role="status">
-        {said || result?.info.notes.join(' ')}
-      </p>
       {now && (
         <div key={i}>
+          <div className="row" style={{ marginTop: 10 }}>
+            {!full && (
+              <button type="button" disabled={!ground} onClick={() => put(copyOf(now, imports, ground!))}>
+                Add a copy
+              </button>
+            )}
+            <button type="button" onClick={() => change({ imports: imports.filter((_, k) => k !== i) })}>
+              Remove
+            </button>
+          </div>
           <h3>Where does it go?</h3>
+          <p className="note">Drag it anywhere on the frame, or tap a place.</p>
           <Picks
             className="row fit"
             label="Where it goes"
             of={GROUPS}
-            now={GROUPS.find((g) => same(g.at, now.at))?.id}
+            now={now.along ? undefined : GROUPS.find((g) => same(g.at, now.at))?.id}
             pick={(id) => set({ at: GROUPS.find((g) => g.id === id)!.at, along: 0, across: 0 })}
           />
+          <Range name="Move along the frame" range={[-far, far]} value={now.along} set={(along) => set({ along })} />
+          <Range name="Size" range={PLACES.size} value={now.size} set={(size) => set({ size })} />
+          <Range name="Turn" range={PLACES.turn} by={5} unit="°" value={now.turn} set={(turn) => set({ turn })} />
+          <More>
           <Picks
             className="spots"
             label="Each spot"
@@ -104,9 +113,7 @@ export function Own() {
               if (list.length) set({ at: list });
             }}
           />
-          <Range name="Move along the frame" range={[-far, far]} value={now.along} set={(along) => set({ along })} />
           <Range name="Move in or out" range={PLACES.across} value={now.across} set={(across) => set({ across })} />
-          <Range name="Size" range={PLACES.size} value={now.size} set={(size) => set({ size })} />
           <Range
             name="How far it stands out"
             range={PLACES.tall}
@@ -115,7 +122,6 @@ export function Own() {
             set={(tall) => set({ tall })}
           />
           <Range name="Set into the frame" range={PLACES.sink} by={0.2} value={now.sink} set={(sink) => set({ sink })} />
-          <Range name="Turn" range={PLACES.turn} by={5} unit="°" value={now.turn} set={(turn) => set({ turn })} />
           <label className="check">
             <input type="checkbox" checked={now.flip} onChange={(e) => set({ flip: e.target.checked })} />
             Mirror it
@@ -131,20 +137,7 @@ export function Own() {
               />
             </>
           )}
-          <div className="row" style={{ marginTop: 18 }}>
-            {!full && (
-              <button type="button" onClick={() => put({ ...now })}>
-                Use it again
-              </button>
-            )}
-            <button type="button" onClick={() => change({ imports: imports.filter((_, k) => k !== i) })}>
-              Remove
-            </button>
-          </div>
-          <Note>
-            What hangs over the picture or past the edge is cut to a slope, so it prints clean. Corners and sides mirror
-            each other.
-          </Note>
+          </More>
         </div>
       )}
     </>

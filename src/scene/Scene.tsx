@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { PerspectiveCamera } from 'three';
 import { useApp } from '../ui/state.ts';
 import { fine, len } from '../ui/words.ts';
+import { Grip } from './Grip.tsx';
 import { Beds } from './Beds.tsx';
 import { Frame } from './Parts.tsx';
 import { Light, Shadow } from './Light.tsx';
@@ -37,7 +38,7 @@ interface Ends {
   sizes: React.RefObject<HTMLDivElement>;
 }
 function Stage({ controls, sizes }: Ends) {
-  const { recipe, result, unit, view, open, measure, lit, paper, night, go } = useApp();
+  const { recipe, result, unit, view, open, measure, lit, paper, night, go, chosen } = useApp();
   const room = useRoom();
   const canvas = useThree((s) => s.gl.domElement);
   const held = useRef({ moved: false, why: '', view }).current;
@@ -88,6 +89,7 @@ function Stage({ controls, sizes }: Ends) {
       <Light size={size} view={view.side} lit={lit} />
       {front && measure?.view !== 'side' && <Shadow result={result} lit={lit} />}
       <Frame result={result} view={view.side} open={open} still={calm.matches} />
+      {front && !measure && chosen !== null && <Grip controls={controls} />}
       {print && <Beds result={result} laid={laid} night={night} />}
       {(measure || front) &&
         lines.map((line, i) => (

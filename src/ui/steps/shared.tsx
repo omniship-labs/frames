@@ -2,6 +2,7 @@
 import { SETS, STYLES, type Style } from '../../catalog.ts';
 import type { Recipe } from '../../types.ts';
 import { Choose, Swatches } from '../fields.tsx';
+import { useApp } from '../state.ts';
 import { round, several } from '../words.ts';
 
 export const Note = ({ children }: { children: React.ReactNode }) => (
@@ -9,6 +10,8 @@ export const Note = ({ children }: { children: React.ReactNode }) => (
     {children}
   </p>
 );
+/** What few people need, shown in advanced mode. */
+export const More = ({ children }: { children: React.ReactNode }) => useApp().all && <div className="more">{children}</div>;
 export const named = (list: readonly { id: unknown; name: string }[], id: unknown) =>
   list.find((o) => o.id === id)?.name;
 
