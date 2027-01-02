@@ -34,7 +34,7 @@ export function Printer() {
       <Choose k="bed" label="Print bed" className="row" of={BEDS} />
       <Note>
         {info?.split
-          ? 'This frame is bigger than the bed, so it comes apart into its arms, which press together like a jigsaw.'
+          ? 'This frame is bigger than the bed, so it comes apart into its arms, which press together from behind. The front shows only a thin line at each joint.'
           : own(r)
             ? 'Everything prints in one go.'
             : 'The whole frame prints in one piece.'}

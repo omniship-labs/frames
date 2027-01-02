@@ -19,7 +19,7 @@ import { heightAt, moulding } from './mouldings.ts';
 import { outlineOf } from './shapes.ts';
 import { stand } from './stand.ts';
 import { carving, circle, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, edgeArt } from './ornaments.ts';
-import type { Built, Cap, Four, Group, Info, Joint, Keep, Kernel, Latch, Mark, Measure, Mesh, P2, P3, Part, Plan, Print, Recipe, Solid } from './types.ts';
+import type { Built, Cap, Four, Group, Info, Keep, Kernel, Latch, Mark, Measure, Mesh, P2, P3, Part, Plan, Print, Recipe, Solid } from './types.ts';
 
 const EDGE = 1.4; // how thick the frame is right at the picture
 const SHELF = 1.2; // how far the back reaches past the picture
@@ -28,6 +28,8 @@ const LEDGE = 1.3; // what the catches hook behind
 const HOOK = 1.6; // how far a latch sticks out
 const SNAP = 1.1; // the same for the side snaps on big backs
 const LUG = 1.8; // and for the fixed tongues at the top
+const SKIN = 2.4; // what stays of the face in front of a tab
+const TAB_ROOM = 0.25; // and how far a tab stops short of it
 const BEAM = 2.6; // how thick a latch spring is
 const LATCH = 36; // and how long
 const PAD = 8; // half the width of a finger tab
@@ -155,6 +157,7 @@ export function plan(input: unknown): Plan {
     }
   }
   d.brim = d.split && d.D > DEEP * d.free ? WIDE : BRIM; usable = d.usable = p.bed - 2 * (d.brim + 1);
+  d.tabZ = Math.min(d.D - 5, Math.max(...d.shape.filter(([u]) => u < d.free).map((q) => q[1]), heightAt(d.shape, d.free)) + SKIN);
   ({ joints: d.joints, fits: d.fits } = d.split ? arms(d) : { joints: [], fits: true });
 
   // The back: tongues at the top, latches at the bottom, and snaps down the
@@ -255,7 +258,7 @@ function onlyStand(M: Kernel, p: Recipe): Built {
     const parts: Piece[] = [{ id: 'yours', name: 'Your frame', kind: 'ghost', solid: ghost }, ...s.solids.map((m, i) => ({ id: s.id, name: s.name, kind: s.kind, solid: m, print: i ? null : s.print, count: s.count }))];
     const out = parts.map((q): Part => ({ id: q.id, name: q.name, kind: q.kind, mesh: meshOf(q.solid), print: q.print ? toPrint(t, q.print, q, usable) : null, volume: q.solid.volume(), ok: sound(q.solid, t), solid: q.solid }));
     const real = out.filter((q) => q.print || q.kind !== 'ghost'); const fits = real.every((q) => !q.print || (q.print.size[0] <= usable + 0.01 && q.print.size[1] <= usable + 0.01));
-    const info: Info = { measures: [], recipe: p, brim: BRIM, outer: [p.w, p.h, D], size: [p.w, p.h, D], depth: D, front: 0, rail: edge, split: false, notes: fits ? [] : ['This stand is bigger than your print bed. Pick a bigger bed or another design.'], fits, volume: real.reduce((a, q) => a + q.volume, 0), hang: 0, hook: 'none', at: [], strips: [], screws: 0, apart: 0, cable: false, foot: s.at, tilt: s.tilt, zc: D, round, pivot: OY, latches: [], lugs: [], snaps: [], deep: 1, sheet: [p.w, p.h], usable, picture: { w: p.w - 2 * edge, h: p.h - 2 * edge, at: [[0, 0]], z: D * 0.4 } };
+    const info: Info = { measures: [], recipe: p, brim: BRIM, first: [], outer: [p.w, p.h, D], size: [p.w, p.h, D], depth: D, front: 0, rail: edge, split: false, notes: fits ? [] : ['This stand is bigger than your print bed. Pick a bigger bed or another design.'], fits, volume: real.reduce((a, q) => a + q.volume, 0), hang: 0, hook: 'none', at: [], strips: [], screws: 0, apart: 0, cable: false, foot: s.at, tilt: s.tilt, zc: D, round, pivot: OY, latches: [], lugs: [], snaps: [], deep: 1, sheet: [p.w, p.h], usable, picture: { w: p.w - 2 * edge, h: p.h - 2 * edge, at: [[0, 0]], z: D * 0.4 } };
     const line = (a: P3, b: P3, off: P3) => ({ a, b, off }); const g = Math.max(p.w, p.h) * 0.05 + 2; info.measures = [{ id: 'outside', group: 'Your frame', name: 'Outside', view: 'front', mm: round && p.w === p.h ? [p.w] : [p.w, p.h], lines: [line([OX, -OY, 0], [-OX, -OY, 0], [0, -g, 0]), ...(round && p.w === p.h ? [] : [line([-OX, -OY, 0], [-OX, OY, 0], [-g, 0, 0])])] }, { id: 'depth', group: 'Your frame', name: 'Front to back', view: 'side', mm: [D], lines: [line([-OX, OY, 0], [-OX, OY, D], [0, g * 0.6, 0])] }, ...out.filter((q) => q.print).map((q): Measure => ({ id: `part-${q.id}`, group: 'On the print bed', name: q.print!.count > 1 ? `${q.name}, each` : q.name, view: 'print', part: q.print!.count > 1 ? `${q.id}-1` : q.id, mm: q.print!.size, lines: [] }))];
     return { info, parts: out, free: () => empty(bin) };
   } catch (e) { empty(bin); throw e; }
@@ -511,24 +514,28 @@ export function build(M: Kernel, input: unknown): Built {
     const flat2 = (q: P2[][]) => t(new CrossSection(q, 'NonZero'));
     const apart = (list: Solid[]) => list.flatMap((m) => m.decompose().map(t)).filter((m) => m.volume() > 1);
     type Edge = (v: number, g?: number) => number;
-    let pieces = [frame];
+    let pieces = [frame]; let first: number[] = []; // the numbers of the pieces that go down first
     if (d.split) {
-      // Each piece is what stands on the ground between two cuts. It has a tab at one end and a slot for the next at the other.
+      // Each piece is what stands on the ground between two cuts. Tabs stay behind the face, so from the front a joint is
+      // one thin line. They go in from behind, so the pieces take turns: one has two pockets, the next two tabs.
       const slack = gap * 0.6; const far = 2 * Math.max(OX, OY, OB) + 100; const js = d.joints; const next = (i: number) => (i + 1) % js.length;
-      const tab = ({ p: [x, y], n: [a, b], w }: Joint, grown: number) => { const long = Math.min(KNOB, w * 0.72); const r = w / 2 + grown; const h = w * 0.3 + grown; const put = (q: P2[]) => q.map(([u, v]): P2 => [x - b * u + a * v, y + a * u + b * v]).reverse(); return t(flat2([put(circle(long - w / 2, 0, r, 36))]).add(flat2([put(rect(-1, -h, long - w / 2, h))]))); };
+      const tab = (k: number, grown: number) => { const { p: [x, y], n: [a, b], w } = js[k]; const way = k % 2 ? -1 : 1; const long = Math.min(KNOB, w * 0.72); const r = w / 2 + grown; const h = w * 0.3 + grown; const put = (q: P2[]) => q.map(([u, v]): P2 => [x - b * u * way + a * v, y + a * u * way + b * v]); return t(t(flat2([put(circle(long - w / 2, 0, r, 36))]).add(flat2([put(rect(-1, -h, long - w / 2, h))]))).extrude(D + 2 - d.tabZ - (grown ? 0 : TAB_ROOM))).translate([0, 0, d.tabZ + (grown ? 0 : TAB_ROOM)]); };
+      const pockets = js.map((_, k) => t(tab(k, slack))); const tabs = js.map((_, k) => t(t(tab(k, 0)).intersect(frame)));
+      const ends = (i: number) => [i, next(i)].map((k) => ({ k, mine: (k % 2 ? k : (k + js.length - 1) % js.length) === i })); // the cuts at either end of a piece, and whether the tab there is its own
       const ground = js.map((j, i) => flat2([between(j, js[next(i)], far)]));
       const stand2 = (cs: CrossSection) => t(frame.intersect(t(t(cs.extrude(D + 62)).translate([0, 0, -60]))));
-      const shaped = (i: number, by: number) => t(t(ground[i].offset(by, 'Miter', 4)).subtract(tab(js[i], slack)));
+      const shaped = (i: number, by: number) => ends(i).filter((e) => !e.mine).reduce((m, e) => t(m.subtract(pockets[e.k])), stand2(t(ground[i].offset(by, 'Miter', 4))));
       const loose = (m: Solid) => m.decompose().map(t).filter((x) => x.volume() < 700);
-      const whole = js.map((_, i) => stand2(shaped(i, -slack / 2)));
+      const whole = js.map((_, i) => shaped(i, -slack / 2));
       pieces = whole.map((m, i) => {
         // A cut through a carving can leave a crumb on the wrong side. Keep it on the piece it still touches across the cut.
-        const crumbs = loose(m); const main = crumbs.length ? t(m.subtract(union(crumbs))) : m; const more = [stand2(tab(js[next(i)], 0))];
-        for (const k of [next(i), (i + js.length - 1) % js.length]) if (loose(whole[k]).length) { const mine = t(ground[i].offset(1, 'Miter', 4)); more.push(...loose(stand2(shaped(k, 1))).filter((x) => t(x.intersect(stand2(mine))).volume() > 0.01)); }
+        const crumbs = loose(m); const main = crumbs.length ? t(m.subtract(union(crumbs))) : m; const more = ends(i).filter((e) => e.mine).map((e) => tabs[e.k]);
+        for (const k of [next(i), (i + js.length - 1) % js.length]) if (loose(whole[k]).length) { const mine = t(ground[i].offset(1, 'Miter', 4)); more.push(...loose(shaped(k, 1)).filter((x) => t(x.intersect(stand2(mine))).volume() > 0.01)); }
         return union([main, ...more]);
       });
       const mid2 = (m: Solid) => { const b = m.boundingBox(); return [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2]; };
-      pieces = apart(pieces).map((m) => [m, mid2(m)] as const).sort((a, b) => (Math.abs(b[1][1] - a[1][1]) > 30 ? b[1][1] - a[1][1] : b[1][0] - a[1][0])).map((x) => x[0]);
+      const rank = pieces.flatMap((m, i) => apart([m]).map((q) => [q, mid2(q), i] as const)).sort((a, b) => (Math.abs(b[1][1] - a[1][1]) > 30 ? b[1][1] - a[1][1] : b[1][0] - a[1][0])); pieces = rank.map((x) => x[0]);
+      first = js.map((_, i) => i).filter((i) => i % 2 === 0).map((i) => rank.findIndex((x) => x[2] === i) + 1); if (js.length % 2 === 0) first.sort((a, b) => a - b); // with an odd number, the last of them goes on top of the first
     }
     const clear = 14 + (d.art.length ? 32 * d.s : 0); // room inside an uncut frame for small parts
     const hole = [2 * (W - p.cover), 2 * (H - p.cover)].map((v) => v * (({ rect: 1, heart: 0.42 } as Record<string, number>)[p.shape] || 0.7) - clear) as P2;
@@ -708,7 +715,7 @@ export function build(M: Kernel, input: unknown): Built {
     if (!d.fits) d.notes.push(`Some pieces are bigger than your print bed. Pick a bigger bed or a ${round ? 'smaller' : 'plainer'} frame.`);
     const bb = pieces.reduce((a, m) => { const b = m.boundingBox(); return [Math.max(a[0], b.max[0]), Math.max(a[1], b.max[1]), Math.min(a[2], b.min[2]), Math.min(a[3], b.min[0]), Math.min(a[4], b.min[1])]; }, [0, 0, 0, 0, 0]);
     const info: Info = {
-      recipe: d.recipe, brim: d.brim, outer: [2 * bb[0], 2 * bb[1], D - bb[2]], size: [bb[0] - bb[3], bb[1] - bb[4], D - bb[2]], depth: D, front: -bb[2], rail, split: d.split, notes: d.notes,
+      recipe: d.recipe, brim: d.brim, first, outer: [2 * bb[0], 2 * bb[1], D - bb[2]], size: [bb[0] - bb[3], bb[1] - bb[4], D - bb[2]], depth: D, front: -bb[2], rail, split: d.split, notes: d.notes,
       volume: out.reduce((a, q) => a + q.volume, 0), hang: d.hang.length || (d.hook === 'strips' ? d.strips.length : 0), hook: d.hook, at: d.hang, strips: d.strips || [], barY: d.barY, cordY: d.cordY, low: d.lowest, half: d.reachX, screws: d.screws || 0, key: d.keyY, apart: d.hang.length > 1 ? d.hang[1] - d.hang[0] : 0, cable: d.cableAt !== null, wider: d.wider,
       foot: d.footAt || 0, tilt: d.tilt || 0, zc, round: round && !f!.flat, pivot: CH, reach: R, gap, latches: d.latches, lugs: d.lugs, snaps: d.snaps, fits: d.fits,
       picture: { w: p.w, h: p.h, at: d.set.at, z: p.mat ? pic + p.pane + MAT + 0.05 : p.holds === 'object' ? pic + p.pane : pic }, deep: p.holds === 'object' ? p.room : d.body, pegs: d.pegs || [], shelf: d.shelf ?? null, sheet: f ? [2 * f.ext(0).x, H + f.ext(0).b] : [2 * W, 2 * H], usable: d.usable,

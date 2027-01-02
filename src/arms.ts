@@ -13,8 +13,8 @@ const LEAST = 24; // shortest piece worth printing
 const SPARE = 1.2; // the sums here are a little rough, so keep this much of the bed free
 export const REACH = 6.5; // how far a tab reaches
 
-/** How wide the head of a tab can be in `free` mm of solid rail. Across a mitre the rail turns away from the tab. */
-export const tabWidth = (free: number, mitre: boolean) => Math.min(9, mitre ? (free - 2.4) / 1.31 : free - 3.4);
+/** How wide the head of a tab can be in `free` mm of solid rail. Across a mitre the rail turns away from the tab, and a wall has to stay beside it. */
+export const tabWidth = (free: number, mitre: boolean) => Math.min(9, mitre ? (free - 3.6) / 1.31 : free - 3.4);
 
 const spin = ([x, y]: P2, a: number): P2 => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 /** How a flat shape best lies on a square bed: the turn in degrees (0 if it fits as it is) and the longer side it then takes. */
@@ -93,7 +93,7 @@ export function arms(d: Plan): { joints: Joint[]; fits: boolean } {
   const far = 2 * Math.max(OX, OY, d.OB) + 100; const dense = (q: P2[]) => q.flatMap(([x, y], i) => { const [a, b] = q[(i + 1) % q.length]; const n = Math.ceil(Math.hypot(a - x, b - y) / 1.5); return Array.from({ length: n }, (_, k): P2 => [x + ((a - x) * k) / n, y + ((b - y) * k) / n]); });
   const box = (x: number, y: number): P2[] => [[-x, -y], [x, -y], [x, y], [-x, y]];
   const body = [...dense(f ? f.poly(G, 181) : box(OX, OY)), ...dense(f ? f.poly(-p.cover, 181) : box(d.W - p.cover, d.H - p.cover)), ...d.art.flatMap((a) => a.poly), ...d.lobes.flatMap((e, i): P2[] => { const [x, y] = [[-1, 1], [1, 1], [1, -1], [-1, -1]][i]; return e ? [[x * (OX + e), y * (OY + e)], [x * (OX + e), y * (OY - rail - e)], [x * (OX - rail - e), y * (OY + e)]] : []; })];
-  const fitsBed = (a: Joint, b: Joint) => { const q = between(a, b, far); const pts = body.filter((v) => within(q, v)); pts.push([b.p[0] - b.n[1] * REACH, b.p[1] + b.n[0] * REACH]); return turned(pts, d.usable - SPARE).size <= d.usable - SPARE; };
+  const fitsBed = (a: Joint, b: Joint) => { const q = between(a, b, far); const pts = body.filter((v) => within(q, v)); /* its tabs, if it has them */ for (const [j, k] of [[a, -REACH], [b, REACH]] as const) pts.push([j.p[0] - j.n[1] * k, j.p[1] + j.n[0] * k]); return turned(pts, d.usable - SPARE).size <= d.usable - SPARE; };
 
   // --- the corners --------------------------------------------------------------------
   let joints: ReturnType<typeof cut>[] = [];

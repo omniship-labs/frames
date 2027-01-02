@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import Module from 'manifold-3d';
-import { build, testRecipe } from '../src/geometry.ts';
+import { build, plan, testRecipe } from '../src/geometry.ts';
 import { plates } from '../src/export.ts';
 import { outlineOf } from '../src/shapes.ts';
 import type { Built, P2, P3, Part, Solid } from '../src/types.ts';
@@ -81,6 +81,12 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     const a = fr[0].solid; const rest = Manifold.union(fr.slice(1).filter((p) => p.kind === 'frame').map((p) => p.solid));
     const b = a.boundingBox(); const cy = (b.min[1] + b.max[1]) / 2; const cx = (b.min[0] + b.max[0]) / 2;
     assert.ok(touch(rest, at(a, [Math.abs(cx) > 5 ? Math.sign(cx) * 1.5 : 0, cy > 5 ? 1.5 : 0, 0])) > 1, 'pieces cannot be pulled apart flat');
+    const all = fr.filter((p) => p.kind === 'frame'); const order = [...info.first.map((i) => all[i - 1]), ...all.filter((_, i) => !info.first.includes(i + 1))].map((p) => p.solid);
+    for (let i = 1; i < order.length; i++) { const down = Manifold.union(order.slice(0, i)); for (const z of [1, 4, 12]) assert.ok(touch(down, at(order[i], [0, 0, z])) < 0.05, 'each piece goes in from behind'); }
+    const d = plan(c.recipe); d.joints.forEach((j, k) => { // behind the face the tab reaches across, in front of it nothing does
+      const way = k % 2 ? -1 : 1; const pin = (z0: number, z1: number) => Manifold.cylinder(z1 - z0, 0.8, 0.8, 16).translate([j.p[0] - j.n[1] * 2 * way, j.p[1] + j.n[0] * 2 * way, z0]); const owner = (m: Solid) => all.map((p) => touch(p.solid, m)).reduce((a, v, i, l) => (v > l[a] ? i : a), 0);
+      assert.ok(touch(frame, pin(d.tabZ - 1, d.tabZ - 0.1)) > 1.6, 'the face is whole in front of a tab'); assert.notEqual(owner(pin(d.tabZ - 1, d.tabZ - 0.1)), owner(pin(d.tabZ + 0.5, d.tabZ + 2)), 'and the tab is behind it');
+    });
   }
   if (info.hook === 'sawtooth') for (const x of info.at) { // a 2.5 mm nail, 4 mm out from the wall
     const step = (2 * info.half!) / Math.max(3, Math.round((2 * info.half!) / 4)); const nail = (dx: number, dy: number, dz = 0) => Manifold.cylinder(9, 1.25, 1.25, 24).translate([x + dx, info.low! + 6.2 + dy, D - 4 - dz]);

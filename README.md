@@ -26,7 +26,7 @@ print guide.
 - **Objects.** A shadow box holds medals, shells or baby shoes in a printed inner box,
   plain or with pegs, a shelf or holes to tie things on.
 - **Big frames** come apart at the corners, one piece for each arm, and press together
-  like a jigsaw. Carved corners stay whole. Long arms lie across the bed, and only one that
+  from behind, so the front shows only a thin line. Carved corners stay whole. Long arms lie across the bed, and only one that
   is still too long is cut again.
 - **Screens** get a deeper back with a spacer, room for a board and battery,
   and a slot for the cable.

@@ -75,7 +75,7 @@ export interface Latch { c: number; dir: number; long: number; way?: string }
 export interface Picture { w: number; h: number; at: P2[]; z: number }
 /** What the page and the guide need to know about a finished frame. */
 export interface Info {
-  recipe: Recipe; brim: number; outer: P3; size: P3; depth: number; front: number; rail: number; split: boolean; notes: string[]; fits: boolean; volume: number;
+  recipe: Recipe; brim: number; first: number[]; outer: P3; size: P3; depth: number; front: number; rail: number; split: boolean; notes: string[]; fits: boolean; volume: number;
   hang: number; hook: Hook | 'none'; at: number[]; strips: P2[]; screws: number; apart: number; cable: boolean; foot: number; tilt: number; zc: number; round: boolean; pivot: number;
   latches: Latch[]; lugs: number[]; snaps: Latch[]; deep: number; sheet: P2; usable: number; picture: Picture; measures: Measure[];
   pegs?: P3[]; shelf?: number | null; barY?: number; cordY?: number; low?: number; half?: number; key?: number; wider?: number; reach?: number; gap?: number;
@@ -96,7 +96,7 @@ export interface Plan {
   G: number; W: number; H: number; OX: number; OY: number; OB: number; CW: number; CH: number; CB: number; R: number; D: number; gap: number; usable: number; wider: number; rim: number; body: number; stack: number; rail: number; free: number; knob: number; s: number;
   shape: P2[]; sight: number; za: number; pic: number; zc: number; lobes: number[]; over: number[]; groups: Group[]; art: { poly: P2[]; where: Group['where'] }[]; split: boolean; fits: boolean;
   hook: Hook | 'none'; keyed: boolean; keyY: number; tuck: number; reachX: number; lowest: number; tight: boolean; hangX: number; stripY: number; hang: number[]; cableAt: number | null;
-  joints: Joint[]; brim: number; backX: number[]; backY: number[]; lugs: number[]; latches: Latch[]; snaps: Latch[]; lugHalf: number;
+  joints: Joint[]; brim: number; tabZ: number; backX: number[]; backY: number[]; lugs: number[]; latches: Latch[]; snaps: Latch[]; lugHalf: number;
   // found while building
   cordY: number; barY: number; strips: P2[]; stripLong: number; pegs: P3[]; shelf: number | null; screws: number; footAt: number; tilt: number;
 }
