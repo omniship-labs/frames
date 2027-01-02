@@ -195,7 +195,7 @@ export function Slide({
   );
 }
 
-export function Check({ k, name }: { k: 'cable' | 'light' | 'tape'; name: string }) {
+export function Check({ k, name }: { k: 'cable' | 'light' | 'tape' | 'turn'; name: string }) {
   const { recipe, change } = useApp();
   return (
     <label className="check">

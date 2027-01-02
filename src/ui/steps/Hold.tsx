@@ -1,5 +1,5 @@
 // How the frame holds things, stands and hangs.
-import { curved, feetFor, hooksFor, INSIDES, STANDS } from '../../catalog.ts';
+import { curved, feetFor, hooksFor, INSIDES, STANDS, turns } from '../../catalog.ts';
 import { Check, Choose, Slide } from '../fields.tsx';
 import { FootIcon, HookIcon, InsideIcon } from '../icons.tsx';
 import { useApp } from '../state.ts';
@@ -135,9 +135,8 @@ export function Hang() {
               }[r.hook]
             }
           </Note>
-          {r.hook !== 'strips' && (
-            <Check k="tape" name="Room for sticky strips too" />
-          )}
+          {turns(r.shape, r.hook) && <Check k="turn" name="Hang it upright or sideways" />}
+          {r.hook !== 'strips' && <Check k="tape" name="Room for sticky strips too" />}
         </>
       )}
       {r.stand !== 'hang' && (
