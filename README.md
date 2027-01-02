@@ -10,7 +10,8 @@ print guide.
 - **Locks without tools.** The back tucks in at the top and clicks shut at the
   bottom. A fingertip opens it. No screws, no glue.
 - **Hang or lean.** Keyholes for #6 or #8 screws, a sawtooth for a nail, bars for a
-  cord, marks for sticky strips, or a printed wall bar. Two printed feet (a curved
+  cord, marks for sticky strips (more on bigger frames, and alongside any of
+  the others if you like), or a printed wall bar. Two printed feet (a curved
   stand for round frames) for a shelf. Or both.
 - **Stands.** Six designs, from a plain wedge to scrolls and an easel. One can be
   printed on its own, for a frame you already have.

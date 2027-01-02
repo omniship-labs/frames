@@ -135,6 +135,9 @@ export function Hang() {
               }[r.hook]
             }
           </Note>
+          {r.hook !== 'strips' && (
+            <Check k="tape" name="Room for sticky strips too" />
+          )}
         </>
       )}
       {r.stand !== 'hang' && (

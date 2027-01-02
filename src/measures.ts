@@ -6,6 +6,7 @@
 // lead back to the spot it measures.
 import { heightAt } from './mouldings.ts';
 import { moved } from './ornaments.ts';
+import { stripAt } from './tape.ts';
 import { outlineOf } from './shapes.ts';
 import type { Group, Line, Measure, P2, P3, Part, Plan, Side } from './types.ts';
 
@@ -88,7 +89,7 @@ export function measures(d: Plan, k: Sizes, box: [P3, P3], parts: Part[]) {
   const hang = 'Hanging'; const [y0, h] = [d.lowest, d.reachX]; const many = d.hang.length > 1; const span2 = (y: number) => put(hang, 'apart', d.hook === 'cord' ? 'Between the two cord bars' : d.hook === 'bar' ? 'Between the middles of the bars' : 'Between the two nails', 'back', over(d.hang[0], d.hang[1], y, D, -24));
   if (d.hook === 'sawtooth') { const top = y0 + 8; put(hang, 'saw', 'Sawtooth', 'back', over(x0 - h, x0 + h, top, D, 6)); put(hang, 'drop', 'Top of the frame to the nail', 'back', tall(top + 1.2, hi[1], x0, D, h + 4)); put(hang, 'keydeep', 'Room for the nail', 'side', deep(-OX, y0, D - 5, D)); if (many) span2(y0); }
   if (d.hook === 'cord') { span2(d.cordY); put(hang, 'cordbar', 'Room for the cord', 'side', deep(-OX, d.cordY, D - 6, D - 2.4)); }
-  if (d.hook === 'strips') { const [[sx, sy]] = d.strips; put(hang, 'strip', 'Spot for a strip', 'back', over(sx - 8, sx + 8, sy - d.stripLong / 2, D, -4), tall(sy - d.stripLong / 2, sy + d.stripLong / 2, sx - 8, D, -4)); }
+  if (d.taped) { const at = d.strips.find((v) => v[0] > 0)!; const q = stripAt(at, d.stripLong).map(([x, y]): P3 => [x, y, D]); const a = (at[2] * Math.PI) / 180; put(hang, 'strip', 'Spot for a strip', 'back', line(q[0], q[1], [4 * Math.sin(a), -4 * Math.cos(a), 0]), line(q[0], q[3], [-4 * Math.cos(a), -4 * Math.sin(a), 0])); }
   if (d.hook === 'bar') { put(hang, 'bar', 'Wall bar', 'back', over(x0 - h, x0 + h, d.barY, D, -6)); put(hang, 'drop', 'Top of the frame to the screws', 'back', tall(d.barY + 4.9, hi[1], x0, D, h + 5)); if (many) span2(d.barY); }
   // Each part as it lies on the bed: long, wide and high.
   for (const q of parts) if (q.print) list.push({ id: `part-${q.id}`, group: 'On the print bed', name: q.print.count > 1 ? `${q.name}, each` : q.name, view: 'print', part: q.print.count > 1 ? `${q.id}-1` : q.id, mm: q.print.size, lines: [] });

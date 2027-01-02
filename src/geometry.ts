@@ -16,6 +16,7 @@ import { closed, grain, grained, gutter, ROWS } from './grain.ts';
 import { mark } from './mark.ts';
 import { measures } from './measures.ts';
 import { heightAt, moulding } from './mouldings.ts';
+import { strips as tape, stripAt } from './tape.ts';
 import { outlineOf } from './shapes.ts';
 import { stand } from './stand.ts';
 import { carving, circle, ellipse, hullPoly, moved, outline, placeArt, reachOf, rect, edgeArt } from './ornaments.ts';
@@ -53,7 +54,6 @@ const KEY = { head: 4.5, shank: 2.3, drop: 5, deep: 5.2, roof: 2, wall: 1, tuck:
 // The other ways to hang. `tall` is what each needs across the rail.
 const SAW = { half: 18, tall: 8, tooth: 2, step: 4, deep: 5 }; // one nail catches a tooth
 const CORD = { half: 7, tall: 7, bar: 2.6, thick: 2.4, deep: 6 }; // a bar to tie a cord round
-const STRIP = { wide: 16, long: 54 }; // a small removable strip, 5/8 x 2 1/8 in
 const RAIL = { thick: 4.5, low: 5.5, slack: 0.5, side: 1.5 }; // the wall bar: thickness, height at the wall, room to drop, room to slide
 const CABLE = 6.5; // half the width of the cable slot
 const KNOB = REACH; // how far a jigsaw tab reaches
@@ -132,13 +132,13 @@ export function plan(input: unknown): Plan {
     // How far each way to hang reaches to the sides, and where its lowest edge sits: clear of the tongues of the back, or between them.
     const spread = wide && round || !round && 2 * OX > 230; const reachX = ({ sawtooth: Math.min(SAW.half, OX * 0.36), cord: CORD.half, bar: round ? Math.min(spread ? 16 : 24, OX * 0.26) : Math.max(12, Math.min(spread ? 32 : 45, 0.55 * (W + R) - 13)) } as Record<string, number>)[hook] || KEY.head;
     const tight = hook !== 'keyhole' && hook !== 'none' && (round || W + R - 12 < reachX + 9.5); const lowest = H + R + (tight ? LUG + 1.5 : 1);
-    const far0 = ({ sawtooth: round && wide ? 25.4 : 0, cord: f?.lobe || (p.shape === 'hexagon' ? Math.min(OX * 0.3, f!.flat!(G) - CORD.half - 3) : 0) || (round ? OX * 0.3 : Math.min(OX * 0.62, 150)), bar: round && wide ? 25.4 : 0 } as Record<string, number>)[hook] || 0; const sagging = f ? OY - f.top(Math.min(OX * 0.95, far0 + reachX), G) : 0; const stripY = f?.spring ? Math.min(0, (f.spring - OB) / 2) : 0;
-    const need = ({ sawtooth: SAW.tall + SAW.tooth, cord: CORD.tall, bar: RAIL.low + 2 * RAIL.thick + RAIL.slack } as Record<string, number>)[hook]; const fitsRail = hook === 'strips' ? free - (f ? OX - f.side(stripY + Math.min(STRIP.long, OY * 1.1) * 0.42, G) : 0) >= STRIP.wide + 0.8 : lowest + need + 1.2 <= OY - sagging;
-    const keyed = hook === 'none' || (hook === 'keyhole' ? tuck <= (f?.lobe ? 0.01 : KEY.tuck) : fitsRail); const keyY = heartY || CH + KEY.wall + KEY.head - tuck;
-    d = { f, G, OB, CB, stripY, hangX: far0, hook, reachX, lowest, tight, set, wider, rim, body, round, groups, CW, CH, R, keyed, keyY, tuck, recipe, p, gap, usable, W, H, OX, OY, lobes, over, art, s, split, stack, shape, sight, za, pic, zc, D, free, knob, rail } as Plan; // the rest follows below
+    const far0 = ({ sawtooth: round && wide ? 25.4 : 0, cord: f?.lobe || (p.shape === 'hexagon' ? Math.min(OX * 0.3, f!.flat!(G) - CORD.half - 3) : 0) || (round ? OX * 0.3 : Math.min(OX * 0.62, 150)), bar: round && wide ? 25.4 : 0 } as Record<string, number>)[hook] || 0; const sagging = f ? OY - f.top(Math.min(OX * 0.95, far0 + reachX), G) : 0; 
+    const need = ({ sawtooth: SAW.tall + SAW.tooth, cord: CORD.tall, bar: RAIL.low + 2 * RAIL.thick + RAIL.slack } as Record<string, number>)[hook]; const taped = hook === 'strips' || (p.tape && hook !== 'none'); const fitsTape = !taped || tape({ f, OX, OY, G, R, free, busy: [], high: hook === 'strips' }).at.length > 0; const fitsRail = hook === 'strips' || lowest + need + 1.2 <= OY - sagging;
+    const keyed = fitsTape && (hook === 'none' || (hook === 'keyhole' ? tuck <= (f?.lobe ? 0.01 : KEY.tuck) : fitsRail)); const keyY = heartY || CH + KEY.wall + KEY.head - tuck;
+    d = { f, G, OB, CB, hangX: far0, hook, reachX, lowest, tight, taped, set, wider, rim, body, round, groups, CW, CH, R, keyed, keyY, tuck, recipe, p, gap, usable, W, H, OX, OY, lobes, over, art, s, split, stack, shape, sight, za, pic, zc, D, free, knob, rail } as Plan; // the rest follows below
     if (((!split || knob >= 6) && keyed) || rail > 60) break;
   }
-  if (rail > p.rail) notes.push(`The rail is ${rail} mm wide here, to hold ${p.stand === 'lean' ? 'the joints' : { keyhole: 'the keyhole for the screw', sawtooth: 'the sawtooth', cord: 'the cord', strips: 'the sticky strips', bar: 'the wall bar' }[p.hook]}.`);
+  if (rail > p.rail) notes.push(`The rail is ${rail} mm wide here, to hold ${d.taped && p.hook !== 'strips' ? 'the sticky strips' : p.stand === 'lean' ? 'the joints' : { keyhole: 'the keyhole for the screw', sawtooth: 'the sawtooth', cord: 'the cord', strips: 'the sticky strips', bar: 'the wall bar' }[p.hook]}.`);
   d.notes = notes;
 
   // Where it hangs and where the cable leaves, then where to cut, clear of those.
@@ -157,6 +157,8 @@ export function plan(input: unknown): Plan {
       d.hang = 2 * OX > 230 && pairs.length ? [-pairs[0] / 2, pairs[0] / 2] : [0];
     }
   }
+  const top = p.hook === 'keyhole' ? Math.min(d.lowest, d.keyY - KEY.head) : d.lowest; const busy = [...d.hang.map((x) => [x - d.reachX - RAIL.side - 1.5, x + d.reachX + RAIL.side + 1.5, top - 1.5, 1e4]), ...(d.cableAt === null ? [] : [[-1e4, d.cableAt + CABLE + 1.5, -1e4, -d.H]])] as [number, number, number, number][];
+  ({ at: d.strips, long: d.stripLong } = d.taped ? tape({ ...d, busy, high: p.hook === 'strips' }) : { at: [], long: 0 });
   d.brim = d.split && d.D > DEEP * d.free ? WIDE : BRIM; usable = d.usable = p.bed - 2 * (d.brim + 1);
   d.tabZ = Math.min(d.D - 5, Math.max(...d.shape.filter(([u]) => u < d.free).map((q) => q[1]), heightAt(d.shape, d.free)) + SKIN);
   ({ joints: d.joints, fits: d.fits } = d.split ? arms(d) : { joints: [], fits: true });
@@ -373,6 +375,7 @@ export function build(M: Kernel, input: unknown): Built {
 
     // Hanging: standard keyholes in the back of the top rail, with a sloped
     // roof so there is only a narrow strip to bridge.
+    for (const [x, y, turn] of d.strips) for (const k of [-1, 1]) { const a = (turn * Math.PI) / 180; const v = (k * d.stripLong) / 2; voids.push(prism(stripAt([x - v * Math.sin(a), y + v * Math.cos(a), turn], 1.2), D - 1, D + 1)); } // two lines show where each sticky strip goes
     if (d.hook !== 'keyhole') hangers();
     else for (const x of d.hang) {
       const y0 = d.keyY; const y1 = y0 + KEY.drop; const c = (y: number, r: number, z: number) => at(circle(x, y, r, 32), z); const z0 = D - KEY.deep; const z1 = D - 0.8 - (KEY.head - KEY.shank); const z2 = D - 0.8; const zr = z0 - KEY.roof; const low = KEY.head - KEY.roof;
@@ -402,10 +405,6 @@ export function build(M: Kernel, input: unknown): Built {
       if (d.hook === 'bar') for (const x of d.hang) { // wide enough for the bar to go in, then the frame drops onto its slope
         const T = RAIL.thick + 0.4; const e = h + RAIL.side; const open = y0 + RAIL.low + RAIL.thick + RAIL.slack; d.barY = open - RAIL.low - 0.12;
         voids.push(hull([...at(rect(x - e, y0, x + e, open), D + 1), ...at(rect(x - e, y0, x + e, open), D), ...at(rect(x - e, y0, x + e, open + T), D - T)])); roof(x - e, x + e, y0, open + T, D - T);
-      }
-      if (d.hook === 'strips') { // two lines show where each strip goes
-        const L = Math.min(STRIP.long, OY * 1.1); const x = OX - 0.6 - STRIP.wide / 2 - (f ? OX - f.side(d.stripY + L * 0.42, G) : 0); const ys = round ? [d.stripY] : 2 * OY > 3 * L + 20 ? [OY - L / 2 - 12, L / 2 + 12 - OY] : [Math.max(0, OY - L / 2 - 12)]; d.strips = [-x, x].flatMap((v) => ys.map((y) => [v, y])); d.stripLong = L;
-        for (const [v, y] of d.strips) for (const k of [-1, 1]) voids.push(prism(rect(v - STRIP.wide / 2, y + (k * L) / 2 - 0.6, v + STRIP.wide / 2, y + (k * L) / 2 + 0.6), D - 1, D + 1));
       }
     }
 

@@ -154,6 +154,7 @@ export function guide(info: Info, parts: Lot, beds: Plates): Guide {
   if (info.hook === 'sawtooth') steps.push(`To hang it, put ${two ? `two nails in the wall, level and ${inch(info.apart)} apart` : 'one nail in the wall'}, sloping up a little, with about 4 mm sticking out. Set the teeth on ${two ? 'them' : 'it'} and slide the frame along until it is level.`);
   if (info.hook === 'cord') steps.push(`To hang it, tie a cord or ribbon round the two bars in the back of the top edge, with a little slack, and hang it on a hook, a nail or a pin.`);
   if (info.hook === 'strips') steps.push(`To hang it, stick a removable strip (5/8 in wide) between each pair of lines on the back, ${info.strips.length} in all, and press the frame to a clean, smooth wall. Check on the pack that the strips can hold the frame's weight.`);
+  const taped = info.hook !== 'strips' && info.strips.length; if (taped) steps.push(`For a firmer hold, stick a removable strip (5/8 in wide) between each pair of lines on the back before you hang it, ${taped} in all, then press the frame to the wall. A small, light frame can hang by the strips alone.`);
   if (info.hook === 'bar') steps.push(`To hang it, screw ${two ? `the two wall bars to the wall, level and ${inch(info.apart)} between their middles` : 'the wall bar to the wall, level'}, with the sloped edge up and leaning away from the wall. Set the frame over ${two ? 'them' : 'it'} and let it drop down.`);
   if (info.hook === 'keyhole' && info.hang) steps.push(`To hang it, put ${info.apart ? `two #6 or #8 screws in the wall, level and ${Math.round(info.apart / 25.4)} in (${mm(info.apart)}) apart centre to centre` : 'one #6 or #8 screw in the wall'}, with the head about 3 mm out. The head goes in the round part of the keyhole, then the frame drops onto it.`);
   if (n('base')) steps.push('To lean it, lower the bottom edge into the slot of the long stand.');
@@ -170,6 +171,7 @@ export function guide(info: Info, parts: Lot, beds: Plates): Guide {
   if (p.holds === 'cloth') need.push(`a cloth at least ${Math.ceil(p.w + 50)} × ${Math.ceil(p.h + 50)} mm (about 1 in to fold back on every side)`);
   if (p.pane) need.push(`a clear sheet, ${mm(info.sheet[0])} × ${mm(info.sheet[1])} × ${mm(p.pane)}${p.shape === 'rect' ? '' : `, cut to ${{ oval: 'an oval', circle: 'a circle', arch: 'an arch', hexagon: 'a hexagon', heart: 'a heart' }[p.shape]}`}`);
   if (info.hang) need.push(({ keyhole: two ? 'two #6 or #8 screws for the wall' : 'a #6 or #8 screw for the wall', sawtooth: two ? 'two nails' : 'a nail', cord: 'a cord or ribbon, and a hook or nail', strips: `${info.strips.length} removable sticky strips, 5/8 in wide`, bar: info.screws > 1 ? `${info.screws} flat-head #6 or #8 screws for the wall` : 'a flat-head #6 or #8 screw for the wall' } as Record<string, string>)[info.hook]);
+  if (taped) need.push(`${taped} removable sticky strips, 5/8 in wide`);
   return { steps, print, need, beds: beds.length, bed: p.bed };
 }
 

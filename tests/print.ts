@@ -97,7 +97,7 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
     const cord = (z: number) => Manifold.cylinder(9, 1.4, 1.4, 24, true).rotate([0, 90, 0]).translate([x, info.cordY!, z]);
     assert.ok(touch(frame, cord(D - 4.1)) < 0.01, 'a cord fits under the bar'); assert.ok(touch(frame, cord(D - 1.3)) > 10, 'and the bar holds it');
   }
-  if (info.hook === 'strips') { assert.ok(info.strips.length === 2 || info.strips.length === 4); for (const [x, y] of info.strips) { const s = Manifold.cube([16, 30, 0.3], true).translate([x, y, D - 0.2]); assert.ok(touch(frame, s) > s.volume() * 0.97, 'a flat spot for each strip'); } }
+  assert.equal(info.strips.length > 0, info.hook === 'strips' || (info.recipe.tape && info.hook !== 'none')); if (info.strips.length) { assert.ok(info.strips.length % 2 === 0); const spots = info.strips.map(([x, y, turn]) => Manifold.cube([16, 30, 0.3], true).rotate([0, 0, turn]).translate([x, y, D - 0.2])); spots.forEach((s, i) => { assert.ok(touch(frame, s) > s.volume() * 0.97, `a flat spot for strip ${i}`); for (const q of spots.slice(i + 1)) assert.ok(touch(s, q) < 0.01, 'strips side by side'); }); if (info.hook === 'strips') assert.ok(info.strips.some((s) => s[1] >= 0), 'one holds the top'); }
   if (info.hook === 'bar') { // screwed to the wall, the frame lifts on and off but can't fall
     const bar = group(r, 'bar'); assert.equal(r.parts.filter((p) => p.kind === 'bar').length, info.at.length);
     assert.ok(touch(frame, bar) < 0.01 && touch(back, bar) < 0.01, 'the bar sits in its slot'); assert.ok(touch(frame, at(bar, [0, 0.6, 0])) > 5, 'and carries the frame'); assert.ok(touch(frame, at(bar, [0, 0, 1])) > 5, 'which cannot come off the wall');
