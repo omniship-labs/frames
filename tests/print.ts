@@ -88,27 +88,29 @@ for (const c of [...CASES, { name: 'fit-test', recipe: testRecipe(CASES[0].recip
       assert.ok(touch(frame, pin(d.tabZ - 1, d.tabZ - 0.1)) > 1.6, 'the face is whole in front of a tab'); assert.notEqual(owner(pin(d.tabZ - 1, d.tabZ - 0.1)), owner(pin(d.tabZ + 0.5, d.tabZ + 2)), 'and the tab is behind it');
     });
   }
-  if (info.hook === 'sawtooth') for (const x of info.at) { // a 2.5 mm nail, 4 mm out from the wall
-    const step = (2 * info.half!) / Math.max(3, Math.round((2 * info.half!) / 4)); const nail = (dx: number, dy: number, dz = 0) => Manifold.cylinder(9, 1.25, 1.25, 24).translate([x + dx, info.low! + 6.2 + dy, D - 4 - dz]);
-    const tooth = Math.round((info.half! * 0.5) / step) * step + (Math.round((2 * info.half!) / step) % 2 ? 0 : step / 2); assert.ok(touch(frame, nail(tooth, -2)) < 0.01, 'the nail goes in'); assert.ok(touch(frame, nail(tooth, 0.7)) < 0.01, 'and into a tooth'); assert.ok(touch(frame, nail(tooth, 3.4)) > 5, 'and carries the frame'); assert.ok(touch(frame, nail(tooth + step / 2, 1.9)) > 1, 'it stays in its tooth');
-    assert.ok(touch(frame, nail(tooth, -2, 4.5)) > 5, 'the face is not cut through');
+  assert.equal(info.side.length > 0, info.recipe.turn && info.recipe.stand !== 'lean');
+  for (const [list, hung] of [[info.at, frame], ...(info.side.length ? [[info.side, frame.rotate([0, 0, 90]).translate([0, -info.lift, 0])]] : [])] as [number[], Solid][]) { // upright, then on its side
+    if (info.hook === 'sawtooth') for (const x of list) { // a 2.5 mm nail, 4 mm out from the wall
+      const step = (2 * info.half!) / Math.max(3, Math.round((2 * info.half!) / 4)); const nail = (dx: number, dy: number, dz = 0) => Manifold.cylinder(9, 1.25, 1.25, 24).translate([x + dx, info.low! + 6.2 + dy, D - 4 - dz]);
+      const tooth = Math.round((info.half! * 0.5) / step) * step + (Math.round((2 * info.half!) / step) % 2 ? 0 : step / 2); assert.ok(touch(hung, nail(tooth, -2)) < 0.01, 'the nail goes in'); assert.ok(touch(hung, nail(tooth, 0.7)) < 0.01, 'and into a tooth'); assert.ok(touch(hung, nail(tooth, 3.4)) > 5, 'and carries the frame'); assert.ok(touch(hung, nail(tooth + step / 2, 1.9)) > 1, 'it stays in its tooth');
+      assert.ok(touch(hung, nail(tooth, -2, 4.5)) > 5, 'the face is not cut through');
+    }
+    if (info.hook === 'cord') for (const x of list) {
+      const cord = (z: number) => Manifold.cylinder(9, 1.4, 1.4, 24, true).rotate([0, 90, 0]).translate([x, list === info.at ? info.cordY! : info.sideCord!, z]);
+      assert.ok(touch(hung, cord(D - 4.1)) < 0.01, 'a cord fits under the bar'); assert.ok(touch(hung, cord(D - 1.3)) > 10, 'and the bar holds it');
+    }
+    if (info.hook === 'keyhole' && list.length) { // a #8 screw: 8.3 mm head, 4.2 mm shank, head 3 mm out from the wall
+      const y = info.key!; for (const x of list) {
+        const head = (dy: number) => Manifold.cylinder(1.9, 4.15, 4.15, 32).add(Manifold.cylinder(8, 2.1, 2.1, 32)).translate([x, y + dy, D - 5]);
+        assert.ok(touch(hung, head(0)) < 0.01, 'the head goes in'); assert.ok(touch(hung, head(4.9)) < 0.01, 'the frame drops onto it'); assert.ok(touch(hung, head(4.9).translate([0, 0, 3])) > 5, 'and cannot fall off the wall');
+      }
+    }
   }
-  if (info.hook === 'cord') for (const x of info.at) {
-    const cord = (z: number) => Manifold.cylinder(9, 1.4, 1.4, 24, true).rotate([0, 90, 0]).translate([x, info.cordY!, z]);
-    assert.ok(touch(frame, cord(D - 4.1)) < 0.01, 'a cord fits under the bar'); assert.ok(touch(frame, cord(D - 1.3)) > 10, 'and the bar holds it');
-  }
-  assert.equal(info.strips.length > 0, info.hook === 'strips' || (info.recipe.tape && info.hook !== 'none')); if (info.strips.length) { assert.ok(info.strips.length % 2 === 0); const spots = info.strips.map(([x, y, turn]) => Manifold.cube([16, 30, 0.3], true).rotate([0, 0, turn]).translate([x, y, D - 0.2])); spots.forEach((s, i) => { assert.ok(touch(frame, s) > s.volume() * 0.97, `a flat spot for strip ${i}`); for (const q of spots.slice(i + 1)) assert.ok(touch(s, q) < 0.01, 'strips side by side'); }); if (info.hook === 'strips') assert.ok(info.strips.some((s) => s[1] >= 0), 'one holds the top'); }
+  assert.equal(info.strips.length > 0, info.hook === 'strips' || (info.recipe.tape && info.hook !== 'none' && !info.notes.some((v) => v.includes('too small for sticky strips')))); if (info.strips.length) { assert.ok(info.strips.length % 2 === 0); const spots = info.strips.map(([x, y, turn]) => Manifold.cube([16, 30, 0.3], true).rotate([0, 0, turn]).translate([x, y, D - 0.2])); spots.forEach((s, i) => { assert.ok(touch(frame, s) > s.volume() * 0.97, `a flat spot for strip ${i}`); for (const q of spots.slice(i + 1)) assert.ok(touch(s, q) < 0.01, 'strips side by side'); }); if (info.hook === 'strips') assert.ok(info.strips.some((s) => s[1] >= 0), 'one holds the top'); }
   if (info.hook === 'bar') { // screwed to the wall, the frame lifts on and off but can't fall
     const bar = group(r, 'bar'); assert.equal(r.parts.filter((p) => p.kind === 'bar').length, info.at.length);
     assert.ok(touch(frame, bar) < 0.01 && touch(back, bar) < 0.01, 'the bar sits in its slot'); assert.ok(touch(frame, at(bar, [0, 0.6, 0])) > 5, 'and carries the frame'); assert.ok(touch(frame, at(bar, [0, 0, 1])) > 5, 'which cannot come off the wall');
     for (const z of [0, 2, 5]) assert.ok(touch(frame, at(bar, [0, -4.8, z])) < 0.01, 'until it is lifted'); assert.ok(Math.abs(bar.boundingBox().max[2] - D) < 0.01, 'both lie flat on the wall');
-  }
-  if (info.hook === 'keyhole' && info.hang) { // a #8 screw: 8.3 mm head, 4.2 mm shank, head 3 mm out from the wall
-    const y = info.key!; const xs = info.apart ? [-info.apart / 2, info.apart / 2] : [0];
-    for (const x of xs) {
-      const head = (dy: number) => Manifold.cylinder(1.9, 4.15, 4.15, 32).add(Manifold.cylinder(8, 2.1, 2.1, 32)).translate([x, y + dy, D - 5]);
-      assert.ok(touch(frame, head(0)) < 0.01, 'the head goes in'); assert.ok(touch(frame, head(4.9)) < 0.01, 'the frame drops onto it'); assert.ok(touch(frame, head(4.9).translate([0, 0, 3])) > 5, 'and cannot fall off the wall');
-    }
   }
   rests(frame); lying();
   r.free();

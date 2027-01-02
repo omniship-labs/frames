@@ -45,6 +45,7 @@ test('shapes keep to what they can do', () => {
   assert.equal(of({ shape: 'arch', w: 200, h: 99 }).h, 160); assert.equal(of({ shape: 'heart', w: 900 }).w, 300);
   for (const holds of ['screen', 'stand'] as const) for (const shape of ['arch', 'hexagon', 'heart'] as const) assert.equal(of({ holds, shape }).shape, 'rect');
   assert.equal(of({ holds: 'cloth', shape: 'heart' }).shape, 'rect'); assert.equal(of({ holds: 'cloth', shape: 'arch' }).shape, 'arch');
+  assert.equal(of({ turn: true }).turn, true); assert.equal(of({ turn: true, hook: 'bar' }).turn, false); assert.equal(of({ turn: true, shape: 'heart' }).turn, false);
   assert.equal(of({ tape: true }).tape, true); assert.equal(of({ tape: true, hook: 'strips' }).tape, false); assert.equal(of({ tape: true, shape: 'heart' }).tape, true);
   assert.equal(of({ shape: 'heart', hook: 'bar' }).hook, 'keyhole'); assert.equal(of({ shape: 'heart', hook: 'cord' }).hook, 'cord'); assert.equal(of({ shape: 'hexagon', hook: 'strips' }).hook, 'strips'); assert.equal(of({ shape: 'arch', hook: 'strips' }).hook, 'strips');
   assert.equal(of({ shape: 'heart', foot: 'easel' }).foot, 'wedge'); assert.equal(of({ shape: 'hexagon', foot: 'easel' }).foot, 'easel');

@@ -19,7 +19,7 @@ export interface Recipe {
   rail: number; cover: number; extra: number; relief: number; profile: string;
   corners: Four<string>; ornaments: Four<string>; crest: string; sides: string; rim: string; edge: string;
   mat: number; matColor: string; pane: number; thick: number; room: number; inside: Id<typeof INSIDES>; cable: boolean;
-  stand: Id<typeof STANDS>; hook: Hook; tape: boolean; foot: Id<typeof FEET>; light: boolean; fit: Id<typeof FITS>; bed: Id<typeof BEDS>; frameColor: string;
+  stand: Id<typeof STANDS>; hook: Hook; tape: boolean; turn: boolean; foot: Id<typeof FEET>; light: boolean; fit: Id<typeof FITS>; bed: Id<typeof BEDS>; frameColor: string;
 }
 /** Anything that `clean` can turn into a recipe. */
 export type Draft = Partial<Recipe>;
@@ -77,9 +77,9 @@ export interface Picture { w: number; h: number; at: P2[]; z: number }
 /** What the page and the guide need to know about a finished frame. */
 export interface Info {
   recipe: Recipe; brim: number; first: number[]; outer: P3; size: P3; depth: number; front: number; rail: number; split: boolean; notes: string[]; fits: boolean; volume: number;
-  hang: number; hook: Hook | 'none'; at: number[]; strips: Strip[]; screws: number; apart: number; cable: boolean; foot: number; tilt: number; zc: number; round: boolean; pivot: number;
+  hang: number; hook: Hook | 'none'; at: number[]; side: number[]; lift: number; strips: Strip[]; screws: number; apart: number; cable: boolean; foot: number; tilt: number; zc: number; round: boolean; pivot: number;
   latches: Latch[]; lugs: number[]; snaps: Latch[]; deep: number; sheet: P2; usable: number; picture: Picture; measures: Measure[];
-  pegs?: P3[]; shelf?: number | null; barY?: number; cordY?: number; low?: number; half?: number; key?: number; wider?: number; reach?: number; gap?: number;
+  pegs?: P3[]; shelf?: number | null; barY?: number; cordY?: number; sideCord?: number; low?: number; half?: number; key?: number; wider?: number; reach?: number; gap?: number;
 }
 export interface Built { info: Info; parts: Part[]; free: () => void }
 /** One part on a print bed, with its middle at (x, y). */
@@ -96,8 +96,8 @@ export interface Plan {
   p: Recipe; recipe: Recipe; f: Outline | null; round: boolean; set: ReturnType<typeof import('./catalog.ts').cells>; notes: string[];
   G: number; W: number; H: number; OX: number; OY: number; OB: number; CW: number; CH: number; CB: number; R: number; D: number; gap: number; usable: number; wider: number; rim: number; body: number; stack: number; rail: number; free: number; knob: number; s: number;
   shape: P2[]; sight: number; za: number; pic: number; zc: number; lobes: number[]; over: number[]; groups: Group[]; art: { poly: P2[]; where: Group['where'] }[]; split: boolean; fits: boolean;
-  hook: Hook | 'none'; keyed: boolean; keyY: number; tuck: number; reachX: number; lowest: number; tight: boolean; taped: boolean; hangX: number; hang: number[]; cableAt: number | null;
+  hook: Hook | 'none'; keyed: boolean; keyY: number; tuck: number; reachX: number; lowest: number; tight: boolean; taped: boolean; hangX: number; hang: number[]; side: number[]; cableAt: number | null;
   joints: Joint[]; brim: number; tabZ: number; backX: number[]; backY: number[]; lugs: number[]; latches: Latch[]; snaps: Latch[]; lugHalf: number;
   // found while building
-  cordY: number; barY: number; strips: Strip[]; stripLong: number; pegs: P3[]; shelf: number | null; screws: number; footAt: number; tilt: number;
+  cordY: number; sideCord: number; barY: number; strips: Strip[]; stripLong: number; pegs: P3[]; shelf: number | null; screws: number; footAt: number; tilt: number;
 }
